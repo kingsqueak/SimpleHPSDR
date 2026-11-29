@@ -73,7 +73,7 @@ Not affiliated with or endorsed by the Zeus SDR project.
   amplifier timing, the Hermes-Lite 2 and its N2ADR IO board, a Palstar HF-AUTO
   tuner's status, and backup and restore of all settings.
 - **Clock and ID timer:** local time and UTC, and a reminder to give your call
-  every ten minutes.
+  every ten minutes (or 5, 15, 20, 30 or 60, set in Config).
 - **SWL:** starts in SAM with a station guide from EiBi, in your local time. Click a
   station to tune it.
 - **Firmware loader** for Protocol 2 radios.

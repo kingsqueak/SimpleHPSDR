@@ -135,6 +135,22 @@ public sealed partial class SettingsViewModel
         }
     }
 
+    public string[] IdTimerIntervalNames { get; } =
+        Settings.IdTimerChoices.Select(m => m == 60 ? "60 minutes (on the hour)" : $"{m} minutes").ToArray();
+
+    public int IdTimerIntervalIndex
+    {
+        get => Array.IndexOf(Settings.IdTimerChoices, AppSettings?.IdTimerInterval ?? 10);
+        set
+        {
+            if (AppSettings is null || value < 0 || value >= Settings.IdTimerChoices.Length) return;
+            if (Settings.IdTimerChoices[value] == AppSettings.IdTimerMinutes) return;
+            AppSettings.IdTimerMinutes = Settings.IdTimerChoices[value];
+            AppSettings.Save();
+            OnPropertyChanged();
+        }
+    }
+
     public int IdTimerVolume
     {
         get => AppSettings?.IdTimerVolume ?? 30;

@@ -144,8 +144,17 @@ public sealed class Settings
     public bool VoxHeadphones { get; set; }
     /// <summary>Correction to the PWR display from an external meter, in dB.</summary>
     public double PowerMeterTrimDb { get; set; }
-    /// <summary>ID timer: a reminder on the even ten minutes while connected.</summary>
+    /// <summary>ID timer: a reminder on the clock's marks while connected.</summary>
     public bool IdTimerOn { get; set; }
+    /// <summary>ID timer interval in minutes, one of <see cref="IdTimerChoices"/>.
+    /// The marks fall on the clock: at 10, on :00, :10, :20 and so on.</summary>
+    public int IdTimerMinutes { get; set; } = 10;
+    /// <summary>The intervals Config offers. Each divides the hour, so the marks
+    /// line up on the clock every hour.</summary>
+    public static readonly int[] IdTimerChoices = [5, 10, 15, 20, 30, 60];
+    /// <summary><see cref="IdTimerMinutes"/>, or 10 if the file holds something else.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int IdTimerInterval => Array.IndexOf(IdTimerChoices, IdTimerMinutes) >= 0 ? IdTimerMinutes : 10;
     /// <summary>A .wav to play for it, or null for the built-in beeps.</summary>
     public string? IdTimerWav { get; set; }
     /// <summary>ID timer sound level, 0 to 100.</summary>

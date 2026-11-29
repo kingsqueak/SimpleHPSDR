@@ -626,8 +626,13 @@
             </Expander>
             <Expander Header="ID timer" IsExpanded="True" HorizontalAlignment="Stretch">
               <StackPanel Spacing="8">
-                <CheckBox Content="Remind me to ID on the even ten minutes" IsChecked="{Binding IdTimerOn}"
+                <CheckBox Content="Remind me to ID" IsChecked="{Binding IdTimerOn}"
                           ToolTip.Tip="While connected to a radio. If you're transmitting at the mark, it plays when you unkey." />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="Every" Classes="label" FontSize="12" VerticalAlignment="Center" />
+                  <ComboBox ItemsSource="{Binding IdTimerIntervalNames}" SelectedIndex="{Binding IdTimerIntervalIndex}" Width="200"
+                            ToolTip.Tip="The marks fall on the clock: every 10 minutes is :00, :10, :20 and so on. Ten is the US rule." />
+                </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <TextBlock Text="Sound" Classes="label" FontSize="12" VerticalAlignment="Center" />
                   <TextBlock Text="{Binding IdSoundName}" VerticalAlignment="Center" MaxWidth="240" TextTrimming="CharacterEllipsis" />

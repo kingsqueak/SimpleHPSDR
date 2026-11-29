@@ -703,14 +703,14 @@ Every button and each of the dial's jobs can be given something else in Config >
 The clock at the bottom right shows your local time and UTC.
 
 ## ID timer
-Click ID beside the clock to turn on a reminder at each even ten minutes on the clock, while connected to a radio.
+Click ID beside the clock to turn on a reminder at each even ten minutes on the clock, while connected to a radio. Config > Station can make it every 5, 15, 20, 30 or 60 minutes instead; the marks still fall on the clock (every 15 minutes is :00, :15, :30 and :45).
 - Grey at 00:00: off.
 - White: counting down.
 - Green: from 5 seconds before the mark to 5 seconds after.
 
 If you're transmitting at the mark, it waits and plays when you unkey.
 
-It plays on this computer's speakers and never goes out over the air. Config > Station has the sound, your own .wav, the volume and a Test button.
+It plays on this computer's speakers and never goes out over the air. Config > Station has the interval, the sound, your own .wav, the volume and a Test button.
 
 ## CW ID
 Right-click ID and choose Send my callsign in CW automatically (in the touch layout: CW ID in the drawer). Your callsign then goes out in Morse as a tone mixed into your voice, at least every 10 minutes of operating. It needs your callsign in Config > Station.

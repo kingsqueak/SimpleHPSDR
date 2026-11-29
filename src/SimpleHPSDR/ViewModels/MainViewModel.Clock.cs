@@ -60,9 +60,10 @@ public sealed partial class MainViewModel
             return;
         }
         IdTimerRunning = _settings.IdTimerOn;
-        int left = 600 - (now.Minute % 10 * 60 + now.Second);
+        int period = _settings.IdTimerInterval * 60;
+        int left = period - (now.Minute % _settings.IdTimerInterval * 60 + now.Second);
         // Green from 5 s before the mark to 5 s after, and while one is waiting.
-        IdTimerAtMark = IdTimerRunning && (_idDue || left <= 5 || left > 595);
+        IdTimerAtMark = IdTimerRunning && (_idDue || left <= 5 || left > period - 5);
         IdCountdownText = !IdTimerRunning ? "00:00" : _idDue ? "now" : $"{left / 60:00}:{left % 60:00}";
     }
 
@@ -156,12 +157,13 @@ public sealed partial class MainViewModel
         finally { _cwIdBusy = false; }
     }
 
-    // ID timer: at each even ten minutes, once, while connected. A mark that
-    // falls in a transmission waits for the unkey.
+    // ID timer: at each mark on the clock (every 10 minutes unless Config
+    // says otherwise), once, while connected. A mark that falls in a
+    // transmission waits for the unkey.
     private void CheckIdTimer(DateTimeOffset now)
     {
         int minute = now.Hour * 60 + now.Minute;
-        if (now.Minute % 10 == 0 && minute != _idMinute)
+        if (now.Minute % _settings.IdTimerInterval == 0 && minute != _idMinute)
         {
             _idMinute = minute;
             _idDue = _settings.IdTimerOn && IsConnected;
