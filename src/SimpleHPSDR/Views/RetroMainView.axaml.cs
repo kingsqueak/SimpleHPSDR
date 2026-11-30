@@ -11,7 +11,8 @@ namespace SimpleHPSDR.Views;
 /// <summary>
 /// The retro layout: a drawn front panel in the style of a TS-950SDX, on the
 /// same <see cref="MainViewModel"/> as the other layouts. A skin only. Above
-/// the panel, RX1's panadapter, shown or hidden by the panel's SCOPE key (kept
+/// the panel, RX1's panadapter on a drawn monitor standing on the radio
+/// (<see cref="Controls.Retro.RetroMonitor"/>), shown or hidden by the panel's SCOPE key (kept
 /// in <see cref="Settings.RetroSpectrum"/>). The panel's controls are laid out
 /// in RetroMainView.axaml and wired in steps 4 and 5 of the retro view plan.
 /// </summary>
@@ -19,6 +20,14 @@ public partial class RetroMainView : UserControl
 {
     /// <summary>With the panadapter shown, the panel takes at most this share of the height.</summary>
     private const double PanelShare = 0.6;
+
+    /// <summary>The monitor's case is at most this share of the panel's width.</summary>
+    private const double MonitorShare = 0.66;
+
+    /// <summary>How far the monitor's foot reaches down into the panel, in panel
+    /// units: past the bench and the cabinet's dark rim (4 to 7 in
+    /// RetroFaceplate) to rest on the lid.</summary>
+    private const double LidInset = 6.6;
 
     private MainViewModel? _wired;
 
@@ -42,6 +51,7 @@ public partial class RetroMainView : UserControl
         Spectrum.ZoomRequested += dir => Vm?.ZoomStep(0, dir);
 
         SizeChanged += (_, _) => FitPanel();
+        PanelBox.SizeChanged += (_, _) => FitMonitor();
         ShowScope();
     }
 
@@ -69,7 +79,7 @@ public partial class RetroMainView : UserControl
     private void ShowScope()
     {
         bool on = ScopeOn;
-        SpectrumBox.IsVisible = on;
+        Monitor.IsVisible = on;
         ScopeKey.Lit = on;
         Frame.RowDefinitions[0].Height = on ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         Frame.RowDefinitions[1].Height = on ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
@@ -80,6 +90,21 @@ public partial class RetroMainView : UserControl
 
     private void FitPanel() =>
         PanelBox.MaxHeight = ScopeOn ? Math.Max(0, Bounds.Height * PanelShare) : double.PositiveInfinity;
+
+    // The monitor follows the panel's scale: its size in panel units, at most
+    // two thirds of the panel's width, and its foot on the cabinet's lid.
+    private void FitMonitor()
+    {
+        var box = PanelBox.Bounds.Size;
+        double scale = Math.Min(box.Width / Controls.Retro.RetroFaceplate.PanelWidth,
+                                box.Height / Controls.Retro.RetroFaceplate.PanelHeight);
+        if (!(scale > 0)) return;
+        // A Viewbox centres the panel: in the Auto row it fills the height, so
+        // any spare space is beside it, never above it.
+        Monitor.Unit = scale;
+        Monitor.MaxFrameWidth = Controls.Retro.RetroFaceplate.PanelWidth * scale * MonitorShare;
+        Monitor.Margin = new Thickness(0, 10, 0, -LidInset * scale);
+    }
 
     private void OnPanelMenuOpening(object? sender, System.ComponentModel.CancelEventArgs e) => ScopeItem.IsChecked = ScopeOn;
 

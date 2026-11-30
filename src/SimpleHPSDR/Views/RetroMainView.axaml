@@ -11,8 +11,9 @@
      - RetroLabel: Left is the anchor point, Top is the baseline.
      - RetroLamp: the box is the lamp; its label is drawn above it.
 
-     Above the panel, RX1's panadapter, which the SCOPE key (under the display)
-     shows and hides; hidden, the window is the panel alone. MENU opens Config,
+     Above the panel, RX1's panadapter on a small monitor standing on the
+     radio, which the SCOPE key (under the display) shows and hides; hidden,
+     the window is the panel alone. MENU opens Config,
      and a right-click on the panel goes to the other layouts.
 
      The rest is not wired yet. The display shows the mockup's example values;
@@ -26,10 +27,16 @@
              x:DataType="vm:MainViewModel"
              Background="#0f1113">
   <Grid x:Name="Frame" RowDefinitions="*,Auto">
-    <Border x:Name="SpectrumBox" Margin="8,8,8,4" CornerRadius="4" ClipToBounds="True">
-      <c:SpectrumView Name="Spectrum" Fling="True" SpecMinDb="{Binding SpecMinDb}" SpecMaxDb="{Binding SpecMaxDb}" FloorLiftDb="{Binding TraceFloorLiftDb}"
-                      PopMode="{Binding WaterfallPop}" PanFraction="{Binding PanFraction}" ScaleFraction="{Binding SpecScaleFraction}" />
-    </Border>
+    <!-- The panadapter on a small monitor standing on the radio's lid. Its
+         foot reaches down over the strip of bench above the cabinet (the
+         bottom margin is set with the panel's scale). -->
+    <r:RetroMonitor x:Name="Monitor" Margin="0,10,0,0" ZIndex="1">
+      <Panel ClipToBounds="True">
+        <c:SpectrumView Name="Spectrum" Fling="True" SpecMinDb="{Binding SpecMinDb}" SpecMaxDb="{Binding SpecMaxDb}" FloorLiftDb="{Binding TraceFloorLiftDb}"
+                        PopMode="{Binding WaterfallPop}" PanFraction="{Binding PanFraction}" ScaleFraction="{Binding SpecScaleFraction}" />
+        <Border IsHitTestVisible="False" Background="{x:Static r:RetroMonitor.Glare}" />
+      </Panel>
+    </r:RetroMonitor>
   <Viewbox x:Name="PanelBox" Grid.Row="1" Stretch="Uniform" StretchDirection="Both">
     <Viewbox.ContextMenu>
       <ContextMenu Opening="OnPanelMenuOpening">
