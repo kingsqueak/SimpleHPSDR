@@ -33,7 +33,8 @@ If no radio appears, check that it's on and on the same network, or type its add
 - Under the panadapter: its display controls on the left; the antenna, the radio's name, Config and the view button on the right.
 - Bottom row: volume, transmit, the voice keyer and the clock.
 - The view button, at the right end of the line under the panadapter, changes the arrangement: controls above and below the panadapter, then all the controls in a panel at its side (the panadapter gets the window's full height), then the small window. Right-click it to pick one; the menu also has the touch layout, with large buttons, whose own view button (beside ☰) brings this one back, and the retro layout, a drawn front panel (see Retro front panel). Your choice is remembered. With the panel at the side, drag the bar between it and the panadapter to set the panel's width, or double-click the bar for the usual width. In a window too narrow for that width the panel gives way, and comes back when the window is wide again.
-- The Tools menu has the antenna analyser, the signal analyser and the wideband view; the Help menu has this window and update checks.
+- The Tools menu has the antenna analyser, the signal analyser and the wideband view; the Help menu has this window, update checks and About SimpleHPSDR (on a Mac, About is in the SimpleHPSDR menu).
+- When a newer version is out, a note under the status line says so. Click it to open the Releases page (nothing is downloaded or installed by the app), or click its ✕ to hide it until the next version.
 
 ## The most useful tip
 A small mark in a button's bottom right corner means it has more behind a right-click. A ▾ means a click opens a list or a popup. Hover over anything for a short explanation. Blue means a control is on.
@@ -86,13 +87,13 @@ The filters are also far steeper than crystal filters, and you can set their edg
 
         ("Tuning", """
 ## Ways to tune
-- Wheel: over the frequency or the panadapter, each click moves one tuning step. A sideways scroller works too, more slowly.
-- Click: click a signal on the panadapter to go to it.
+- Wheel: over the panadapter, each click moves one tuning step. Over the frequency, the digit under the pointer lights up and the wheel moves that digit (10 Hz, 1 kHz and so on); over the dots it moves by the step. This works in the mini window too. A sideways scroller works as well, more slowly.
+- Click: click a signal on the panadapter to go to it. The click lands on the nearest whole step; untick Snap clicks to step at the bottom of the Step menu to go exactly where you click.
 - Type: click the frequency, type it and press Enter. Esc cancels.
 - Band button: choose a band.
 
 ## Tuning step
-The highlighted digit is the one your step moves. Use Step beside the frequency to change it. 1 kHz or 500 Hz suits SSB; 10 Hz or 1 Hz is fine tuning.
+The highlighted digit is the one your step moves (until the pointer is over the frequency, when the digit under it lights up instead). Use Step beside the frequency to change it. 1 kHz or 500 Hz suits SSB; 10 Hz or 1 Hz is fine tuning.
 
 ## Lock
 The padlock stops tuning from here, so you can't bump the dial. Software using CAT or TCI can still tune it.
@@ -124,12 +125,12 @@ The small arrows at the top right, or closing the mini window, bring the main wi
         ("Touch screens and small screens", """
 On a small screen, such as a radio's 1024 by 600 front panel, SimpleHPSDR shows a layout with large buttons instead of the desktop one. Config > Radio > Layout chooses: Automatic uses it on screens narrower than 1080, or pick Desktop, Touch or Retro. Everything in it works with a mouse too.
 
-To change layout without opening Config, use the view button. In the touch layout it's beside ☰ at the top left: tap it and pick the desktop layout (controls below or at the side of the panadapter) or the small window. In the desktop layout, right-click the view button under the panadapter and choose Touch layout.
+To change layout without opening Config, use the view button. In the touch layout it's beside ☰ at the top left: tap it and pick the desktop layout (controls below or at the side of the panadapter), the small window or the retro front panel. In the desktop layout, right-click the view button under the panadapter and choose Touch layout.
 
 ## On screen
 - Top: the drawer (☰), the view button, band, mode, the frequency, the meter, MOX and TUNE.
-- Bottom: volume (AF), drive (DRV), Mute, filter, NB, NR, step and RIT. Tap the DRV button for a larger drive slider. With more than one slice on, the volume becomes one slider per slice, Pan takes the drive slider's place, and the drive is set from the DRV button.
-- ☰ opens a drawer with everything else, in four tabs: Receive, Transmit, Slices and Station. Station has Config, the station guide, the CW window, the antenna analyser and Full screen. Quit is at the top of the drawer, beside ✕: tap it, then tap again within 4 seconds.
+- Bottom: volume (AF), drive (DRV), Mute, REC, filter, NB, NR, step and RIT. Tap the DRV button for a larger drive slider. With more than one slice on, the volume becomes one slider per slice, Pan takes the drive slider's place, and the drive is set from the DRV button.
+- ☰ opens a drawer with everything else, in four tabs: Receive, Transmit, Slices and Station. Receive has the filter close-up, the noise buttons, squelch, AGC, the front end (ATT, Auto ATT, Pre, antennas), the display controls and the dial position. Transmit has VOX, PS and Amp with their settings, the CW keyer, and the drive, tune drive, mic gain and monitor level. Slices has RIT and XIT, RX1 and RX2, A1⇄A2, DUP, + and Lock VFO. Station has Radio… (the radio picker), Config, the station guide, the CW window, the mini window, Full screen, the antenna analyser, the signal analyser, the wideband view, and the ID timer with CW ID. Quit is at the top of the drawer, beside ✕: tap it, then tap again within 4 seconds.
 
 ## Tuning
 - Drag the frequency sideways: each 20 pixels is one step. The wheel works too.
@@ -246,7 +247,7 @@ Click the mode button to choose.
 - AM: full-carrier broadcast and amateur AM.
 - SAM: synchronous AM. It locks to the carrier, which holds up better when a signal fades.
 - FM: narrow FM, usually 10 m and up.
-- DIGL and DIGU: for digital modes. DIGU is the usual choice for FT8 and similar. Audio passes straight through in both directions: transmit EQ, compressor, CESSB, CFC, leveler, noise gate and phase rotator stand aside, as do receive noise reduction, blankers, notches and squelch. Their buttons keep your settings for other modes.
+- DIGL and DIGU: for digital modes. DIGU is the usual choice for FT8 and similar. Audio passes straight through in both directions: SimpleStudio, the mic expander, transmit EQ, compressor, CESSB, CFC, leveler and phase rotator stand aside, as do receive noise reduction, blankers, notches, squelch and the receive EQ. Their buttons keep your settings for other modes.
 
 ## AM and FM options
 Right-click the mode button in AM, SAM or FM. AM has broadcast-style transmit settings. FM has narrow deviation, CTCSS tones, reverse and the 1750 Hz tone burst.
@@ -262,6 +263,8 @@ Break-in means keying transmits by itself, and the radio drops back to receive a
 
 ## Sending from the keyboard
 Click WPM to open the CW window, which stays open beside the main window. Type and press Enter, or press a macro. Both transmit straight away, so have your antenna or dummy load connected. Stop or Esc ends it at once and drops anything queued, and so does turning MOX off. Edit macros in the same window.
+
+CWT, in the CW window, tunes onto the strongest CW signal in or near the passband, so it sounds at your CW pitch. It works in CWU and CWL and transmits nothing.
 
 ## Keying from the keyboard
 No key handy, or just practising? The keyboard can act as a straight key or a paddle. It's for slow sending and practice, as keyboard timing isn't as steady as a real keyer.
@@ -326,7 +329,9 @@ Config > Filters sets how steep the filters are, as a number of filter taps: Sof
 The AF button beside the volume slider is the receive EQ. Click it for on or off (blue = on). Right-click it (long press on touch) for ten sliders from 60 Hz to 5 kHz, ±20 dB, that shape what you hear on every slice: cut the low end to make a weak SSB signal clearer, or lift the treble on a muffled station. Flat puts them all back to 0 dB. The EQ stays out of DIGU and DIGL so decoding programs get plain audio, and it's remembered between sessions.
 
 ## RFG: preamp and attenuator
-Click RFG to open the front end. Each click steps through preamp, 0 dB and 10 to 30 dB of attenuation. Auto ATT adds attenuation by itself if the receiver overloads, and is best left on. On a noisy band, attenuation can improve what you hear: if the noise drops and the signal doesn't, keep it.
+Click RFG to open the front end. ATT is the attenuator; Pre steps through preamp, 0 dB and 10 to 30 dB of attenuation. Auto ATT adds attenuation by itself if the receiver overloads, and is best left on. On a noisy band, attenuation can improve what you hear: if the noise drops and the signal doesn't, keep it.
+- OVL, a red tag after the RFG controls, lights while the receiver's ADC is overloaded. Add attenuation, or leave Auto ATT to do it.
+- LNA, left of RFG, appears on 6 m on radios that can switch it, such as the G2. It turns the radio's low-noise preamp and 6 m filter on or off. Turn it off if a strong nearby signal overloads the receiver; 6 m then goes through the bypass path. Like ATT, it follows the Rx2 jack when a slice uses it.
 
 ## AGC
 AGC keeps the audio level steady as signals change. On the AGC button, blue is automatic. Grey is manual, where you choose the speed: slow for steady voice, fast for quick changes such as CW. Right-click AGC for automatic AGC's setting: how far above the band's noise it sets the threshold. 20 dB is usual; lower brings weak signals up, along with the noise.
@@ -348,7 +353,7 @@ ANF hunts for tones by itself, and a manual notch stays exactly where you put it
 SimpleHPSDR has two panadapters, RX1 and RX2, and each can carry two slices: A1 and A2 on RX1, B1 and B2 on RX2. You hear every slice that's on at once. Each slice is a full receiver of its own — mode, filter, noise blanker and reduction, ANF and AGC are all independent per slice, and the controls always act on the slice that's blue.
 
 ## Slices
-RX1 and RX2 are the two panadapters. Clicking RX2 turns on B1 only. A2 and B2 are optional second slices, and they come and go in any order: A2 doesn't need RX2, and B2 needs B1 (RX2 on). B1 comes off after B2, and turning RX2 off takes B2 with it. To add a slice, right-click RX1's panadapter for Add slice A2 or RX2's for Add slice B2, or click + in the touch drawer's Slices section, which adds the first of A2, B1 and B2 that is off. The new slice opens on the frequency you're tuned to, in the active slice's mode and filter and at its volume, and takes the controls. The ✕ on a slice's small frequency display turns that slice off again (B1 can't come off while B2 is on; turn RX2 off to remove both). Every slice costs a full receiver's worth of processing, so keep an eye on the CPU readout — on a Raspberry Pi two slices is comfortable, four is the most there is.
+RX1 and RX2 are the two panadapters. Clicking RX2 turns on B1 only. A2 and B2 are optional second slices, and they come and go in any order: A2 doesn't need RX2, and B2 needs B1 (RX2 on). B1 comes off after B2, and turning RX2 off takes B2 with it. To add a slice, right-click RX1's panadapter for Add slice A2 or RX2's for Add slice B2, or click + in the touch drawer's Slices section, which adds the first of A2, B1 and B2 that is off. From the panadapter the new slice opens on the frequency you right-clicked (the menu names it); from the drawer's + it opens on the frequency you're tuned to. Either way it takes the active slice's mode, filter and volume, and the controls. The ✕ on a slice's small frequency display turns that slice off again (B1 can't come off while B2 is on; turn RX2 off to remove both). Every slice costs a full receiver's worth of processing, so keep an eye on the CPU readout — on a Raspberry Pi two slices is comfortable, four is the most there is.
 
 On most Protocol 2 radios A2 and B2 have a receiver of their own, so they can tune anywhere, other bands included, and use the Rx2 jack like any slice. Protocol 1 radios get one slice on each panadapter, A1 and B1, with no A2 or B2.
 
@@ -705,7 +710,7 @@ The ANAN G2 has a Raspberry Pi inside (a CM4 in the original G2, a CM5 in the ne
 - Pick the G2 in the radio list; if it isn't listed, type 127.0.0.1 as the address and choose ANAN-G2 or G2-1K.
 
 ## The front panel
-The G2's knobs and buttons work through p2app: the original G2 panel (on GPIO v1 or v2) and the G2V2 / G2 Ultra panel. The VFO knob tunes; the other controls start with piHPSDR's layout. Config > Hardware > G2 FRONT PANEL shows whether p2app has connected and which panel it found, and lets you give any knob or button another job.
+The G2's knobs and buttons work through p2app: the original G2 panel (on GPIO v1 or v2) and the G2V2 / G2 Ultra panel. This works with SimpleHPSDR on the G2's own Pi or on another computer. Tick Use the front panel in Config > Hardware; SimpleHPSDR listens for p2app on port 19090, which can be changed there. The VFO knob tunes; the other controls start with piHPSDR's layout. Config > Hardware > G2 FRONT PANEL shows whether p2app has connected and which panel it found, and lets you give any knob or button another job.
 
 ## Quitting
 Tap Quit at the top of the ☰ drawer, then tap it again within 4 seconds. On the original G2 panel, holding FCN quits too; on any panel, "Quit SimpleHPSDR (hold)" can be given to a button in Config.
