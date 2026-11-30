@@ -36,7 +36,7 @@ public sealed class RetroLamp : Control
     {
         double w = Bounds.Width, h = Bounds.Height;
         if (w <= 0 || h <= 0) return;
-        if (!string.IsNullOrEmpty(Label)) RetroPaint.Label(ctx, Label, w / 2, -3, 4.8);
+        if (!string.IsNullOrEmpty(Label)) RetroPaint.Label(ctx, Label, w / 2, -3, 5);
         var lamp = new Rect(0, 0, w, h);
         if (Lit)
         {

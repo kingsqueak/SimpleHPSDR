@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Media;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using SimpleHPSDR.Controls.Retro;
 
 // Renders the retro view's controls off-screen, one of each, at 1x and 3x.
@@ -46,6 +47,19 @@ foreach (int width in new[] { 1100, 3300 })
     };
     window.Show();
     for (int i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs();
+    if (width == 1100)
+    {
+        // Every key and knob on the panel names its function in a tooltip.
+        var bare = window.GetVisualDescendants()
+            .Where(v => v is RetroKnob or RetroButton or RetroLamp)
+            .Cast<Control>()
+            .Where(c => string.IsNullOrWhiteSpace(ToolTip.GetTip(c) as string))
+            .Select(c => c.Name ?? c.GetType().Name)
+            .ToList();
+        Console.WriteLine(bare.Count == 0 ? "ok   every key, knob and lamp on the panel has a tooltip"
+            : "FAIL no tooltip on: " + string.Join(", ", bare));
+        if (bare.Count > 0) Environment.ExitCode = 1;
+    }
     AvaloniaHeadlessPlatform.ForceRenderTimerTick();
     Dispatcher.UIThread.RunJobs();
     string png = Path.Combine(outDir, $"panel-{width}.png");

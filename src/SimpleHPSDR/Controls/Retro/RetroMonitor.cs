@@ -123,7 +123,7 @@ public sealed class RetroMonitor : Decorator
 
         // The chin: the name and a power lamp.
         double chinY = _screen.Bottom + Chin * u / 2 + Lip * u / 2;
-        RetroPaint.Label(ctx, "SimpleHPSDR", cx, chinY + 1.8 * u, 5 * u, RetroPaint.LabelBrush, spacing: 0.8 * u);
+        RetroPaint.Label(ctx, "SimpleHPSDR", cx, chinY + 2.3 * u, 6.4 * u, RetroPaint.LabelBrush, spacing: 1 * u);
         var lamp = new Point(_screen.Right - 6 * u, chinY);
         var lampColor = PowerLit ? RetroPaint.LedGreen : RetroPaint.LedOff;
         if (PowerLit)

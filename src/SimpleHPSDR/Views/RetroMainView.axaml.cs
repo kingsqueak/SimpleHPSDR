@@ -15,7 +15,8 @@ namespace SimpleHPSDR.Views;
 /// (<see cref="Controls.Retro.RetroMonitor"/>), shown or hidden by the panel's SCOPE key (kept
 /// in <see cref="Settings.RetroSpectrum"/>). The panel's controls are laid out
 /// in RetroMainView.axaml; the receive side is wired in RetroMainView.Wiring.cs
-/// (step 4 of the retro view plan), the transmit side in step 5.
+/// (step 4 of the retro view plan), the transmit side in
+/// RetroMainView.Transmit.cs, the tooltips in RetroMainView.Tips.cs.
 /// </summary>
 public partial class RetroMainView : UserControl
 {
@@ -52,6 +53,7 @@ public partial class RetroMainView : UserControl
         Spectrum.ZoomRequested += dir => Vm?.ZoomStep(0, dir);
 
         WirePanel();
+        SetTips();
         SizeChanged += (_, _) => FitPanel();
         PanelBox.SizeChanged += (_, _) => FitMonitor();
         ShowScope();

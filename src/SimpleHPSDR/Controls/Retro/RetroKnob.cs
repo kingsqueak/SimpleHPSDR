@@ -17,6 +17,16 @@ public enum RetroKnobKind
     Switch,
 }
 
+/// <summary>What is printed on the panel round an encoder.</summary>
+public enum RetroKnobSurround
+{
+    None,
+    /// <summary>An arc with an arrowhead at each end (TX VFO/SUB, RIT/XIT).</summary>
+    Arrows,
+    /// <summary>Marks with no numbers (M.CH/VFO.CH).</summary>
+    Ticks,
+}
+
 /// <summary>
 /// A front-panel knob for the retro view, drawn in code. The control's box is
 /// the knob itself (its radius is half the box); the scale marks and position
@@ -52,6 +62,12 @@ public sealed class RetroKnob : Control, ICustomHitTest
         AvaloniaProperty.Register<RetroKnob, bool>(nameof(IsInner));
     public static readonly StyledProperty<bool> IsDialProperty =
         AvaloniaProperty.Register<RetroKnob, bool>(nameof(IsDial));
+    public static readonly StyledProperty<bool> IsPointerProperty =
+        AvaloniaProperty.Register<RetroKnob, bool>(nameof(IsPointer));
+    public static readonly StyledProperty<RetroKnobSurround> SurroundProperty =
+        AvaloniaProperty.Register<RetroKnob, RetroKnobSurround>(nameof(Surround));
+    public static readonly StyledProperty<string?> EndLabelsProperty =
+        AvaloniaProperty.Register<RetroKnob, string?>(nameof(EndLabels));
 
     public RetroKnobKind Kind { get => GetValue(KindProperty); set => SetValue(KindProperty, value); }
     /// <summary>A pot's setting, between <see cref="Minimum"/> and <see cref="Maximum"/>.
@@ -75,6 +91,13 @@ public sealed class RetroKnob : Control, ICustomHitTest
     public bool IsInner { get => GetValue(IsInnerProperty); set => SetValue(IsInnerProperty, value); }
     /// <summary>The big main tuning knob: rubber grip, metal face and a finger dimple.</summary>
     public bool IsDial { get => GetValue(IsDialProperty); set => SetValue(IsDialProperty, value); }
+    /// <summary>A pointer knob: a round base with a raised bar across it (the ATT switch).</summary>
+    public bool IsPointer { get => GetValue(IsPointerProperty); set => SetValue(IsPointerProperty, value); }
+    /// <summary>The printing round an encoder.</summary>
+    public RetroKnobSurround Surround { get => GetValue(SurroundProperty); set => SetValue(SurroundProperty, value); }
+    /// <summary>Two words, separated by a comma, printed at a pot's end stops in
+    /// place of the numbers: "NARROW,NORMAL". The scale then has marks only.</summary>
+    public string? EndLabels { get => GetValue(EndLabelsProperty); set => SetValue(EndLabelsProperty, value); }
 
     /// <summary>Raised on every turn, with the clicks turned: clockwise positive.
     /// It is the only output of an encoder; pots and switches raise it as well,
@@ -88,7 +111,7 @@ public sealed class RetroKnob : Control, ICustomHitTest
     {
         AffectsRender<RetroKnob>(KindProperty, ValueProperty, MinimumProperty, MaximumProperty, PositionsProperty,
             SelectedIndexProperty, StartAngleProperty, StepAngleProperty, IsRingProperty, IsInnerProperty, IsDialProperty,
-            IsFocusedProperty);
+            IsPointerProperty, SurroundProperty, EndLabelsProperty, IsFocusedProperty);
         FocusableProperty.OverrideDefaultValue<RetroKnob>(true);
     }
 
@@ -105,6 +128,21 @@ public sealed class RetroKnob : Control, ICustomHitTest
     private static readonly IPen TickMajor = new Pen(RetroPaint.LabelBrush, 0.9);
     private static readonly IPen TickMinor = new Pen(RetroPaint.LabelBrush, 0.5);
 
+    // What makes the knobs stand off the panel: a soft shadow below each, the
+    // light catching the top left of the body, and a bright metal collar under
+    // the encoders.
+    private static readonly IBrush Shadow = RetroPaint.Radial(0.5, 0.5, 0.5, (0.55, "#b0000000"), (1, "#00000000"));
+    private static readonly IPen Glint = new Pen(new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), 0.7, lineCap: PenLineCap.Round);
+    private static readonly IBrush Collar = RetroPaint.Diagonal((0, "#f0f1f2"), (0.45, "#9a9ea2"), (0.6, "#d6d8da"), (1, "#55585c"));
+    private static readonly IPen CollarRim = new Pen(new SolidColorBrush(Color.Parse("#111213")), 0.4);
+    private static readonly IBrush PointerBase = RetroPaint.Radial(0.4, 0.35, 0.8, (0, "#3a3d41"), (1, "#111213"));
+    private static readonly IBrush PointerBar = RetroPaint.Vertical((0, "#5a5e63"), (0.5, "#2e3033"), (1, "#1a1b1d"));
+    private static readonly IPen Print = new Pen(RetroPaint.LabelBrush, 0.7, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+
+    /// <summary>Knobs smaller than this (the row under the VOX bracket) have no
+    /// scale printed round them, as on the radio.</summary>
+    private const double SmallRadius = 10;
+
     private static readonly IBrush DialWell = new SolidColorBrush(Color.Parse("#060607"));
     private static readonly IBrush DialGrip = RetroPaint.Radial(0.5, 0.5, 0.5, (0.72, "#050505"), (0.86, "#34373a"), (1, "#0b0b0c"));
     private static readonly IBrush DialGap = new SolidColorBrush(Color.Parse("#0b0b0c"));
@@ -120,6 +158,7 @@ public sealed class RetroKnob : Control, ICustomHitTest
     private bool _drag;
     private double _lastY, _dragAcc;
     private bool _focusByPointer;
+    private bool _tipOff;
 
     // The focus ring is for the keyboard: a knob that was clicked doesn't show it.
     private bool ShowFocus => IsFocused && !_focusByPointer;
@@ -157,47 +196,128 @@ public sealed class RetroKnob : Control, ICustomHitTest
         using var _ = ctx.PushTransform(Matrix.CreateTranslation(Bounds.Width / 2, Bounds.Height / 2));
         if (IsDial) { RenderDial(ctx, r); return; }
 
+        bool small = r < SmallRadius, encoder = Kind == RetroKnobKind.Encoder;
+        // The shadow falls below the knob; an inner knob throws a short one on its ring.
+        double reach = IsInner ? r * 1.25 : r + 5;
+        ctx.DrawEllipse(Shadow, null, new Point(0, IsInner ? r * 0.12 : r * 0.16), reach, reach);
         if (!IsInner)
         {
             ctx.DrawEllipse(Bezel, null, default, r + 2.6, r + 2.6);
-            if (Kind == RetroKnobKind.Pot) RenderScale(ctx, r);
+            if (Kind == RetroKnobKind.Pot && !small) RenderScale(ctx, r, EndLabels);
             if (Kind == RetroKnobKind.Switch) RenderPositions(ctx, r);
+            if (encoder)
+            {
+                RenderSurround(ctx, r, Surround);
+                ctx.DrawEllipse(Collar, CollarRim, default, r + 2.2, r + 2.2);
+            }
         }
 
-        ctx.DrawEllipse(Body, ShowFocus ? FocusPen : Rim, default, r, r);
+        if (IsPointer) { RenderPointer(ctx, r); return; }
+
+        // An encoder's body is a little smaller, so its collar shows all round.
+        double rb = encoder ? r - 0.6 : r;
+        ctx.DrawEllipse(Body, ShowFocus ? FocusPen : Rim, default, rb, rb);
         // The knurled edge: short dark flutes all the way round.
-        int flutes = Math.Max(16, (int)(r * 2.6));
+        int flutes = Math.Max(16, (int)(rb * 2.6));
         for (int i = 0; i < flutes; i++)
         {
             double a = 360.0 * i / flutes;
-            ctx.DrawLine(Knurl, RetroPaint.Polar(a, r - 0.3), RetroPaint.Polar(a, r - 2.3));
+            ctx.DrawLine(Knurl, RetroPaint.Polar(a, rb - 0.3), RetroPaint.Polar(a, rb - 2.3));
         }
+        // Light on the top left shoulder.
+        if (!small) ctx.DrawGeometry(null, Glint, Arc(-75, -15, rb - 2.9));
 
         // The cap is lit from the top left and stays put; only the mark turns.
-        if (!IsRing) ctx.DrawEllipse(Cap, CapRim, default, r * 0.72, r * 0.72);
+        if (!IsRing) ctx.DrawEllipse(Cap, CapRim, default, rb * 0.72, rb * 0.72);
         using (ctx.PushTransform(Matrix.CreateRotation(Angle * Math.PI / 180)))
         {
             if (IsRing)
                 ctx.FillRectangle(Pointer, new Rect(-1, -r + 0.8, 2, r * 0.32));
+            else if (small)
+                ctx.FillRectangle(Pointer, new Rect(-0.8, -rb * 0.92, 1.6, rb * 0.62), 0.7f);
             else
-                ctx.FillRectangle(Pointer, new Rect(-0.9, -r * 0.96, 1.8, r * 0.6), 0.8f);
+                ctx.FillRectangle(Pointer, new Rect(-0.9, -rb * 0.96, 1.8, rb * 0.6), 0.8f);
+        }
+    }
+
+    // A pointer knob: a low round base and a bar across it that carries the mark.
+    private void RenderPointer(DrawingContext ctx, double r)
+    {
+        ctx.DrawEllipse(PointerBase, ShowFocus ? FocusPen : Rim, default, r, r);
+        using (ctx.PushTransform(Matrix.CreateRotation(Angle * Math.PI / 180)))
+        {
+            double half = r * 0.3;
+            var bar = new Rect(-half, -r * 1.04, half * 2, r * 2.08);
+            ctx.DrawRectangle(Shadow, null, bar.Inflate(1.4), half, half);
+            ctx.DrawRectangle(PointerBar, CapRim, bar, half * 0.7, half * 0.7);
+            ctx.FillRectangle(Pointer, new Rect(-0.8, -r * 0.98, 1.6, r * 0.8), 0.7f);
+        }
+    }
+
+    private static StreamGeometry Arc(double fromDeg, double toDeg, double radius)
+    {
+        var g = new StreamGeometry();
+        using var c = g.Open();
+        c.BeginFigure(RetroPaint.Polar(fromDeg, radius), false);
+        c.ArcTo(RetroPaint.Polar(toDeg, radius), new Size(radius, radius), 0, Math.Abs(toDeg - fromDeg) > 180,
+            toDeg > fromDeg ? SweepDirection.Clockwise : SweepDirection.CounterClockwise);
+        c.EndFigure(false);
+        return g;
+    }
+
+    // The printing round an encoder: an arc with an arrowhead at each end, or
+    // marks without numbers.
+    private static void RenderSurround(DrawingContext ctx, double r, RetroKnobSurround surround)
+    {
+        if (surround == RetroKnobSurround.Ticks)
+        {
+            for (int i = 0; i <= 10; i++)
+            {
+                double a = -135 + 27 * i;
+                ctx.DrawLine(i % 5 == 0 ? TickMajor : TickMinor, RetroPaint.Polar(a, r + 4.4), RetroPaint.Polar(a, r + 7.6));
+            }
+            return;
+        }
+        if (surround != RetroKnobSurround.Arrows) return;
+        const double span = 58;
+        double ra = r + 6;
+        ctx.DrawGeometry(null, Print, Arc(-span, span, ra));
+        foreach (int side in new[] { -1, 1 })
+        {
+            // The head points along the arc, away from the top.
+            var tip = RetroPaint.Polar(side * span, ra);
+            var g = new StreamGeometry();
+            using (var c = g.Open())
+            {
+                c.BeginFigure(RetroPaint.Polar(side * (span - 9), ra + 2.4), false);
+                c.LineTo(tip);
+                c.LineTo(RetroPaint.Polar(side * (span - 9), ra - 2.4));
+                c.EndFigure(false);
+            }
+            ctx.DrawGeometry(null, Print, g);
         }
     }
 
     // A pot's scale: eleven marks, 0 to 10, over 270 degrees. The numbers
     // are the panel's, whatever range the value really has.
-    private static void RenderScale(DrawingContext ctx, double r)
+    private static void RenderScale(DrawingContext ctx, double r, string? endLabels)
     {
+        string[]? ends = string.IsNullOrEmpty(endLabels) ? null : endLabels.Split(',', StringSplitOptions.TrimEntries);
         for (int i = 0; i <= 10; i++)
         {
             double a = -135 + 27 * i;
             ctx.DrawLine(i % 2 == 0 ? TickMajor : TickMinor, RetroPaint.Polar(a, r + 4), RetroPaint.Polar(a, r + 7));
-            if (i % 2 == 0 && r > 12)
+            if (ends is null && i % 2 == 0 && r > 12)
             {
                 var p = RetroPaint.Polar(a, r + 11.5);
-                RetroPaint.Label(ctx, i.ToString(), p.X, p.Y + 1.8, 4.6);
+                RetroPaint.Label(ctx, i.ToString(), p.X, p.Y + 1.8, 5);
             }
         }
+        if (ends is not { Length: 2 }) return;
+        // The words sit under the end stops, growing away from the knob.
+        var low = RetroPaint.Polar(-135, r + 9);
+        RetroPaint.Label(ctx, ends[0], low.X + 2, low.Y + 5.2, 4.2, anchor: 1);
+        RetroPaint.Label(ctx, ends[1], -low.X - 2, low.Y + 5.2, 4.2, anchor: -1);
     }
 
     private void RenderPositions(DrawingContext ctx, double r)
@@ -214,7 +334,7 @@ public sealed class RetroKnob : Control, ICustomHitTest
             double side = Math.Sin(a * Math.PI / 180);
             int anchor = side > 0.5 ? -1 : side < -0.5 ? 1 : 0;
             double x = anchor == 0 ? p.X : RetroPaint.Polar(a, r + 6).X;
-            RetroPaint.Label(ctx, names[i], x, p.Y + 1.8, 4.6, anchor: anchor);
+            RetroPaint.Label(ctx, names[i], x, p.Y + 1.8, 5, anchor: anchor);
         }
     }
 
@@ -247,6 +367,13 @@ public sealed class RetroKnob : Control, ICustomHitTest
     public void Turn(int clicks)
     {
         if (clicks == 0 || !IsEffectivelyEnabled) return;
+        // No tooltip over a knob that is being turned: it comes back once the
+        // pointer has left the knob.
+        if (IsPointerOver && ToolTip.GetServiceEnabled(this))
+        {
+            ToolTip.SetServiceEnabled(this, false);
+            _tipOff = true;
+        }
         switch (Kind)
         {
             case RetroKnobKind.Pot:
@@ -313,6 +440,14 @@ public sealed class RetroKnob : Control, ICustomHitTest
     {
         base.OnPointerCaptureLost(e);
         _drag = false;
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        if (!_tipOff) return;
+        _tipOff = false;
+        ToolTip.SetServiceEnabled(this, true);
     }
 
     protected override void OnKeyDown(KeyEventArgs e)

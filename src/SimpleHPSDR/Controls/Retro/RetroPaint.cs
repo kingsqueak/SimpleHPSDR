@@ -23,7 +23,7 @@ internal static class RetroPaint
     // with the app, so the panel looks the same on every platform.
     public static readonly Typeface LabelFace = new("Inter", FontStyle.Normal, FontWeight.SemiBold);
     public static readonly Typeface ItalicFace = new("Inter", FontStyle.Italic, FontWeight.SemiBold);
-    public const double Squeeze = 0.86;
+    public const double Squeeze = 0.93;
 
     public static LinearGradientBrush Vertical(params (double At, string Hex)[] stops) =>
         Linear(new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(0, 1, RelativeUnit.Relative), stops);

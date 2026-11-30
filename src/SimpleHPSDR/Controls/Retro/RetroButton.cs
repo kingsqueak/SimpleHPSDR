@@ -38,6 +38,8 @@ public sealed class RetroButton : Control
         AvaloniaProperty.Register<RetroButton, Color>(nameof(LedColor), RetroPaint.LedGreen);
     public static readonly StyledProperty<IBrush?> FaceProperty =
         AvaloniaProperty.Register<RetroButton, IBrush?>(nameof(Face));
+    public static readonly StyledProperty<bool> LightProperty =
+        AvaloniaProperty.Register<RetroButton, bool>(nameof(Light));
     public static readonly StyledProperty<ICommand?> CommandProperty =
         AvaloniaProperty.Register<RetroButton, ICommand?>(nameof(Command));
     public static readonly StyledProperty<object?> CommandParameterProperty =
@@ -59,6 +61,9 @@ public sealed class RetroButton : Control
     public Color LedColor { get => GetValue(LedColorProperty); set => SetValue(LedColorProperty, value); }
     /// <summary>The key's own colour; the usual dark grey when not set.</summary>
     public IBrush? Face { get => GetValue(FaceProperty); set => SetValue(FaceProperty, value); }
+    /// <summary>One of the radio's light grey keys, with dark lettering (the
+    /// memory, 1 MHz, CLR and ENT keys); the rest are dark with light lettering.</summary>
+    public bool Light { get => GetValue(LightProperty); set => SetValue(LightProperty, value); }
     public ICommand? Command { get => GetValue(CommandProperty); set => SetValue(CommandProperty, value); }
     public object? CommandParameter { get => GetValue(CommandParameterProperty); set => SetValue(CommandParameterProperty, value); }
 
@@ -72,7 +77,7 @@ public sealed class RetroButton : Control
     static RetroButton()
     {
         AffectsRender<RetroButton>(LabelProperty, SubLabelProperty, TopLabelProperty, LabelSizeProperty,
-            TopLabelSizeProperty, SymbolProperty, HasLedProperty, LitProperty, LedColorProperty, FaceProperty,
+            TopLabelSizeProperty, SymbolProperty, HasLedProperty, LitProperty, LedColorProperty, FaceProperty, LightProperty,
             IsFocusedProperty, IsEffectivelyEnabledProperty);
         FocusableProperty.OverrideDefaultValue<RetroButton>(true);
     }
@@ -82,11 +87,17 @@ public sealed class RetroButton : Control
     private static readonly IBrush Well = new SolidColorBrush(Color.Parse("#060607"));
     private static readonly IBrush KeyFace = RetroPaint.Vertical((0, "#4a4d52"), (1, "#27292c"));
     private static readonly IBrush KeyFaceDown = RetroPaint.Vertical((0, "#3c3f43"), (1, "#222427"));
+    private static readonly IBrush LightFace = RetroPaint.Vertical((0, "#bcc0c4"), (1, "#8e9296"));
+    private static readonly IBrush LightFaceDown = RetroPaint.Vertical((0, "#a0a4a8"), (1, "#7c8084"));
+    private static readonly IBrush LightInk = new SolidColorBrush(Color.Parse("#000000"));
+    // Dark lettering on a light key reads thinner than light on dark: a heavier cut evens it out.
+    private static readonly Typeface LightTextFace = new("Inter", FontStyle.Normal, FontWeight.Bold);
+    private static readonly IBrush LightLedOff = new SolidColorBrush(Color.Parse("#3a4a3d"));
     private static readonly IBrush Shade = new SolidColorBrush(Color.FromArgb(46, 0, 0, 0));
     private static readonly IPen Edge = new Pen(new SolidColorBrush(Color.Parse("#0a0a0a")), 0.5);
     private static readonly IPen TopLight = new Pen(new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)), 0.4);
     private static readonly IPen FocusPen = new Pen(RetroPaint.FocusBrush, 1.2);
-    private static readonly IBrush SubBrush = new SolidColorBrush(Color.Parse("#aab0b5"));
+    private static readonly IBrush SubBrush = new SolidColorBrush(Color.Parse("#c3c7cb"));
     private static readonly IBrush LedOffBrush = new SolidColorBrush(RetroPaint.LedOff);
 
     private bool _down, _byPointer, _focusByPointer;
@@ -108,7 +119,10 @@ public sealed class RetroButton : Control
         using var _ = ctx.PushTransform(Matrix.CreateTranslation(0, dy));
         var face = new Rect(0, 0, w, h);
         bool focus = IsFocused && !_focusByPointer;
-        ctx.DrawRectangle(Face ?? (_down ? KeyFaceDown : KeyFace), focus ? FocusPen : Edge, face, 1.5, 1.5);
+        bool light = Light;
+        var ink = light ? LightInk : RetroPaint.KeyTextBrush;
+        var plain = light ? (_down ? LightFaceDown : LightFace) : _down ? KeyFaceDown : KeyFace;
+        ctx.DrawRectangle(Face ?? plain, focus ? FocusPen : Edge, face, 1.5, 1.5);
         if (Face is not null && _down) ctx.DrawRectangle(Shade, null, face, 1.5, 1.5);
         if (!_down) ctx.DrawLine(TopLight, new Point(1.6, 0.6), new Point(w - 1.6, 0.6));
 
@@ -125,11 +139,11 @@ public sealed class RetroButton : Control
                 ctx.DrawRectangle(new SolidColorBrush(c), null, bar, 1, 1);
             }
             else
-                ctx.DrawRectangle(LedOffBrush, null, bar, 1, 1);
+                ctx.DrawRectangle(light ? LightLedOff : LedOffBrush, null, bar, 1, 1);
         }
 
         bool sub = !string.IsNullOrEmpty(SubLabel);
-        if (sub) RetroPaint.Label(ctx, SubLabel!, w / 2, 5.6, 4.4, SubBrush);
+        if (sub) RetroPaint.Label(ctx, SubLabel!, w / 2, 5.8, 4.8, SubBrush);
 
         double baseline = h / 2 + 2.1 + (led ? 1.6 : 0) + (sub ? 2.6 : 0);
         if (Symbol != RetroButtonSymbol.None)
@@ -137,7 +151,7 @@ public sealed class RetroButton : Control
             // An open arrowhead, as engraved on the 1 MHz keys.
             double cy = h / 2 + (led ? 1.6 : 0), half = Math.Min(5, w * 0.16), rise = half * 0.55;
             double s = Symbol == RetroButtonSymbol.Up ? -1 : 1;
-            var pen = new Pen(RetroPaint.KeyTextBrush, 1, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+            var pen = new Pen(ink, 1, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
             var g = new StreamGeometry();
             using (var c = g.Open())
             {
@@ -149,7 +163,7 @@ public sealed class RetroButton : Control
             ctx.DrawGeometry(null, pen, g);
         }
         else if (!string.IsNullOrEmpty(Label))
-            RetroPaint.Label(ctx, Label, w / 2, baseline, LabelSize, RetroPaint.KeyTextBrush);
+            RetroPaint.Label(ctx, Label, w / 2, baseline, LabelSize, ink, face: light ? LightTextFace : null);
     }
 
     private void SetDown(bool down)
