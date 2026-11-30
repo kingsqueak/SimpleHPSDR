@@ -14,7 +14,8 @@ namespace SimpleHPSDR.Views;
 /// the panel, RX1's panadapter on a drawn monitor standing on the radio
 /// (<see cref="Controls.Retro.RetroMonitor"/>), shown or hidden by the panel's SCOPE key (kept
 /// in <see cref="Settings.RetroSpectrum"/>). The panel's controls are laid out
-/// in RetroMainView.axaml and wired in steps 4 and 5 of the retro view plan.
+/// in RetroMainView.axaml; the receive side is wired in RetroMainView.Wiring.cs
+/// (step 4 of the retro view plan), the transmit side in step 5.
 /// </summary>
 public partial class RetroMainView : UserControl
 {
@@ -50,6 +51,7 @@ public partial class RetroMainView : UserControl
         // Ctrl+wheel (⌘+wheel on a Mac) zooms.
         Spectrum.ZoomRequested += dir => Vm?.ZoomStep(0, dir);
 
+        WirePanel();
         SizeChanged += (_, _) => FitPanel();
         PanelBox.SizeChanged += (_, _) => FitMonitor();
         ShowScope();
@@ -154,7 +156,10 @@ public partial class RetroMainView : UserControl
         vm.Display += OnDisplay;
         vm.DisplayReset += OnDisplayReset;
         vm.PropertyChanged += OnVmPropertyChanged;
+        SetKnobRanges();
+        _nbLoadedRx = -1;
         ShowScope();
+        QueueRefresh();
     }
 
     private void Unwire()
@@ -193,10 +198,12 @@ public partial class RetroMainView : UserControl
 
     private void OnDisplayReset() => Spectrum.Clear();
 
+    // Any change: the panel shows it (Refresh, coalesced to one a dispatcher pass).
     // Zooming: redraw now with the new span instead of waiting for the next
     // frame (the engine sends none for about 130 ms at each whole zoom level).
     private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        QueueRefresh();
         if (e.PropertyName is nameof(MainViewModel.ZoomSlider) or nameof(MainViewModel.DialPosition)
             && _wired is { } vm && vm.AppSettings.RetroSpectrum)
         {

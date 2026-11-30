@@ -16,8 +16,10 @@
      the window is the panel alone. MENU opens Config,
      and a right-click on the panel goes to the other layouts.
 
-     The rest is not wired yet. The display shows the mockup's example values;
-     step 4 of the plan binds them. -->
+     The receive side is wired in RetroMainView.Wiring.cs (step 4 of the
+     plan); the transmit keys and knobs are step 5. The literal values on the
+     display and the lit keys below are the mockup's: they show in the panel
+     alone (tools/retro-shots), and the view model's state replaces them. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SimpleHPSDR.ViewModels"
@@ -93,6 +95,8 @@
       <!-- Not on the original: shows and hides the panadapter above the panel -->
       <r:RetroButton x:Name="ScopeKey" Canvas.Left="612" Canvas.Top="142" Width="24" Height="8" TopLabel="SCOPE"
                      TopLabelSize="4.6" HasLed="True" Click="OnScopeKey" />
+      <!-- Not on the original: the app's status line (what the other layouts show at the bottom) -->
+      <r:RetroLabel x:Name="StatusText" Canvas.Left="646" Canvas.Top="147.5" TextSize="4.8" Anchor="Start" Foreground="#9aa0a6" />
       <r:RetroLabel Canvas.Left="838" Canvas.Top="147" Text="DIGITAL" TextSize="9" Italic="True"
                     LetterSpacing="1.5" Foreground="#d7dadd" />
 

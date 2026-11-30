@@ -204,6 +204,8 @@ public sealed class Settings
     public string Layout { get; set; } = "Automatic";
     /// <summary>Retro layout: the panadapter above the front panel (its SCOPE key).</summary>
     public bool RetroSpectrum { get; set; } = true;
+    /// <summary>Retro layout: the DIM key, the drawn display at half brightness.</summary>
+    public bool RetroDim { get; set; }
     /// <summary>Desktop layout: the controls in a panel at the side of the panadapter instead of above and below it.</summary>
     public bool SidePanel { get; set; }
     /// <summary>Two receivers on: where RX1 sits between the left ear (-100)
