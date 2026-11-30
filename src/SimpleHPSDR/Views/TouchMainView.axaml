@@ -352,7 +352,7 @@
           <Button Classes="seg t" Content="☰" FontSize="20" Click="OpenDrawer" ToolTip.Tip="More controls" />
           <!-- The view button: the way back to the desktop layout -->
           <Button Name="ViewButton" Classes="seg t" MinWidth="48" Padding="0"
-                  ToolTip.Tip="Change the view: this large-button layout, the desktop layout with its controls below or at the side of the panadapter, or the small window.">
+                  ToolTip.Tip="Change the view: this large-button layout, the desktop layout with its controls below or at the side of the panadapter, the retro front panel, or the small window.">
             <StackPanel>
               <Viewbox Width="18" Height="18" HorizontalAlignment="Center">
                 <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="2" Data="M3 5 H21 V19 H3 Z M15 5 V19" />
@@ -366,6 +366,7 @@
                   <Button Classes="seg t lit" Content="Touch (large buttons)" HorizontalAlignment="Stretch" Click="ClosePicker" />
                   <Button Classes="seg t" Content="Desktop, controls below" HorizontalAlignment="Stretch" Click="OnViewBelow" />
                   <Button Classes="seg t" Content="Desktop, controls at the side" HorizontalAlignment="Stretch" Click="OnViewSide" />
+                  <Button Classes="seg t" Content="Retro (front panel)" HorizontalAlignment="Stretch" Click="OnViewRetro" />
                   <Button Classes="seg t" Content="Small window" HorizontalAlignment="Stretch" Click="OnViewMini" />
                 </StackPanel>
               </Flyout>

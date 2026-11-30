@@ -63,7 +63,7 @@
                   <TextBlock Text="Layout" Classes="label" FontSize="12" VerticalAlignment="Center" />
                   <ComboBox ItemsSource="{Binding LayoutNames}" SelectedIndex="{Binding LayoutIndex}" Width="180"
                             IsEnabled="{Binding !LayoutOverridden}"
-                            ToolTip.Tip="Automatic uses large buttons on small screens, such as a radio's front panel." />
+                            ToolTip.Tip="Automatic uses large buttons on small screens, such as a radio's front panel. Retro is a drawn front panel in the style of a classic transceiver; Automatic never picks it." />
                 </StackPanel>
                 <TextBlock Text="{Binding LayoutStatus}" Classes="label" FontSize="11" TextWrapping="Wrap"
                            IsVisible="{Binding LayoutStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

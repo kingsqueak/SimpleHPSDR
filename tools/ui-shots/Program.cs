@@ -135,12 +135,32 @@ var main = new MainWindow { DataContext = vm };
 SimpleHPSDR.Platform.LayoutMode.Watch(main, vm.AppSettings);
 SimpleHPSDR.Platform.TouchWindows.Enable();
 typeof(MainWindow).GetField("_started", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(main, true);
-var mainPrefix = SimpleHPSDR.Platform.LayoutMode.Override == "Touch" ? "touch-" : args.Contains("--side") ? "side-" : "";
+var mainPrefix = SimpleHPSDR.Platform.LayoutMode.Override switch
+{
+    "Touch" => "touch-",
+    "Retro" => "retro-",
+    _ => args.Contains("--side") ? "side-" : "",
+};
 foreach (var (w, h, n0) in new[] { (1200.0, 760.0, "main-1200x760-desktop"), (900.0, 532.0, "main-900x532"), (W, H, "main-1024x535"), (W, 600.0, "main-1024x600-fullscreen") })
 {
     Make(main, w, h);
     if (!main.IsVisible) main.Show();
     Shot(main, mainPrefix + n0);
+}
+// --retro: the panel alone too, with its SCOPE key off (and back on after).
+if (main.FindDescendantOfType<RetroMainView>() is { } retro)
+{
+    var scopeKey = retro.FindControl<SimpleHPSDR.Controls.Retro.RetroButton>("ScopeKey")!;
+    var toggle = typeof(RetroMainView).GetMethod("ToggleScope", BindingFlags.NonPublic | BindingFlags.Instance)!;
+    toggle.Invoke(retro, null);
+    report.AppendLine($"PROBE retro SCOPE off: setting {vm.AppSettings.RetroSpectrum}, key lit {scopeKey.Lit}");
+    foreach (var (w, h, n0) in new[] { (1200.0, 760.0, "main-1200x760-noscope"), (1400.0, 490.0, "main-1400x490-noscope") })
+    {
+        Make(main, w, h);
+        Shot(main, mainPrefix + n0);
+    }
+    toggle.Invoke(retro, null);
+    report.AppendLine($"PROBE retro SCOPE on: setting {vm.AppSettings.RetroSpectrum}, key lit {scopeKey.Lit}");
 }
 // --bench: how long resizing and button changes take, and how many layout
 // passes they cause (a loop in the layout shows as passes far above the steps).
@@ -390,6 +410,8 @@ report.AppendLine($"PROBE MenuFlyoutPresenter MaxHeight 300 with 30 items: heigh
 report.AppendLine($"PROBE layout status: {svm.LayoutStatus}");
 svm.LayoutIndex = 2;
 report.AppendLine($"PROBE after choosing Touch: current {SimpleHPSDR.Platform.LayoutMode.Current}; {svm.LayoutStatus}");
+svm.LayoutIndex = 3;
+report.AppendLine($"PROBE after choosing Retro: current {SimpleHPSDR.Platform.LayoutMode.Current}; {svm.LayoutStatus}");
 svm.LayoutIndex = 0;
 report.AppendLine($"PROBE back to Automatic: current {SimpleHPSDR.Platform.LayoutMode.Current}; {svm.LayoutStatus}");
 foreach (var w in new[] { 800.0, 1024, 1079, 1080, 1512, 1920 })

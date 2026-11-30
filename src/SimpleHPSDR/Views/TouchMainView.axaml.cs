@@ -105,6 +105,13 @@ public partial class TouchMainView : UserControl
         Avalonia.Threading.Dispatcher.UIThread.Post(() => window.SwitchLayout(Platform.UiLayout.Desktop));
     }
 
+    private void OnViewRetro(object? sender, RoutedEventArgs e)
+    {
+        MainMenus.CloseFlyout(sender);
+        if (TopLevel.GetTopLevel(this) is MainWindow window)
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => window.SwitchLayout(Platform.UiLayout.Retro));
+    }
+
     private void OnViewMini(object? sender, RoutedEventArgs e)
     {
         MainMenus.CloseFlyout(sender);

@@ -276,6 +276,10 @@ public partial class DesktopMainView : UserControl
     private void OnViewTouch(object? sender, RoutedEventArgs e) =>
         (TopLevel.GetTopLevel(this) as MainWindow)?.SwitchLayout(Platform.UiLayout.Touch);
 
+    // The retro front panel; its MENU key or a right-click on it comes back.
+    private void OnViewRetro(object? sender, RoutedEventArgs e) =>
+        (TopLevel.GetTopLevel(this) as MainWindow)?.SwitchLayout(Platform.UiLayout.Retro);
+
     // The view button's right-click menu: a dot on the arrangement in use.
     private void OnViewMenuOpening(object? sender, EventArgs e)
     {

@@ -18,4 +18,5 @@ Compare two runs (the desktop layout must not change):
     for f in /tmp/shots-before/*.png; do magick compare -metric AE "$f" "/tmp/shots-after/$(basename "$f")" null:; echo " $(basename "$f")"; done
 
 The station guide differs by a few pixels between runs (its clock).
-`--touch` / `--desktop` / `SIMPLEHPSDR_LAYOUT` work as in the app.
+`--touch` / `--desktop` / `--retro` / `SIMPLEHPSDR_LAYOUT` work as in the app.
+With `--retro` the main window is also drawn with the panel's SCOPE key off.

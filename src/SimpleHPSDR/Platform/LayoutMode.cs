@@ -3,23 +3,24 @@ using Avalonia.Threading;
 
 namespace SimpleHPSDR.Platform;
 
-public enum UiLayout { Desktop, Touch }
+public enum UiLayout { Desktop, Touch, Retro }
 
 /// <summary>
 /// Which main-window layout to use: the desktop one, or the large-target
-/// touch one for small radio screens. Automatic picks touch when the screen's
-/// work area is narrower than 1080 (the screen, not the window: narrowing a
-/// window on a big monitor never swaps the layout). The setting can force
-/// either, and --touch / --desktop (or SIMPLEHPSDR_LAYOUT) override it for
-/// one run. The main window shows the layout this decides.
+/// touch one for small radio screens, or the retro front panel. Automatic picks
+/// touch when the screen's work area is narrower than 1080 (the screen, not the
+/// window: narrowing a window on a big monitor never swaps the layout), and
+/// never picks retro. The setting can force any of them, and --touch /
+/// --desktop / --retro (or SIMPLEHPSDR_LAYOUT) override it for one run. The
+/// main window shows the layout this decides.
 /// </summary>
 public static class LayoutMode
 {
     public const double TouchBelowWidth = 1080;
-    public const string Automatic = "Automatic", Desktop = "Desktop", Touch = "Touch";
-    public static readonly string[] Names = [Automatic, Desktop, Touch];
+    public const string Automatic = "Automatic", Desktop = "Desktop", Touch = "Touch", Retro = "Retro";
+    public static readonly string[] Names = [Automatic, Desktop, Touch, Retro];
 
-    /// <summary>Desktop or Touch from the command line or environment, for this run.</summary>
+    /// <summary>Desktop, Touch or Retro from the command line or environment, for this run.</summary>
     public static string? Override { get; private set; }
 
     /// <summary>What was chosen, and the screen width it was chosen on.</summary>
@@ -37,6 +38,7 @@ public static class LayoutMode
         foreach (var a in args)
             if (a is "--touch") Override = Touch;
             else if (a is "--desktop") Override = Desktop;
+            else if (a is "--retro") Override = Retro;
         if (Override is null && Environment.GetEnvironmentVariable("SIMPLEHPSDR_LAYOUT") is { } env)
             Override = Names.FirstOrDefault(n => n != Automatic && n.Equals(env, StringComparison.OrdinalIgnoreCase));
     }
@@ -48,6 +50,7 @@ public static class LayoutMode
     {
         Touch => UiLayout.Touch,
         Desktop => UiLayout.Desktop,
+        Retro => UiLayout.Retro,
         _ => screenWidth < TouchBelowWidth ? UiLayout.Touch : UiLayout.Desktop,
     };
 
@@ -62,15 +65,22 @@ public static class LayoutMode
     {
         Override = null;
         double width = double.IsFinite(ScreenWidth) ? ScreenWidth : double.PositiveInfinity;
-        s.Layout = Resolve(Automatic, width) == layout ? Automatic : layout == UiLayout.Touch ? Touch : Desktop;
+        s.Layout = Resolve(Automatic, width) == layout ? Automatic : Name(layout);
         s.Save();
         NotifySettingChanged();
     }
 
+    public static string Name(UiLayout layout) => layout switch
+    {
+        UiLayout.Touch => Touch,
+        UiLayout.Retro => Retro,
+        _ => Desktop,
+    };
+
     /// <summary>One line for Config: what's in use and why.</summary>
     public static string Describe(Settings s)
     {
-        string now = Current == UiLayout.Touch ? "touch" : "desktop";
+        string now = Name(Current).ToLowerInvariant();
         if (Override is { } o) return $"The {o.ToLowerInvariant()} layout was chosen when the app was started.";
         return Choice(s) == Automatic ? $"Using the {now} layout on this screen." : "";
     }

@@ -11,16 +11,37 @@
      - RetroLabel: Left is the anchor point, Top is the baseline.
      - RetroLamp: the box is the lamp; its label is drawn above it.
 
-     Step 2 of the plan: nothing is wired yet. The display shows the mockup's
-     example values; step 4 binds them. -->
+     Above the panel, RX1's panadapter, which the SCOPE key (under the display)
+     shows and hides; hidden, the window is the panel alone. MENU opens Config,
+     and a right-click on the panel goes to the other layouts.
+
+     The rest is not wired yet. The display shows the mockup's example values;
+     step 4 of the plan binds them. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SimpleHPSDR.ViewModels"
              xmlns:r="using:SimpleHPSDR.Controls.Retro"
+             xmlns:c="using:SimpleHPSDR.Controls"
              x:Class="SimpleHPSDR.Views.RetroMainView"
              x:DataType="vm:MainViewModel"
              Background="#0f1113">
-  <Viewbox Stretch="Uniform" StretchDirection="Both">
+  <Grid x:Name="Frame" RowDefinitions="*,Auto">
+    <Border x:Name="SpectrumBox" Margin="8,8,8,4" CornerRadius="4" ClipToBounds="True">
+      <c:SpectrumView Name="Spectrum" Fling="True" SpecMinDb="{Binding SpecMinDb}" SpecMaxDb="{Binding SpecMaxDb}" FloorLiftDb="{Binding TraceFloorLiftDb}"
+                      PopMode="{Binding WaterfallPop}" PanFraction="{Binding PanFraction}" ScaleFraction="{Binding SpecScaleFraction}" />
+    </Border>
+  <Viewbox x:Name="PanelBox" Grid.Row="1" Stretch="Uniform" StretchDirection="Both">
+    <Viewbox.ContextMenu>
+      <ContextMenu Opening="OnPanelMenuOpening">
+        <MenuItem x:Name="ScopeItem" Header="Panadapter above the panel" ToggleType="CheckBox" Click="OnScopeItem" />
+        <Separator />
+        <MenuItem Header="Desktop layout" Click="OnViewDesktop" />
+        <MenuItem Header="Touch layout (large buttons)" Click="OnViewTouch" />
+        <MenuItem Header="Small window" Click="OnViewMini" />
+        <Separator />
+        <MenuItem Header="Config…" Command="{Binding OpenSettingsCommand}" IsEnabled="{Binding IsConnected}" />
+      </ContextMenu>
+    </Viewbox.ContextMenu>
     <Canvas x:Name="PanelCanvas" Width="1100" Height="385">
       <r:RetroFaceplate Width="1100" Height="385" BadgeText="SimpleHPSDR" />
 
@@ -52,6 +73,9 @@
       <r:RetroLamp x:Name="AtTuneLamp" Canvas.Left="448" Canvas.Top="143" Width="16" Height="4" Label="AT TUNE" LedColor="#ff4133" />
       <r:RetroLamp x:Name="AipLamp" Canvas.Left="504" Canvas.Top="143" Width="16" Height="4" Label="AIP" LedColor="#ffb23e" />
       <r:RetroLamp x:Name="SubLamp" Canvas.Left="558" Canvas.Top="143" Width="16" Height="4" Label="SUB" Lit="True" />
+      <!-- Not on the original: shows and hides the panadapter above the panel -->
+      <r:RetroButton x:Name="ScopeKey" Canvas.Left="612" Canvas.Top="142" Width="24" Height="8" TopLabel="SCOPE"
+                     TopLabelSize="4.6" HasLed="True" Click="OnScopeKey" />
       <r:RetroLabel Canvas.Left="838" Canvas.Top="147" Text="DIGITAL" TextSize="9" Italic="True"
                     LetterSpacing="1.5" Foreground="#d7dadd" />
 
@@ -144,7 +168,8 @@
       <!-- ============ Function keys: TF-SET, MENU, RX/TX, A=B, 1 MHz ============ -->
       <r:RetroLabel Canvas.Left="619" Canvas.Top="170" Text="FUNCTION" />
       <r:RetroButton x:Name="TfSetKey" Canvas.Left="578" Canvas.Top="174" Width="38" Height="12" Label="TF-SET" LabelSize="5.2" />
-      <r:RetroButton x:Name="MenuKey" Canvas.Left="622" Canvas.Top="174" Width="38" Height="12" Label="MENU" LabelSize="5.2" />
+      <r:RetroButton x:Name="MenuKey" Canvas.Left="622" Canvas.Top="174" Width="38" Height="12" Label="MENU" LabelSize="5.2"
+                     Command="{Binding OpenSettingsCommand}" />
 
       <r:RetroLabel Canvas.Left="597" Canvas.Top="199" Text="RX" TextSize="5" />
       <r:RetroLabel Canvas.Left="641" Canvas.Top="199" Text="TX" TextSize="5" />
@@ -214,4 +239,5 @@
       <r:RetroKnob x:Name="HighCutKnob" Canvas.Left="1029.4" Canvas.Top="315.4" Width="25.2" Height="25.2" IsInner="True" Value="10" />
     </Canvas>
   </Viewbox>
+  </Grid>
 </UserControl>

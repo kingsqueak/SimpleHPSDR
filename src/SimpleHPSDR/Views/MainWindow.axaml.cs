@@ -12,7 +12,8 @@ namespace SimpleHPSDR.Views;
 /// <summary>
 /// The main window: menus, dialogs, the mini and CW windows, and starting
 /// the engine. What's drawn below the menu bar is a layout view: the desktop
-/// one, or the large-target one for small screens (Config > Radio > Layout).
+/// one, the large-target one for small screens, or the retro front panel
+/// (Config > Radio > Layout).
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -48,21 +49,32 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    /// <summary>The desktop layout, or the large-target one; both use the same view model.</summary>
+    /// <summary>The desktop layout, the large-target one or the retro panel; all use the same view model.</summary>
     private void ShowLayout(UiLayout layout)
     {
         bool touch = layout == UiLayout.Touch;
-        if (ViewHost.Content is TouchMainView == touch && ViewHost.Content is not null) return;
-        ViewHost.Content = touch ? new TouchMainView() : new DesktopMainView();
+        bool showing = layout switch
+        {
+            UiLayout.Touch => ViewHost.Content is TouchMainView,
+            UiLayout.Retro => ViewHost.Content is RetroMainView,
+            _ => ViewHost.Content is DesktopMainView,
+        };
+        if (showing) return;
+        ViewHost.Content = layout switch
+        {
+            UiLayout.Touch => new TouchMainView(),
+            UiLayout.Retro => new RetroMainView(),
+            _ => (Control)new DesktopMainView(),
+        };
         // A small screen chosen automatically gets the whole screen; the
-        // desktop layout always gets a normal window back.
+        // desktop and retro layouts always get a normal window back.
         if (touch && Vm is { } vm && LayoutMode.Choice(vm.AppSettings) == LayoutMode.Automatic)
             WindowState = WindowState.FullScreen;
         else if (!touch && WindowState == WindowState.FullScreen)
             WindowState = WindowState.Normal;
     }
 
-    /// <summary>The view buttons: go to the desktop or the touch layout, and remember it.</summary>
+    /// <summary>The view buttons: go to the desktop, touch or retro layout, and remember it.</summary>
     public void SwitchLayout(UiLayout layout)
     {
         if (Vm is { } vm) LayoutMode.Choose(vm.AppSettings, layout);

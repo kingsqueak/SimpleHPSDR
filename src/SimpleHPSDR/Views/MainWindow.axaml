@@ -11,7 +11,7 @@
     <!-- A menu in the window on Windows and Linux. On macOS these menus are in
          the menu bar and this draws nothing. -->
     <NativeMenuBar DockPanel.Dock="Top" />
-    <!-- The desktop layout, or the large-target one for small screens -->
+    <!-- The desktop layout, the large-target one for small screens, or the retro panel -->
     <ContentControl Name="ViewHost" />
   </DockPanel>
 </Window>

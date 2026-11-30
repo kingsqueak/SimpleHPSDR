@@ -200,8 +200,10 @@ public sealed class Settings
     /// <summary>System, Dark or Light.</summary>
     public string Theme { get; set; } = "System";
     /// <summary>Main window layout: Automatic (touch on screens narrower
-    /// than 1080), Desktop or Touch.</summary>
+    /// than 1080), Desktop, Touch or Retro.</summary>
     public string Layout { get; set; } = "Automatic";
+    /// <summary>Retro layout: the panadapter above the front panel (its SCOPE key).</summary>
+    public bool RetroSpectrum { get; set; } = true;
     /// <summary>Desktop layout: the controls in a panel at the side of the panadapter instead of above and below it.</summary>
     public bool SidePanel { get; set; }
     /// <summary>Two receivers on: where RX1 sits between the left ear (-100)
