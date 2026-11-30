@@ -431,6 +431,7 @@ public sealed partial class MainViewModel
             AlcText = $"{f.AlcGr:0} dB";
             ShowTxLevel(Math.Clamp(f.AlcGr / AlcScaleDb, 0, 1));
         }
+        NoteTxMeterNumbers(f);
         CheckSwr(f.Swr, Environment.TickCount64);
     }
 
@@ -439,6 +440,7 @@ public sealed partial class MainViewModel
         FwdWatts = 0;
         SwrText = "—";
         AlcText = "—";
+        ClearTxMeterNumbers();
         ClearTxLevel();
     }
 

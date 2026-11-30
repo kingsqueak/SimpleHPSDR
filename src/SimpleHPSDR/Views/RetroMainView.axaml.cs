@@ -158,6 +158,8 @@ public partial class RetroMainView : UserControl
         vm.PropertyChanged += OnVmPropertyChanged;
         SetKnobRanges();
         _nbLoadedRx = -1;
+        _compLoaded = false;
+        WatchActivation(true);
         ShowScope();
         QueueRefresh();
     }
@@ -166,6 +168,7 @@ public partial class RetroMainView : UserControl
     {
         if (_wired is not { } vm) return;
         _wired = null;
+        WatchActivation(false);
         vm.Display -= OnDisplay;
         vm.DisplayReset -= OnDisplayReset;
         vm.PropertyChanged -= OnVmPropertyChanged;

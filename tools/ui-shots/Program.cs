@@ -159,8 +159,31 @@ if (main.FindDescendantOfType<RetroMainView>() is { } retro)
         Make(main, w, h);
         Shot(main, mainPrefix + n0);
     }
-    toggle.Invoke(retro, null);
-    report.AppendLine($"PROBE retro SCOPE on: setting {vm.AppSettings.RetroSpectrum}, key lit {scopeKey.Lit}");
+    // The transmit meters: the key state is set on the backing fields, so
+    // nothing is sent (there is no engine here anyway).
+    void SetField(string name, object v) =>
+        typeof(MainViewModel).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(vm, v);
+    SetField("_moxOn", true);
+    SetProp(vm, "FwdWatts", 62.0);
+    SetProp(vm, "TxSwr", 1.6);
+    SetProp(vm, "TxAlcDb", 6.0);
+    SetProp(vm, "TxCompDb", 9.0);
+    SetProp(vm, "CompressorOn", true);
+    var display = retro.FindControl<SimpleHPSDR.Controls.Retro.VfdDisplay>("Display")!;
+    var onAir = retro.FindControl<SimpleHPSDR.Controls.Retro.RetroLamp>("OnAirLamp")!;
+    foreach (var meter in new[] { "Swr", "Alc", "Comp" })
+    {
+        vm.AppSettings.RetroMeter = meter;
+        Notify(vm, "IsTransmitting");
+        Make(main, 1400, 490);
+        Shot(main, mainPrefix + "main-1400x490-tx-" + meter.ToLowerInvariant());
+        report.AppendLine($"PROBE retro TX {meter}: transmitting {display.Transmitting}, top {display.TopMeter:0.0}, "
+            + $"mid {display.MidMeterKind} {display.MidMeter:0.0}, ON AIR {onAir.Lit}");
+    }
+    SetField("_moxOn", false);
+    SetProp(vm, "FwdWatts", 0.0);
+    vm.AppSettings.RetroMeter = "Swr";
+    Notify(vm, "IsTransmitting");
 }
 // --bench: how long resizing and button changes take, and how many layout
 // passes they cause (a loop in the layout shows as passes far above the steps).

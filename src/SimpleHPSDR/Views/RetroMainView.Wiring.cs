@@ -6,7 +6,8 @@ using SimpleHPSDR.ViewModels;
 namespace SimpleHPSDR.Views;
 
 /// <summary>
-/// The retro panel's receive side, wired to the view model (step 4 of the
+/// The retro panel's receive side (the transmit side is in
+/// RetroMainView.Transmit.cs), wired to the view model (step 4 of the
 /// retro view plan). Each key and knob calls what the other layouts already
 /// call; <see cref="Refresh"/> puts the view model's state back on the panel,
 /// so a change made in Config, by CAT or in another window turns the knobs and
@@ -188,6 +189,8 @@ public partial class RetroMainView
         MemToVfoKey.Click += (_, _) => Do(OnMemoryToVfo);
         QuickInKey.Click += (_, _) => Do(vm => { _stackIndex = -1; _ = vm.SaveToBandStackAsync(); });
         QuickRecallKey.Click += (_, _) => Do(vm => _ = RecallQuickMemoAsync(vm));
+
+        WireTransmit();
     }
 
     // The knobs' ranges are the view model's. Set once a view model is here,
@@ -212,6 +215,7 @@ public partial class RetroMainView
         Range(HighCutKnob, 0, 10_000, 50);
         Range(LowCutKnob, 0, 1000, 25);
         Range(IfVbtKnob, MinFilterWidthHz, 12_000, 100);
+        SetTransmitKnobRanges();
     }
 
     /// <summary>Run a key's or knob's action when connected, then show the result.</summary>
@@ -305,6 +309,8 @@ public partial class RetroMainView
         LowCutKnob.Value = lowCut;
         HighCutKnob.Value = highCut;
         IfVbtKnob.Value = Math.Abs(vm.FilterHighHz - vm.FilterLowHz);
+
+        RefreshTransmit(vm, on);
     }
 
     private static string Shorten(string status) =>
