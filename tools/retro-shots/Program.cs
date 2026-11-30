@@ -34,6 +34,25 @@ foreach (int scale in new[] { 1, 3 })
     Console.WriteLine(png);
     window.Close();
 }
+
+// The whole panel (Views/RetroMainView) at 1100 and 3300 wide, to compare
+// with the mockup. Nothing in it is wired, so it needs no view model.
+foreach (int width in new[] { 1100, 3300 })
+{
+    var window = new Window
+    {
+        Width = width, Height = width * 385.0 / 1100,
+        Content = new SimpleHPSDR.Views.RetroMainView(),
+    };
+    window.Show();
+    for (int i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs();
+    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    Dispatcher.UIThread.RunJobs();
+    string png = Path.Combine(outDir, $"panel-{width}.png");
+    window.CaptureRenderedFrame()!.Save(png, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+    Console.WriteLine(png);
+    window.Close();
+}
 return 0;
 
 sealed class ShotApp : Application

@@ -1,0 +1,217 @@
+<!-- The retro layout: a front panel in the style of a TS-950SDX, drawn in code
+     (Controls/Retro). A skin only: it shows and drives the same MainViewModel
+     as the other layouts. The panel is a fixed 1100 x 385 canvas in a Viewbox,
+     so it keeps its shape and grows with the window without limit.
+
+     Every position below is the mockup's (retro-view-mockup.html beside the
+     plan in the vault), in its 1100-wide units:
+     - RetroKnob: the box is the knob, so Left = x - r, Top = y - r, size 2r.
+       The inner half of a dual knob is 0.6 r.
+     - RetroButton: the box is the key; TopLabel is drawn above it.
+     - RetroLabel: Left is the anchor point, Top is the baseline.
+     - RetroLamp: the box is the lamp; its label is drawn above it.
+
+     Step 2 of the plan: nothing is wired yet. The display shows the mockup's
+     example values; step 4 binds them. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SimpleHPSDR.ViewModels"
+             xmlns:r="using:SimpleHPSDR.Controls.Retro"
+             x:Class="SimpleHPSDR.Views.RetroMainView"
+             x:DataType="vm:MainViewModel"
+             Background="#0f1113">
+  <Viewbox Stretch="Uniform" StretchDirection="Both">
+    <Canvas x:Name="PanelCanvas" Width="1100" Height="385">
+      <r:RetroFaceplate Width="1100" Height="385" BadgeText="SimpleHPSDR" />
+
+      <!-- ============ Upper left: power, ATT, the four switches ============ -->
+      <r:RetroLabel Canvas.Left="37" Canvas.Top="20" Text="POWER" />
+      <r:RetroButton x:Name="PowerKey" Canvas.Left="18" Canvas.Top="24" Width="38" Height="15" Face="#3a3d41" />
+      <r:RetroLabel Canvas.Left="64" Canvas.Top="29" Text="ON" TextSize="4.4" Anchor="Start" />
+      <r:RetroLabel Canvas.Left="64" Canvas.Top="38" Text="OFF" TextSize="4.4" Anchor="Start" />
+
+      <r:RetroLabel Canvas.Left="112" Canvas.Top="15" Text="ATT" />
+      <r:RetroKnob x:Name="AttSwitch" Canvas.Left="100" Canvas.Top="30" Width="24" Height="24"
+                   Kind="Switch" Positions="0,6,12,18 dB" StartAngle="-20" StepAngle="35" SelectedIndex="0" />
+
+      <r:RetroButton x:Name="VoxKey" Canvas.Left="22" Canvas.Top="84" Width="13" Height="17" TopLabel="VOX" HasLed="True" />
+      <r:RetroLabel Canvas.Left="28.5" Canvas.Top="109" Text="MAN" TextSize="4.6" />
+      <r:RetroButton x:Name="BreakInKey" Canvas.Left="52" Canvas.Top="84" Width="13" Height="17" TopLabel="FULL" HasLed="True" />
+      <r:RetroLabel Canvas.Left="58.5" Canvas.Top="109" Text="SEMI" TextSize="4.6" />
+      <r:RetroButton x:Name="MoniKey" Canvas.Left="82" Canvas.Top="84" Width="13" Height="17" TopLabel="MONI" HasLed="True" />
+      <r:RetroLabel Canvas.Left="88.5" Canvas.Top="109" Text="OFF" TextSize="4.6" />
+      <r:RetroButton x:Name="DimKey" Canvas.Left="112" Canvas.Top="84" Width="13" Height="17" TopLabel="DIM" HasLed="True" />
+      <r:RetroLabel Canvas.Left="118.5" Canvas.Top="109" Text="NOR" TextSize="4.6" />
+
+      <!-- ============ Display and the strip under it ============ -->
+      <r:VfdDisplay x:Name="Display" Canvas.Left="158" Canvas.Top="16" Width="720" Height="116"
+                    MainHz="28450000" TxHz="28450000" SubHz="28090000" SubOn="True" RxVfo="A"
+                    Filter1Text="2.7k" Filter2Text="2.4k" TopMeter="17" SubMeter="11" />
+      <r:RetroLabel Canvas.Left="170" Canvas.Top="146" Text="HF TRANSCEIVER" TextSize="6.4" Anchor="Start" />
+      <r:RetroLamp x:Name="OnAirLamp" Canvas.Left="392" Canvas.Top="143" Width="16" Height="4" Label="ON AIR" LedColor="#ff4133" />
+      <r:RetroLamp x:Name="AtTuneLamp" Canvas.Left="448" Canvas.Top="143" Width="16" Height="4" Label="AT TUNE" LedColor="#ff4133" />
+      <r:RetroLamp x:Name="AipLamp" Canvas.Left="504" Canvas.Top="143" Width="16" Height="4" Label="AIP" LedColor="#ffb23e" />
+      <r:RetroLamp x:Name="SubLamp" Canvas.Left="558" Canvas.Top="143" Width="16" Height="4" Label="SUB" Lit="True" />
+      <r:RetroLabel Canvas.Left="838" Canvas.Top="147" Text="DIGITAL" TextSize="9" Italic="True"
+                    LetterSpacing="1.5" Foreground="#d7dadd" />
+
+      <!-- ============ Upper right: NOTCH/SQL, SUB AF/PITCH, RIT row ============ -->
+      <r:RetroLabel Canvas.Left="946" Canvas.Top="28" Text="NOTCH —◉— SQL" />
+      <r:RetroKnob x:Name="SqlKnob" Canvas.Left="925" Canvas.Top="45" Width="42" Height="42" IsRing="True" Value="1" />
+      <r:RetroKnob x:Name="NotchKnob" Canvas.Left="933.4" Canvas.Top="53.4" Width="25.2" Height="25.2" IsInner="True" Value="5" />
+      <r:RetroLabel Canvas.Left="1042" Canvas.Top="28" Text="SUB AF —◉— PITCH" />
+      <r:RetroKnob x:Name="PitchKnob" Canvas.Left="1021" Canvas.Top="45" Width="42" Height="42" IsRing="True" Value="5" />
+      <r:RetroKnob x:Name="SubAfKnob" Canvas.Left="1029.4" Canvas.Top="53.4" Width="25.2" Height="25.2" IsInner="True" Value="3" />
+
+      <r:RetroButton x:Name="RitKey" Canvas.Left="898" Canvas.Top="128" Width="30" Height="9" TopLabel="RIT" HasLed="True" />
+      <r:RetroButton x:Name="XitKey" Canvas.Left="938" Canvas.Top="128" Width="30" Height="9" TopLabel="XIT" HasLed="True" />
+      <r:RetroButton x:Name="ClearKey" Canvas.Left="978" Canvas.Top="128" Width="30" Height="9" TopLabel="CLEAR" />
+      <r:RetroButton x:Name="NotchKey" Canvas.Left="1022" Canvas.Top="128" Width="30" Height="9" TopLabel="NOTCH" HasLed="True" />
+      <r:RetroButton x:Name="AfVbtKey" Canvas.Left="1060" Canvas.Top="128" Width="30" Height="9" TopLabel="AF VBT" HasLed="True" />
+
+      <!-- ============ Lower left: transmit keys, sockets, AGC, NB, processor, MIC/PWR ============ -->
+      <r:RetroButton x:Name="SendKey" Canvas.Left="18" Canvas.Top="172" Width="40" Height="11" TopLabel="REC / SEND" HasLed="True" LedColor="#ff4133" />
+      <r:RetroButton x:Name="ThruAutoKey" Canvas.Left="18" Canvas.Top="200" Width="40" Height="11" TopLabel="THRU / AUTO" HasLed="True" />
+      <r:RetroButton x:Name="AtTuneKey" Canvas.Left="18" Canvas.Top="228" Width="40" Height="11" TopLabel="OFF / AT TUNE" />
+      <r:RetroLabel Canvas.Left="40" Canvas.Top="254" Text="PHONES" />
+      <r:RetroLabel Canvas.Left="40" Canvas.Top="304" Text="MIC" />
+
+      <r:RetroLabel Canvas.Left="131" Canvas.Top="170" Text="AGC —◉— KEY SPEED" />
+      <r:RetroKnob x:Name="AgcSwitch" Canvas.Left="111" Canvas.Top="188" Width="40" Height="40" IsRing="True"
+                   Kind="Switch" Positions="OFF,AUTO,FAST,MID,SLOW" StartAngle="-80" StepAngle="40" SelectedIndex="1" />
+      <r:RetroKnob x:Name="KeySpeedKnob" Canvas.Left="119" Canvas.Top="196" Width="24" Height="24" IsInner="True" Value="5" />
+      <r:RetroLabel Canvas.Left="208" Canvas.Top="171" Text="NB LEVEL  MAIN —◉— SUB" />
+      <r:RetroKnob x:Name="SubNbKnob" Canvas.Left="188" Canvas.Top="188" Width="40" Height="40" IsRing="True" Value="3" />
+      <r:RetroKnob x:Name="NbLevelKnob" Canvas.Left="196" Canvas.Top="196" Width="24" Height="24" IsInner="True" Value="3" />
+
+      <r:RetroButton x:Name="AipKey" Canvas.Left="100" Canvas.Top="262" Width="30" Height="9" TopLabel="AIP" HasLed="True" />
+      <r:RetroButton x:Name="ProcKey" Canvas.Left="138" Canvas.Top="262" Width="30" Height="9" TopLabel="PROC" HasLed="True" />
+      <r:RetroButton x:Name="Nb1Key" Canvas.Left="180" Canvas.Top="262" Width="30" Height="9" TopLabel="NB 1" HasLed="True" />
+      <r:RetroButton x:Name="Nb2Key" Canvas.Left="216" Canvas.Top="262" Width="30" Height="9" TopLabel="NB 2" HasLed="True" />
+
+      <r:RetroLabel Canvas.Left="131" Canvas.Top="293" Text="PROCESSOR  IN —◉— OUT" />
+      <r:RetroKnob x:Name="ProcOutKnob" Canvas.Left="111" Canvas.Top="310" Width="40" Height="40" IsRing="True" Value="5" />
+      <r:RetroKnob x:Name="ProcInKnob" Canvas.Left="119" Canvas.Top="318" Width="24" Height="24" IsInner="True" Value="4" />
+      <r:RetroLabel Canvas.Left="208" Canvas.Top="293" Text="MIC —◉— PWR" />
+      <r:RetroKnob x:Name="PwrKnob" Canvas.Left="188" Canvas.Top="310" Width="40" Height="40" IsRing="True" Value="7" />
+      <r:RetroKnob x:Name="MicKnob" Canvas.Left="196" Canvas.Top="318" Width="24" Height="24" IsInner="True" Value="5" />
+
+      <!-- ============ Meter, filter, mode, quick memo, VOX knobs ============ -->
+      <r:RetroLabel Canvas.Left="268" Canvas.Top="170" Text="METER" />
+      <r:RetroButton x:Name="MeterSwrKey" Canvas.Left="258" Canvas.Top="176" Width="11" Height="11" HasLed="True" />
+      <r:RetroLabel Canvas.Left="273" Canvas.Top="181" Text="SWR" TextSize="4.8" Anchor="Start" />
+      <r:RetroLabel Canvas.Left="273" Canvas.Top="186.5" Text="COMP" TextSize="4.8" Anchor="Start" />
+      <r:RetroButton x:Name="MeterAlcKey" Canvas.Left="258" Canvas.Top="204" Width="11" Height="11" HasLed="True" />
+      <r:RetroLabel Canvas.Left="273" Canvas.Top="209" Text="ALC" TextSize="4.8" Anchor="Start" />
+      <r:RetroLabel Canvas.Left="273" Canvas.Top="214.5" Text="Ic" TextSize="4.8" Anchor="Start" />
+      <r:RetroButton x:Name="FineKey" Canvas.Left="258" Canvas.Top="234" Width="11" Height="11" HasLed="True" />
+      <r:RetroLabel Canvas.Left="273" Canvas.Top="241.5" Text="FINE" TextSize="4.8" Anchor="Start" />
+      <r:RetroButton x:Name="FLockKey" Canvas.Left="258" Canvas.Top="260" Width="11" Height="11" HasLed="True" />
+      <r:RetroLabel Canvas.Left="273" Canvas.Top="267.5" Text="F.LOCK" TextSize="4.8" Anchor="Start" />
+
+      <r:RetroLabel Canvas.Left="346" Canvas.Top="170" Text="FILTER" />
+      <r:RetroButton x:Name="Filter883Key" Canvas.Left="304" Canvas.Top="174" Width="40" Height="12" Label="8.83" />
+      <r:RetroButton x:Name="Filter455Key" Canvas.Left="348" Canvas.Top="174" Width="40" Height="12" Label="455" />
+
+      <r:RetroLabel Canvas.Left="346" Canvas.Top="198" Text="MODE" />
+      <r:RetroButton x:Name="LsbKey" Canvas.Left="304" Canvas.Top="202" Width="40" Height="15" Label="LSB" HasLed="True" />
+      <r:RetroButton x:Name="UsbKey" Canvas.Left="348" Canvas.Top="202" Width="40" Height="15" Label="USB" HasLed="True" Lit="True" />
+      <r:RetroButton x:Name="CwKey" Canvas.Left="304" Canvas.Top="228" Width="40" Height="15" Label="CW" HasLed="True" />
+      <r:RetroButton x:Name="FskKey" Canvas.Left="348" Canvas.Top="228" Width="40" Height="15" Label="FSK" HasLed="True" />
+      <r:RetroButton x:Name="AmKey" Canvas.Left="304" Canvas.Top="254" Width="40" Height="15" Label="AM" HasLed="True" />
+      <r:RetroButton x:Name="FmKey" Canvas.Left="348" Canvas.Top="254" Width="40" Height="15" Label="FM" HasLed="True" />
+
+      <r:RetroLabel Canvas.Left="346" Canvas.Top="284" Text="QUICK MEMO" TextSize="5" />
+      <r:RetroButton x:Name="VoiceKey" Canvas.Left="256" Canvas.Top="288" Width="40" Height="13" Label="VOICE" />
+      <r:RetroButton x:Name="QuickInKey" Canvas.Left="304" Canvas.Top="288" Width="40" Height="13" Label="M.IN" />
+      <r:RetroButton x:Name="QuickRecallKey" Canvas.Left="348" Canvas.Top="288" Width="40" Height="13" Label="MR" />
+
+      <r:RetroLabel Canvas.Left="358" Canvas.Top="334" Text="VOX" TextSize="5" />
+      <r:RetroLabel Canvas.Left="268" Canvas.Top="348" Text="CAR" TextSize="4.6" />
+      <r:RetroKnob x:Name="CarKnob" Canvas.Left="260.5" Canvas.Top="354.5" Width="15" Height="15" Value="5" />
+      <r:RetroLabel Canvas.Left="298" Canvas.Top="348" Text="MONI" TextSize="4.6" />
+      <r:RetroKnob x:Name="MoniKnob" Canvas.Left="290.5" Canvas.Top="354.5" Width="15" Height="15" Value="5" />
+      <r:RetroLabel Canvas.Left="328" Canvas.Top="348" Text="DELAY" TextSize="4.6" />
+      <r:RetroKnob x:Name="VoxDelayKnob" Canvas.Left="320.5" Canvas.Top="354.5" Width="15" Height="15" Value="5" />
+      <r:RetroLabel Canvas.Left="358" Canvas.Top="348" Text="ANTI" TextSize="4.6" />
+      <r:RetroKnob x:Name="AntiVoxKnob" Canvas.Left="350.5" Canvas.Top="354.5" Width="15" Height="15" Value="5" />
+      <r:RetroLabel Canvas.Left="388" Canvas.Top="348" Text="GAIN" TextSize="4.6" />
+      <r:RetroKnob x:Name="VoxGainKnob" Canvas.Left="380.5" Canvas.Top="354.5" Width="15" Height="15" Value="5" />
+
+      <!-- ============ Main tuning knob ============ -->
+      <r:RetroKnob x:Name="MainDial" Canvas.Left="401" Canvas.Top="187" Width="162" Height="162" Kind="Encoder" IsDial="True" />
+
+      <!-- ============ Function keys: TF-SET, MENU, RX/TX, A=B, 1 MHz ============ -->
+      <r:RetroLabel Canvas.Left="619" Canvas.Top="170" Text="FUNCTION" />
+      <r:RetroButton x:Name="TfSetKey" Canvas.Left="578" Canvas.Top="174" Width="38" Height="12" Label="TF-SET" LabelSize="5.2" />
+      <r:RetroButton x:Name="MenuKey" Canvas.Left="622" Canvas.Top="174" Width="38" Height="12" Label="MENU" LabelSize="5.2" />
+
+      <r:RetroLabel Canvas.Left="597" Canvas.Top="199" Text="RX" TextSize="5" />
+      <r:RetroLabel Canvas.Left="641" Canvas.Top="199" Text="TX" TextSize="5" />
+      <r:RetroLabel Canvas.Left="619" Canvas.Top="207" Text="A" TextSize="5" />
+      <r:RetroButton x:Name="RxAKey" Canvas.Left="578" Canvas.Top="210" Width="38" Height="12" HasLed="True" Lit="True" />
+      <r:RetroButton x:Name="TxAKey" Canvas.Left="622" Canvas.Top="210" Width="38" Height="12" HasLed="True" Lit="True" LedColor="#ff6a4a" />
+      <r:RetroLabel Canvas.Left="619" Canvas.Top="235" Text="B" TextSize="5" />
+      <r:RetroButton x:Name="RxBKey" Canvas.Left="578" Canvas.Top="238" Width="38" Height="12" HasLed="True" />
+      <r:RetroButton x:Name="TxBKey" Canvas.Left="622" Canvas.Top="238" Width="38" Height="12" HasLed="True" LedColor="#ff6a4a" />
+      <r:RetroLabel Canvas.Left="619" Canvas.Top="263" Text="M.CH" TextSize="5" />
+      <r:RetroButton x:Name="RxMKey" Canvas.Left="578" Canvas.Top="266" Width="38" Height="12" HasLed="True" />
+      <r:RetroButton x:Name="TxMKey" Canvas.Left="622" Canvas.Top="266" Width="38" Height="12" HasLed="True" LedColor="#ff6a4a" />
+
+      <r:RetroButton x:Name="ABKey" Canvas.Left="578" Canvas.Top="298" Width="38" Height="13" Label="A=B" />
+      <r:RetroButton x:Name="SwapKey" Canvas.Left="622" Canvas.Top="298" Width="38" Height="13" Label="RX↔SUB" LabelSize="5" />
+
+      <r:RetroLabel Canvas.Left="597" Canvas.Top="330" Text="DOWN" TextSize="4.8" />
+      <r:RetroLabel Canvas.Left="619" Canvas.Top="330" Text="1MHz" TextSize="4.8" />
+      <r:RetroLabel Canvas.Left="641" Canvas.Top="330" Text="UP" TextSize="4.8" />
+      <r:RetroButton x:Name="MhzDownKey" Canvas.Left="578" Canvas.Top="335" Width="38" Height="17" Symbol="Down" />
+      <r:RetroButton x:Name="MhzUpKey" Canvas.Left="622" Canvas.Top="335" Width="38" Height="17" Symbol="Up" />
+
+      <!-- ============ TX VFO / SUB keys, band keys, memory ============ -->
+      <r:RetroLabel Canvas.Left="736" Canvas.Top="170" Text="TX VFO / SUB" />
+      <r:RetroButton x:Name="TfWKey" Canvas.Left="674" Canvas.Top="174" Width="38" Height="12" Label="TF-W" LabelSize="5.2" HasLed="True" />
+      <r:RetroButton x:Name="SubKey" Canvas.Left="718" Canvas.Top="174" Width="38" Height="12" Label="SUB" LabelSize="5.2" HasLed="True" Lit="True" />
+      <r:RetroButton x:Name="MsKey" Canvas.Left="762" Canvas.Top="174" Width="38" Height="12" Label="M/S" LabelSize="5.2" HasLed="True" />
+
+      <r:RetroLabel Canvas.Left="736" Canvas.Top="198" Text="BAND / KEY" />
+      <r:RetroButton x:Name="Band1Key" Canvas.Left="674" Canvas.Top="202" Width="38" Height="17" Label="1" SubLabel="1.8" LabelSize="6.4" />
+      <r:RetroButton x:Name="Band2Key" Canvas.Left="718" Canvas.Top="202" Width="38" Height="17" Label="2" SubLabel="3.5" LabelSize="6.4" />
+      <r:RetroButton x:Name="Band3Key" Canvas.Left="762" Canvas.Top="202" Width="38" Height="17" Label="3" SubLabel="7" LabelSize="6.4" />
+      <r:RetroButton x:Name="Band4Key" Canvas.Left="674" Canvas.Top="224" Width="38" Height="17" Label="4" SubLabel="10" LabelSize="6.4" />
+      <r:RetroButton x:Name="Band5Key" Canvas.Left="718" Canvas.Top="224" Width="38" Height="17" Label="5" SubLabel="14" LabelSize="6.4" />
+      <r:RetroButton x:Name="Band6Key" Canvas.Left="762" Canvas.Top="224" Width="38" Height="17" Label="6" SubLabel="18" LabelSize="6.4" />
+      <r:RetroButton x:Name="Band7Key" Canvas.Left="674" Canvas.Top="246" Width="38" Height="17" Label="7" SubLabel="21" LabelSize="6.4" />
+      <r:RetroButton x:Name="Band8Key" Canvas.Left="718" Canvas.Top="246" Width="38" Height="17" Label="8" SubLabel="24.5" LabelSize="6.4" />
+      <r:RetroButton x:Name="Band9Key" Canvas.Left="762" Canvas.Top="246" Width="38" Height="17" Label="9" SubLabel="28" LabelSize="6.4" />
+      <r:RetroButton x:Name="ClrKey" Canvas.Left="674" Canvas.Top="268" Width="38" Height="17" Label="CLR" />
+      <r:RetroButton x:Name="Band0Key" Canvas.Left="718" Canvas.Top="268" Width="38" Height="17" Label="0" SubLabel="29" LabelSize="6.4" />
+      <r:RetroButton x:Name="EntKey" Canvas.Left="762" Canvas.Top="268" Width="38" Height="17" Label="ENT" />
+
+      <r:RetroLabel Canvas.Left="736" Canvas.Top="326" Text="MEMORY" />
+      <r:RetroButton x:Name="MemInKey" Canvas.Left="674" Canvas.Top="335" Width="38" Height="17" Label="M.IN" />
+      <r:RetroButton x:Name="MemToVfoKey" Canvas.Left="718" Canvas.Top="335" Width="38" Height="17" Label="M▸VFO" LabelSize="5.4" />
+      <r:RetroButton x:Name="ScanKey" Canvas.Left="762" Canvas.Top="335" Width="38" Height="17" Label="SCAN" HasLed="True" />
+
+      <!-- ============ Right: encoders and the lower dual knobs ============ -->
+      <r:RetroLabel Canvas.Left="850" Canvas.Top="172" Text="TX VFO / SUB" />
+      <r:RetroKnob x:Name="SubTuneKnob" Canvas.Left="826" Canvas.Top="188" Width="48" Height="48" Kind="Encoder" />
+      <r:RetroLabel Canvas.Left="946" Canvas.Top="172" Text="RIT / XIT" />
+      <r:RetroLabel Canvas.Left="912" Canvas.Top="216" Text="−" TextSize="9" />
+      <r:RetroLabel Canvas.Left="981" Canvas.Top="216" Text="+" TextSize="8" />
+      <r:RetroKnob x:Name="RitKnob" Canvas.Left="922" Canvas.Top="188" Width="48" Height="48" Kind="Encoder" />
+      <r:RetroLabel Canvas.Left="1042" Canvas.Top="174" Text="AF —◉— RF" />
+      <r:RetroKnob x:Name="RfKnob" Canvas.Left="1021" Canvas.Top="191" Width="42" Height="42" IsRing="True" Value="10" />
+      <r:RetroKnob x:Name="AfKnob" Canvas.Left="1029.4" Canvas.Top="199.4" Width="25.2" Height="25.2" IsInner="True" Value="4" />
+
+      <r:RetroLabel Canvas.Left="850" Canvas.Top="286" Text="M.CH / VFO.CH" />
+      <r:RetroKnob x:Name="ChannelKnob" Canvas.Left="826" Canvas.Top="304" Width="48" Height="48" Kind="Encoder" />
+      <r:RetroLabel Canvas.Left="946" Canvas.Top="290" Text="IF VBT —◉— AF VBT" />
+      <r:RetroKnob x:Name="AfVbtKnob" Canvas.Left="925" Canvas.Top="307" Width="42" Height="42" IsRing="True" Value="10" />
+      <r:RetroKnob x:Name="IfVbtKnob" Canvas.Left="933.4" Canvas.Top="315.4" Width="25.2" Height="25.2" IsInner="True" Value="10" />
+      <r:RetroLabel Canvas.Left="1042" Canvas.Top="283" Text="SSB SLOPE TUNE" />
+      <r:RetroLabel Canvas.Left="1042" Canvas.Top="290" Text="HIGH —◉— LOW" />
+      <r:RetroKnob x:Name="LowCutKnob" Canvas.Left="1021" Canvas.Top="307" Width="42" Height="42" IsRing="True" Value="0" />
+      <r:RetroKnob x:Name="HighCutKnob" Canvas.Left="1029.4" Canvas.Top="315.4" Width="25.2" Height="25.2" IsInner="True" Value="10" />
+    </Canvas>
+  </Viewbox>
+</UserControl>

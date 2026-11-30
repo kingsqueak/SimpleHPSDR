@@ -60,14 +60,36 @@ internal static class RetroPaint
     /// <paramref name="anchor"/> is -1 for text starting at x, 0 for centred on x, 1 for ending at x.
     /// </summary>
     public static void Label(DrawingContext ctx, string s, double x, double baselineY, double size,
-        IBrush? brush = null, int anchor = 0, Typeface? face = null)
+        IBrush? brush = null, int anchor = 0, Typeface? face = null, double spacing = 0)
     {
         if (string.IsNullOrEmpty(s)) return;
+        if (spacing > 0) { Spaced(ctx, s, x, baselineY, size, brush ?? LabelBrush, anchor, face, spacing); return; }
         var ft = Text(s, size, brush ?? LabelBrush, face);
         double w = ft.WidthIncludingTrailingWhitespace * Squeeze;
         double left = anchor < 0 ? x : anchor > 0 ? x - w : x - w / 2;
         using (ctx.PushTransform(Matrix.CreateScale(Squeeze, 1) * Matrix.CreateTranslation(left, baselineY - ft.Baseline)))
             ctx.DrawText(ft, default);
+    }
+
+    // Letter-spaced lettering (the badge, DIGITAL): one character at a time,
+    // with `spacing` panel units added after each, as CSS letter-spacing does.
+    private static void Spaced(DrawingContext ctx, string s, double x, double baselineY, double size,
+        IBrush brush, int anchor, Typeface? face, double spacing)
+    {
+        var glyphs = new FormattedText[s.Length];
+        double w = 0;
+        for (int i = 0; i < s.Length; i++)
+        {
+            glyphs[i] = Text(s[i].ToString(), size, brush, face);
+            w += glyphs[i].WidthIncludingTrailingWhitespace * Squeeze + spacing;
+        }
+        double left = anchor < 0 ? x : anchor > 0 ? x - w : x - w / 2;
+        foreach (var ft in glyphs)
+        {
+            using (ctx.PushTransform(Matrix.CreateScale(Squeeze, 1) * Matrix.CreateTranslation(left, baselineY - ft.Baseline)))
+                ctx.DrawText(ft, default);
+            left += ft.WidthIncludingTrailingWhitespace * Squeeze + spacing;
+        }
     }
 
     public static Point Polar(double degreesFromTop, double radius)
