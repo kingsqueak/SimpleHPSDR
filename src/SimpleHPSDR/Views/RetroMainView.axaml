@@ -27,13 +27,13 @@
              x:DataType="vm:MainViewModel"
              Background="#0f1113">
   <Grid x:Name="Frame" RowDefinitions="*,Auto">
-    <!-- Behind the monitor: the bench colour at the radio's lid, about 30%
+    <!-- Behind the monitor: the bench colour at the radio's lid, about 2.5 times
          brighter at the top, so the monitor's dark case stands out. -->
     <Border>
       <Border.Background>
         <LinearGradientBrush StartPoint="0%,100%" EndPoint="0%,0%">
           <GradientStop Color="#0f1113" Offset="0" />
-          <GradientStop Color="#141619" Offset="1" />
+          <GradientStop Color="#262a30" Offset="1" />
         </LinearGradientBrush>
       </Border.Background>
     </Border>
