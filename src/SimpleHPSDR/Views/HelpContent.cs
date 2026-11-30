@@ -32,7 +32,7 @@ If no radio appears, check that it's on and on the same network, or type its add
 - Middle: the band strip, the panadapter and the waterfall.
 - Under the panadapter: its display controls on the left; the antenna, the radio's name, Config and the view button on the right.
 - Bottom row: volume, transmit, the voice keyer and the clock.
-- The view button, at the right end of the line under the panadapter, changes the arrangement: controls above and below the panadapter, then all the controls in a panel at its side (the panadapter gets the window's full height), then the small window. Right-click it to pick one; the menu also has the touch layout, with large buttons, whose own view button (beside ☰) brings this one back. Your choice is remembered. With the panel at the side, drag the bar between it and the panadapter to set the panel's width, or double-click the bar for the usual width. In a window too narrow for that width the panel gives way, and comes back when the window is wide again.
+- The view button, at the right end of the line under the panadapter, changes the arrangement: controls above and below the panadapter, then all the controls in a panel at its side (the panadapter gets the window's full height), then the small window. Right-click it to pick one; the menu also has the touch layout, with large buttons, whose own view button (beside ☰) brings this one back, and the retro layout, a drawn front panel (see Retro front panel). Your choice is remembered. With the panel at the side, drag the bar between it and the panadapter to set the panel's width, or double-click the bar for the usual width. In a window too narrow for that width the panel gives way, and comes back when the window is wide again.
 - The Tools menu has the antenna analyser, the signal analyser and the wideband view; the Help menu has this window and update checks.
 
 ## The most useful tip
@@ -58,7 +58,7 @@ The box and the guide show what's scheduled, not what's identified from the sign
 """),
 
         ("Coming from a traditional radio", """
-Nearly everything on a front panel is here under a different name. This is where to find the controls you know.
+Nearly everything on a front panel is here under a different name. This is where to find the controls you know. If you would rather have the front panel itself, the retro layout draws one, with knobs and keys (see Retro front panel).
 
 - VFO knob: the mouse wheel over the frequency or the panadapter. Step sets the size of each click.
 - Keypad frequency entry: click the frequency and type.
@@ -122,7 +122,7 @@ The small arrows at the top right, or closing the mini window, bring the main wi
 """),
 
         ("Touch screens and small screens", """
-On a small screen, such as a radio's 1024 by 600 front panel, SimpleHPSDR shows a layout with large buttons instead of the desktop one. Config > Radio > Layout chooses: Automatic uses it on screens narrower than 1080, or pick Desktop or Touch. Everything in it works with a mouse too.
+On a small screen, such as a radio's 1024 by 600 front panel, SimpleHPSDR shows a layout with large buttons instead of the desktop one. Config > Radio > Layout chooses: Automatic uses it on screens narrower than 1080, or pick Desktop, Touch or Retro. Everything in it works with a mouse too.
 
 To change layout without opening Config, use the view button. In the touch layout it's beside ☰ at the top left: tap it and pick the desktop layout (controls below or at the side of the panadapter) or the small window. In the desktop layout, right-click the view button under the panadapter and choose Touch layout.
 
@@ -143,6 +143,58 @@ Holding a finger still for half a second does what a right-click does: on Band i
 
 ## Other windows
 While the touch layout is on, Config, the station guide and the other windows open with the same large controls, and on a small screen they fill it.
+"""),
+
+        ("Retro front panel", """
+The retro layout runs SimpleHPSDR from a drawn front panel in the style of a classic 1990s HF transceiver: knobs, keys, a fluorescent display and an analogue meter scale. It is only another way of working the same radio. Every setting it changes is the same one the desktop layout changes, and switching back loses nothing.
+
+To open it, right-click the view button under the panadapter and choose Retro layout (front panel), pick Retro (front panel) from the touch layout's View button, or choose Retro in Config > Radio > Layout. Automatic never picks it. Starting the app with --retro opens it for one run. To leave, right-click anywhere on the panel: the menu has Desktop, Touch, Small window and Config, and turns the panadapter on or off. MENU on the panel opens Config.
+
+The panel scales with the window and keeps its shape, so make the window larger to read the small lettering. Hover over any knob, key or lamp for what it does in SimpleHPSDR.
+
+## The panadapter
+SCOPE, a small key under the display, shows RX1's panadapter on a monitor standing on the radio, or hides it so the window is the panel alone. Click the spectrum to tune, use the wheel to tune, Ctrl+wheel (⌘+wheel on a Mac) to zoom, and right-click it for the slice menu, as in the touch layout. RX2's panadapter isn't shown in this layout.
+
+## Knobs and keys
+- Turn a knob with the mouse wheel, by dragging up (clockwise) or down, or with the arrow keys once it has focus. Knobs that stand for a setting follow it: change the volume elsewhere and AF turns.
+- Click a key. A lit LED means that function is on.
+- The large knob tunes the slice in use by the tuning step; FINE makes it 1 Hz a click, and F.LOCK locks the frequency. M.CH/VFO.CH tunes in 10 kHz steps, and the 1 MHz keys jump a megahertz.
+- Controls the app has no counterpart for (the NOTCH knob, AF VBT, ANTI, CAR, PROCESSOR OUT, THRU/AUTO, SCAN, TF-SET, TF-W, M/S, TX M.CH and the SUB NB level) still turn and click; their tooltip says "not connected".
+
+## The display
+- The large frequency is the slice in use; the SUB row is the other of A and B. The annunciators show the mode, filter, RIT, XIT, split, lock, memory mode and so on.
+- The top meter row is the S-meter on receive and output power on transmit. On transmit the middle row shows SWR, ALC or compression: METER SWR/COMP steps between SWR and compression, METER ALC picks ALC. Compression is an estimate.
+- A line of small grey text under the display repeats the app's status messages, such as a knob's new value.
+- DIM dims the display only.
+
+## Bands, entry and memories
+- The band keys go to 160, 80, 40, 30, 20, 17, 15, 12 and 10 m, back where you last were on each; 29 MHz goes to 29.000. 60 m and 6 m are reached by direct entry.
+- Direct entry: press ENT, key the digits on the band keys, then ENT again. A number below 100 is in MHz, above it in kHz. CLR cancels.
+- QUICK MEMO M.IN saves your frequency to the band stack; MR recalls the band's saved frequencies in turn, newest first.
+- MEMORY M.IN: press once and choose one of the 48 memories with M.CH (the status line names each), press again to store; CLR cancels. M▸VFO recalls the chosen memory. RX M.CH turns on memory mode, where the M.CH knob steps through the stored memories; M▸VFO goes back to the VFO.
+
+## Two slices
+- A is slice A1. B is the second slice: A2, or B1 on radios with one slice per panadapter.
+- RX A and RX B choose which slice you listen to and tune; RX B turns B on (on your frequency) if it's off. TX A and TX B choose which slice transmits: with RX on A and TX on B you are working split, and SPLIT shows on the display. They only select; nothing is keyed.
+- SUB turns B on or off. TX VFO/SUB tunes it, and SUB AF sets its volume. A=B copies the slice in use to the other; RX↔SUB swaps them.
+
+## Receive
+- AF is the volume; RF is the AGC threshold (AGC-T), the nearest thing to an RF gain. SQL fully anticlockwise is squelch off; turn it up and squelch comes on at that level.
+- AGC: OFF is fixed gain, AUTO automatic AGC, FAST, MID and SLOW manual AGC at that speed.
+- ATT steps 0, 6, 12 and 18 dB; any step above 0 turns the preamp off. AIP is lit while the preamp is off; pressing it turns the preamp on and ATT to 0.
+- NB 1 and NB 2 switch the noise blankers; NB LEVEL sets their shared threshold (clockwise blanks more). NOTCH is the automatic notch.
+- The filter: SSB SLOPE TUNE HIGH and LOW move the high and low cuts, and IF VBT sets the width about the middle. FILTER 8.83 steps to the next wider preset and 455 to the next narrower; the display shows the width and the preset.
+- RIT and XIT switch the offsets, the RIT/XIT knob moves whichever is on, and CLEAR sets them to zero. PITCH is the CW pitch, KEY SPEED the keyer speed.
+
+## Transmit
+- REC/SEND transmits (MOX); AT TUNE sends the tune carrier. While anything is on the air, either key unkeys everything. ON AIR is lit while transmitting.
+- PWR is the drive; while the tune carrier is on it sets the tune level. MIC is the microphone gain.
+- PROC switches the speech compressor, and PROCESSOR IN sets its gain. The rest of the transmit audio is in Config > TX Audio.
+- VOX switches VOX, with GAIN (clockwise is more sensitive) and DELAY beside it. MONI lets you hear yourself on transmit, and the MONI knob sets that level. FULL/SEMI is CW break-in on or off.
+- VOICE plays voice keyer message 1 on the air; press again to stop.
+
+## POWER
+Not connected, POWER opens the radio picker. Connected, hold it for a second to disconnect and choose another; a short press only says so.
 """),
 
         ("Reading the display", """
@@ -728,7 +780,7 @@ Config holds settings you set once. Changes take effect as you make them, and Un
 Ant, under the panadapter, picks this band's transmit and receive antennas. Config > Antennas shows every band at once.
 
 ## Radio, PA and calibration
-- Radio: your radio model, the light or dark theme, and the layout (desktop, or large buttons for touch screens).
+- Radio: your radio model, the light or dark theme, and the layout (desktop, large buttons for touch screens, or the retro front panel).
 - Colors: the spectrum and waterfall colours.
 - PA: rated power, each band's PA gain, automatic calibration and correction from an external meter.
 - Calibration: S-meter trim, frequency correction using WWV, and overload protection.

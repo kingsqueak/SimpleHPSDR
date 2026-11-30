@@ -19,6 +19,9 @@ switches between the two.
 
 ![The side arrangement: controls in a panel beside a full-height panadapter](docs/side.png)
 
+Or run it from a drawn front panel in the style of a classic HF transceiver,
+with knobs, keys and a fluorescent display: see [Retro front panel](#retro-front-panel).
+
 A lot of work has gone into reducing TX/RX latency in the turnover times, 
 improving Pure Signal lock speed and function as well.
 
@@ -80,7 +83,10 @@ Not affiliated with or endorsed by the Zeus SDR project.
 - **Two arrangements:** the controls above and below the panadapter, or all of
   them in a panel at its side so the panadapter gets the window's full height.
   The view button under the panadapter steps between them and the mini window;
-  its right-click menu also has the touch layout.
+  its right-click menu also has the touch layout and the retro front panel.
+- **Retro front panel:** a layout that looks and works like a 1990s HF
+  transceiver's front panel, knobs and all, with the panadapter on a small
+  monitor standing on top.
 - **Amp button:** says whether your amplifier is in line. On, Drive and Tune
   stop at the maximums you set for it; off, the radio runs to full power. Each
   keeps its own remembered levels, per band and per mode.
@@ -94,6 +100,20 @@ Most controls have more behind a right-click. See **Help** in the menu.
 <img src="docs/mini.png" alt="The mini window" width="485">
 
 ## What's New
+
+### 0.18.0
+
+- **Retro front panel, a third layout.** SimpleHPSDR drawn as a classic HF
+  transceiver: a big tuning knob, band keys, mode keys, dual knobs for AF and
+  RF, squelch, AGC, the noise blankers, the filter and the transmit audio, and
+  a fluorescent display with the frequency, the SUB receiver and bar meters.
+  The panadapter sits on a small monitor on top; SCOPE shows or hides it. It
+  is only a skin: every knob and key drives the same setting as the desktop
+  layout, and you can switch back at any time. Choose it from the view
+  button's right-click menu or Config > Radio > Layout. See
+  [Retro front panel](#retro-front-panel).
+- **ID timer interval** (Config > Station > ID timer): remind every 5, 10,
+  15, 20, 30 or 60 minutes. The clock's marks and the green window follow it.
 
 ### 0.17.1
 
@@ -393,7 +413,7 @@ On a screen narrower than 1080 pixels, such as the 1024x600 front panel of
 some radios, SimpleHPSDR switches to a layout with large buttons and opens
 full screen. The View button beside ☰ goes to the desktop layout or the mini
 window, and the desktop view button's right-click menu comes back to it.
-Config > Radio > Layout picks Automatic, Desktop or Touch;
+Config > Radio > Layout picks Automatic, Desktop, Touch or Retro;
 `simplehpsdr --touch` or `--desktop` overrides it for one run. Everything in
 it works with a mouse as well as a finger, and a long press does what a
 right-click does.
@@ -422,6 +442,26 @@ seventh with NR2. Leave the close-up's High resolution off (it starts off on a P
 
 **On an ANAN G2's own Pi** (CM4 or CM5, with its built-in screen and front
 panel), SimpleHPSDR runs beside the G2's p2app: see [docs/g2-pi.md](docs/g2-pi.md).
+
+## Retro front panel
+
+A third layout draws a front panel in the style of a 1990s HF transceiver,
+and you run the radio from it: turn the knobs with the mouse wheel or by
+dragging, click the keys. It is a skin only. Each knob and key works a
+setting SimpleHPSDR already has (AF is the volume, RF the AGC threshold, the
+SSB slope knobs the filter edges, REC/SEND is MOX), so nothing changes when
+you switch back. Hover over a control for what it does; a few that have no
+counterpart in SimpleHPSDR say "not connected".
+
+![The retro front panel on 40 m, with the panadapter on its monitor](docs/retro.png)
+
+Choose it from the view button's right-click menu, the touch layout's View
+button, or Config > Radio > Layout; `simplehpsdr --retro` opens it for one
+run. Right-click the panel to go back to the desktop or touch layout. The
+panel keeps its shape and grows with the window, so a larger window makes
+the lettering easier to read. SCOPE, under the display, shows or hides
+RX1's panadapter on the monitor above the panel. Help > Retro front panel
+lists every control.
 
 ## Ulanzi Dial (Mac)
 
