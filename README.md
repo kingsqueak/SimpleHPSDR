@@ -101,6 +101,13 @@ Most controls have more behind a right-click. See **Help** in the menu.
 
 ## What's New
 
+### 0.18.1
+
+- **Move and size manual notches on the panadapter.** Point at a notch and it
+  lights up, with its frequency and width beside the pointer. Drag it to move
+  it onto a tone; the wheel over it widens it (up) or narrows it (down), from
+  20 Hz to 1 kHz. A click on a notch still tunes there.
+
 ### 0.18.0
 
 - **Retro front panel, a third layout.** SimpleHPSDR drawn as a classic HF
