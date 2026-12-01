@@ -70,6 +70,8 @@ public partial class TouchMainView : UserControl
         Spectrum.MenuRequested += hz => MainMenus.ShowSliceMenu(Vm, hz, Spectrum, offerRx2: true);
         Spectrum.WheelTune += steps => _ = Vm?.TuneSliceByStepsAsync(Vm.TuneTargetFor(0), steps);
         Spectrum.ZoomRequested += dir => Vm?.ZoomStep(0, dir);
+        NotchGestures.Wire(Spectrum, () => Vm);
+        NotchGestures.Wire(SpectrumB, () => Vm);
         // Ctrl+wheel (⌘+wheel on a Mac) zooms: SpectrumView raises ZoomRequested.
     }
 

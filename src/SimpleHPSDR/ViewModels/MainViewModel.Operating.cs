@@ -274,6 +274,60 @@ public sealed partial class MainViewModel
         _notches = notches;
     });
 
+    // ---- notches moved and sized on the panadapter ------------------------
+    // A drag or the wheel changes the list here at once, so the panadapter
+    // draws it where the pointer is, and sends it on at most every
+    // NotchSendGapMs, latest wins: each send rebuilds WDSP's filter and saves
+    // the engine's state, too much for every mouse move.
+    private const int NotchSendGapMs = 120;
+    private bool _notchSending, _notchSendAgain;
+
+    /// <summary>A notch dragged on the panadapter to a new centre.</summary>
+    public void MoveNotch(int index, long hz)
+    {
+        if (!IsConnected || (uint)index >= (uint)_notches.Count || hz <= 0) return;
+        _notches = [.. _notches.Select((n, i) => i == index ? n with { CenterHz = hz } : n)];
+        SendNotchesSoon();
+    }
+
+    /// <summary>The wheel over a notch: up widens it, down narrows it, one
+    /// width at a time (a quick trackpad flick doesn't jump to the end).</summary>
+    public void StepNotchWidth(int index, int steps)
+    {
+        if (!IsConnected || (uint)index >= (uint)_notches.Count) return;
+        var n = _notches[index];
+        double hz = NotchRow.StepWidth(n.WidthHz, Math.Sign(steps));
+        if (hz == n.WidthHz) return;
+        _notches = [.. _notches.Select((x, i) => i == index ? x with { WidthHz = hz } : x)];
+        SendNotchesSoon();
+        ShowNotchRows();
+    }
+
+    /// <summary>A notch drag ended: the panel's rows catch up.</summary>
+    public void NotchMoveEnded() => ShowNotchRows();
+
+    private void SendNotchesSoon()
+    {
+        _notchSendAgain = true;
+        if (!_notchSending) _ = PumpNotchesAsync();
+    }
+
+    private async Task PumpNotchesAsync()
+    {
+        _notchSending = true;
+        try
+        {
+            while (_notchSendAgain && _client is { } client)
+            {
+                _notchSendAgain = false;
+                List<NotchDto> list = [.. _notches];
+                await Try(() => client.SetNotchesAsync(list));
+                await Task.Delay(NotchSendGapMs);
+            }
+        }
+        finally { _notchSending = false; }
+    }
+
     // ---- band stacking --------------------------------------------------
 
     /// <summary>Set a filter, lighting its button when it's one of them.</summary>

@@ -51,6 +51,7 @@ public partial class RetroMainView : UserControl
         Spectrum.WheelTune += steps => _ = Vm?.TuneSliceByStepsAsync(Vm.TuneTargetFor(0), steps);
         // Ctrl+wheel (⌘+wheel on a Mac) zooms.
         Spectrum.ZoomRequested += dir => Vm?.ZoomStep(0, dir);
+        NotchGestures.Wire(Spectrum, () => Vm);
 
         WirePanel();
         SetTips();

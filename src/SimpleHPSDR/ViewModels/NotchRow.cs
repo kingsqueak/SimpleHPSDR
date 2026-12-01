@@ -7,8 +7,19 @@ namespace SimpleHPSDR.ViewModels;
 /// <summary>One manual notch in the ANF right-click panel.</summary>
 public sealed partial class NotchRow : ObservableObject
 {
-    private static readonly int[] WidthsHz = [50, 100, 200, 400];
+    // The panel's width choices, and the steps the wheel takes over a notch.
+    private static readonly int[] WidthsHz = [20, 30, 50, 75, 100, 150, 200, 300, 400, 600, 800, 1000];
     public static string[] WidthNames { get; } = [.. WidthsHz.Select(w => $"{w} Hz")];
+
+    /// <summary>The width <paramref name="steps"/> places along the list from
+    /// <paramref name="hz"/> (a width between two counts as the nearer).</summary>
+    public static double StepWidth(double hz, int steps)
+    {
+        int i = 0;
+        for (int k = 1; k < WidthsHz.Length; k++)
+            if (Math.Abs(WidthsHz[k] - hz) < Math.Abs(WidthsHz[i] - hz)) i = k;
+        return WidthsHz[Math.Clamp(i + steps, 0, WidthsHz.Length - 1)];
+    }
 
     private readonly Func<NotchRow, double, Task> _setWidth;
 

@@ -209,7 +209,7 @@ The lower part shows the same thing over time, with new rows arriving at the top
 - The red line is slice A1's frequency; every other slice has its own colour.
 - The shaded band is your receive filter: what you can hear.
 - The yellow line is the AGC threshold.
-- A red band is a manual notch.
+- A red band is a manual notch. Point at one and it lights up: drag it to move it, and the wheel widens or narrows it.
 
 ## Close-up
 The close-up, beside the filters, shows 6 kHz from the dial as audio frequency (3 kHz in CW), with the receive filter shaded. It's the best place to see how a voice fits in the filter.
@@ -347,6 +347,8 @@ NB and NR have settings on a right-click.
 
 ## Manual notches
 ANF hunts for tones by itself, and a manual notch stays exactly where you put it, which takes a steady tone out more deeply. Right-click ANF, press Add on panadapter, then click the tone. The panel sets each notch's width (try 50 Hz for one carrier), and Remove or Clear all takes them away.
+
+On the panadapter, point at a notch and it lights up, with its frequency and width beside the pointer. Drag it to move it onto the tone; the wheel over it widens it (up) or narrows it (down), from 20 Hz to 1 kHz. A click on a notch without dragging still tunes there.
 """),
 
         ("Two receivers and split", """

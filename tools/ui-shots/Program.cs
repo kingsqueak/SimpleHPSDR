@@ -401,6 +401,44 @@ foreach (var t in typeof(InputElement).Assembly.GetTypes().Where(t => t.IsPublic
     fw2.Close();
 }
 
+// ---- Manual notches on the spectrum: hover lights one, wheel sizes it, drag moves it ----
+{
+    var nv = new SimpleHPSDR.Controls.SpectrumView();
+    var svType = typeof(SimpleHPSDR.Controls.SpectrumView);
+    svType.GetField("_hzPerPixel", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(nv, 10.0);
+    svType.GetField("_wfWidth", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(nv, 800);
+    svType.GetField("_centerHz", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(nv, 14_074_000L);
+    nv.Notches = [new(14_074_000, 100, true), new(14_076_000, 400, true)];   // x 400 (10 px), x 600 (40 px)
+    int tunes = 0, pans = 0, ended = 0;
+    var widths = new List<(int I, int Steps)>();
+    var moves = new List<(int I, long Hz)>();
+    nv.TuneRequested += _ => tunes++;
+    nv.PanRequested += _ => pans++;
+    nv.NotchWidthStepped += (i, s) => widths.Add((i, s));
+    nv.NotchMoved += (i, hz) => moves.Add((i, hz));
+    nv.NotchMoveEnded += _ => ended++;
+    var nw = new Window { Content = nv, Width = 800, Height = 300 }; nw.Show(); Pump();
+    nw.MouseMove(new Point(403, 60));
+    Shot(nw, "spectrum-notch-hover");
+    double click = OperatingSystem.IsMacOS() ? 0.2 : 1.0;   // one wheel notch (SliderWheel.ClickDelta)
+    nw.MouseWheel(new Point(403, 60), new Vector(0, click));
+    nw.MouseWheel(new Point(590, 60), new Vector(0, -click));
+    nw.MouseWheel(new Point(200, 60), new Vector(0, click));   // off the notches: tunes, not sized
+    report.AppendLine($"PROBE notch wheel: {string.Join(", ", widths.Select(w => $"notch {w.I} {w.Steps:+0;-0}"))}");
+    nw.MouseDown(new Point(403, 60), MouseButton.Left);
+    for (int i = 1; i <= 10; i++) { nw.MouseMove(new Point(403 + 5 * i, 60)); Dispatcher.UIThread.RunJobs(); }
+    Shot(nw, "spectrum-notch-drag");
+    nw.MouseUp(new Point(453, 60), MouseButton.Left);
+    report.AppendLine($"PROBE notch drag: moves {moves.Count}, last {(moves.Count > 0 ? $"notch {moves[^1].I} at {moves[^1].Hz}" : "none")} (want notch 0 at 14074500), ended {ended}, tunes {tunes}, pans {pans}");
+    moves.Clear(); ended = 0;
+    nw.MouseDown(new Point(400, 60), MouseButton.Left); nw.MouseUp(new Point(400, 60), MouseButton.Left);
+    nw.MouseDown(new Point(200, 60), MouseButton.Left);
+    for (int i = 1; i <= 10; i++) { nw.MouseMove(new Point(200 + 5 * i, 60)); Dispatcher.UIThread.RunJobs(); }
+    nw.MouseUp(new Point(250, 60), MouseButton.Left);
+    report.AppendLine($"PROBE notch click then drag off notches: tunes {tunes} (want 1), notch moves {moves.Count} (want 0), pans {pans} (want >0)");
+    nw.Close();
+}
+
 // ---- The close-up's pointer line and frequency flag ----
 {
     var fs = new SimpleHPSDR.Controls.FilterScope();

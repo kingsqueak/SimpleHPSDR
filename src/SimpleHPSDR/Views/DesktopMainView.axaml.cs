@@ -118,6 +118,8 @@ public partial class DesktopMainView : UserControl
         // Pinch (trackpad or fingers) zooms both panadapters, as the Zoom button does.
         Spectrum.ZoomRequested += dir => Vm?.ZoomStep(0, dir);
         SpectrumB.ZoomRequested += dir => Vm?.ZoomStep(1, dir);
+        NotchGestures.Wire(Spectrum, () => Vm);
+        NotchGestures.Wire(SpectrumB, () => Vm);
     }
 
     private MainViewModel? Vm => DataContext as MainViewModel;

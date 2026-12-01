@@ -23,7 +23,8 @@ public sealed record NotchMark(long Hz, double WidthHz, bool Active);
 /// Panadapter (top) and scrolling waterfall (bottom) drawn from the engine's
 /// display frames. Click to tune, drag to move the band under the display
 /// (the dial stays where it is); the wheel tunes by the step via
-/// <see cref="WheelTune"/>.
+/// <see cref="WheelTune"/>. On a manual notch, a drag moves the notch and the
+/// wheel widens or narrows it.
 /// </summary>
 public sealed class SpectrumView : Control
 {
@@ -218,6 +219,18 @@ public sealed class SpectrumView : Control
     /// <summary>Manual notches to draw.</summary>
     public IReadOnlyList<NotchMark> Notches { get; set; } = [];
     private static readonly IBrush NotchBrush = new SolidColorBrush(Color.Parse("#40E5484D"));
+    // The notch under the pointer (or being dragged): brighter, with solid edges.
+    private static readonly IBrush NotchHotBrush = new SolidColorBrush(Color.Parse("#70E5484D"));
+    private static readonly IPen NotchEdgePen = new Pen(new SolidColorBrush(Color.Parse("#E5484D")), 1);
+    // A notch narrower than this on screen still takes the pointer across this many pixels.
+    private const double NotchGrabPx = 8;
+
+    /// <summary>A notch was dragged: its index in <see cref="Notches"/> and its new centre.</summary>
+    public event Action<int, long>? NotchMoved;
+    /// <summary>The button came up after dragging a notch.</summary>
+    public event Action<int>? NotchMoveEnded;
+    /// <summary>The wheel over a notch: its index, and wheel clicks (up widens).</summary>
+    public event Action<int, int>? NotchWidthStepped;
 
     /// <summary>Where to draw the yellow AGC line (dB), NaN for none.</summary>
     public double AgcLineDb { get; set; } = double.NaN;
@@ -279,6 +292,7 @@ public sealed class SpectrumView : Control
             if (_pressAt is not { } at) return;
             _pressAt = null;
             _panning = false;
+            EndNotchDrag();
             _hover = null;
             MenuRequested?.Invoke(XToHz(at.X, Bounds.Width));
             e.Handled = true;
@@ -492,12 +506,42 @@ public sealed class SpectrumView : Control
 
     private void DrawNotches(DrawingContext ctx, Rect b)
     {
-        foreach (var n in Notches)
+        int hot = HotNotch();
+        for (int i = 0; i < Notches.Count; i++)
         {
+            var n = Notches[i];
             double lo = HzToX((long)(n.Hz - n.WidthHz / 2), b.Width), hi = HzToX((long)(n.Hz + n.WidthHz / 2), b.Width);
             if (hi < 0 || lo > b.Width) continue;
-            ctx.FillRectangle(NotchBrush, new Rect(lo, 0, Math.Max(2, hi - lo), b.Height));
+            var r = new Rect(lo, 0, Math.Max(2, hi - lo), b.Height);
+            if (i != hot) { ctx.FillRectangle(NotchBrush, r); continue; }
+            ctx.FillRectangle(NotchHotBrush, r);
+            double l = Math.Floor(r.Left) + 0.5, h = Math.Floor(r.Right) + 0.5;
+            ctx.DrawLine(NotchEdgePen, new Point(l, 0), new Point(l, b.Height));
+            ctx.DrawLine(NotchEdgePen, new Point(h, 0), new Point(h, b.Height));
         }
+    }
+
+    // The notch being dragged, else the one under the mouse; -1 for none.
+    private int HotNotch() =>
+        _notchDrag >= 0 ? _notchDrag : _hover is { } p && !_panning ? NotchAt(p.X) : -1;
+
+    /// <summary>The notch at x: the nearest whose band (at least
+    /// <see cref="NotchGrabPx"/> wide) holds it, or -1.</summary>
+    private int NotchAt(double x)
+    {
+        double w = Bounds.Width;
+        if (_hzPerPixel <= 0 || w <= 0) return -1;
+        int best = -1;
+        double bestDist = double.MaxValue;
+        for (int i = 0; i < Notches.Count; i++)
+        {
+            var n = Notches[i];
+            double c = HzToX(n.Hz, w);
+            double half = Math.Max(NotchGrabPx / 2, (HzToX((long)(n.Hz + n.WidthHz / 2), w) - HzToX((long)(n.Hz - n.WidthHz / 2), w)) / 2);
+            double d = Math.Abs(x - c);
+            if (d <= half && d < bestDist) { best = i; bestDist = d; }
+        }
+        return best;
     }
 
     private void DrawAgcLine(DrawingContext ctx, Rect r)
@@ -523,10 +567,14 @@ public sealed class SpectrumView : Control
     private void DrawHover(DrawingContext ctx, Rect b)
     {
         if (_hover is not { } p || _dragging || _hzPerPixel <= 0) return;
-        double x = Math.Floor(p.X) + 0.5;
+        // Over a notch the line sits on its centre, and the flag adds its width.
+        int hot = HotNotch();
+        var notch = hot >= 0 ? Notches[hot] : null;
+        double x = Math.Floor(notch is null ? p.X : HzToX(notch.Hz, b.Width)) + 0.5;
         ctx.DrawLine(HoverPen, new Point(x, 0), new Point(x, b.Height));
-        long hz = XToHz(p.X, b.Width);
-        var ft = new FormattedText($"{hz / 1e6:0.000000} MHz", System.Globalization.CultureInfo.InvariantCulture,
+        long hz = notch?.Hz ?? XToHz(p.X, b.Width);
+        string text = notch is null ? $"{hz / 1e6:0.000000} MHz" : $"{hz / 1e6:0.000000} MHz  notch {notch.WidthHz:0} Hz";
+        var ft = new FormattedText(text, System.Globalization.CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight, HoverFace, HoverFontSize, HoverTextBrush);
         double w = ft.Width + 12, h = ft.Height + 6;
         double tx = x + 8 + w <= b.Width ? x + 8 : x - 8 - w;
@@ -574,6 +622,11 @@ public sealed class SpectrumView : Control
     private long _flingCenterHz, _flingLast;
     private long _pressCenterHz;
     private bool _panning;
+    // A press that starts on a notch drags the notch rather than the band:
+    // the notch it started on, the one being dragged (from the first move past
+    // the threshold), and the pointer's distance from its centre in Hz.
+    private int _pressNotch = -1, _notchDrag = -1;
+    private long _notchGrabHz;
 
     private bool OverGrip(Point p) => Math.Abs(p.Y - SplitY) <= GripHalfHeight;
 
@@ -589,7 +642,22 @@ public sealed class SpectrumView : Control
         }
         if (_pressAt is { } at && Bounds.Width > 0)
         {
-            _panning |= Math.Abs(p.X - at.X) >= (_pressIsTouch ? TouchPanThreshold : PanThreshold);
+            bool moved = Math.Abs(p.X - at.X) >= (_pressIsTouch ? TouchPanThreshold : PanThreshold);
+            if (_notchDrag < 0 && moved && _pressNotch >= 0 && _pressNotch < Notches.Count)
+            {
+                _notchDrag = _pressNotch;
+                _notchGrabHz = XToHz(at.X, Bounds.Width) - Notches[_notchDrag].Hz;
+            }
+            if (_notchDrag >= 0)
+            {
+                NotchMoved?.Invoke(_notchDrag, XToHz(p.X, Bounds.Width) - _notchGrabHz);
+                Cursor = PanCursor;
+                _hover = new Point(Math.Round(p.X), Math.Round(p.Y));
+                InvalidateVisual();
+                e.Handled = true;
+                return;
+            }
+            _panning |= moved;
             if (_panning)
             {
                 // Follow the pointer: dragging right brings lower frequencies in.
@@ -606,7 +674,7 @@ public sealed class SpectrumView : Control
             }
         }
         bool grip = OverGrip(p);
-        Cursor = grip ? ResizeCursor : CrossCursor;
+        Cursor = grip ? ResizeCursor : _pressAt is null && NotchAt(p.X) >= 0 ? PanCursor : CrossCursor;
         // Redraw only when what's drawn changes: the hover readout moves by
         // whole pixels (a mouse reports many moves per pixel and per frame).
         Point? hover = grip ? null : new Point(Math.Round(p.X), Math.Round(p.Y));
@@ -676,8 +744,16 @@ public sealed class SpectrumView : Control
     {
         if (_pressAt is null) return;
         if (_panning) PanEnded?.Invoke();
+        EndNotchDrag();
         _pressAt = null;
         _panning = false;
+    }
+
+    private void EndNotchDrag()
+    {
+        int dragged = _notchDrag;
+        _pressNotch = _notchDrag = -1;
+        if (dragged >= 0) NotchMoveEnded?.Invoke(dragged);
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -686,8 +762,10 @@ public sealed class SpectrumView : Control
         if (e.Pointer.Type == PointerType.Touch) _touches = Math.Max(0, _touches - 1);
         if (_pressAt is { } at)
         {
-            if (_panning && !StartFling(at.X)) PanEnded?.Invoke();
+            if (_notchDrag >= 0) EndNotchDrag();
+            else if (_panning) { if (!StartFling(at.X)) PanEnded?.Invoke(); }
             else TuneRequested?.Invoke(XToHz(at.X, Bounds.Width));
+            _pressNotch = -1;
             _pressAt = null;
             _panning = false;
             Cursor = CrossCursor;
@@ -1003,6 +1081,8 @@ public sealed class SpectrumView : Control
         _pressIsTouch = e.Pointer.Type != PointerType.Mouse;
         _pressCenterHz = _centerHz;
         _panning = false;
+        _notchDrag = -1;
+        _pressNotch = NotchAt(pos.X);
         e.Pointer.Capture(this);
         e.Handled = true;
     }
@@ -1015,9 +1095,11 @@ public sealed class SpectrumView : Control
         // for its own screen zoom. The plain wheel tunes.
         bool zoom = (e.KeyModifiers & KeyModifiers.Control) != 0
             || (OperatingSystem.IsMacOS() && (e.KeyModifiers & KeyModifiers.Meta) != 0);
+        int notch = zoom ? -1 : NotchAt(e.GetPosition(this).X);
         if (steps != 0)
         {
             if (zoom) ZoomRequested?.Invoke(Math.Sign(steps));
+            else if (notch >= 0) NotchWidthStepped?.Invoke(notch, steps);   // over a notch: its width
             else WheelTune?.Invoke(steps);
         }
         e.Handled = true;
