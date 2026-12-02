@@ -101,6 +101,19 @@ Most controls have more behind a right-click. See **Help** in the menu.
 
 ## What's New
 
+### 0.18.2
+
+- **Clean transmit with TCI audio on Protocol 2 radios.** Digital-mode
+  programs feeding audio over TCI (and voice) no longer cause short dropouts
+  and phase jumps on an Anan: the radio's transmit buffer is kept at a steady
+  level instead of overfilling. TCI and digital overs start 20 ms later to
+  give the radio a cushion; voice latency is unchanged.
+- **No carrier burst at the end of a TCI over.** When the program's audio
+  stops right at unkey, the radio now ends on silence instead of holding a
+  carrier on the dial frequency for about 70 ms.
+- **TCI receive IQ follows the TCI spec.** Programs that read IQ over TCI
+  (DRM decoders, analysers) get it the right way up without mirroring.
+
 ### 0.18.1
 
 - **Move and size manual notches on the panadapter.** Point at a notch and it
