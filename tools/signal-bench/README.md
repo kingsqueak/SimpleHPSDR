@@ -13,6 +13,6 @@ It exits non-zero if a case is outside its tolerance. The tolerances are 5 point
 wider where noise sets the limit (see the noisy-carrier cases): the analyser marks such readings "about",
 and declines to read once noise alone would show more than 30%.
 
-A recording of real TCI IQ (interleaved float32 as received, which is mirrored) can be replayed:
+A recording of real TCI IQ (interleaved float32 as received from an engine with the orientation fix; older recordings are mirrored) can be replayed:
 
     dotnet run -c Release -- recording.f32 <rate> <dial minus IQ centre, Hz> [RX filter half-width, Hz]

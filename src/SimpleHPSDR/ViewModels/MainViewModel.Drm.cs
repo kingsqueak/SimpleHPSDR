@@ -25,7 +25,7 @@ public sealed partial class MainViewModel
     private TciIq? _drmIq;
     private DispatcherTimer? _drmTimer;
     private double _drmShiftHz;
-    private bool _drmMirror = true;   // the engine's IQ is mirrored
+    private bool _drmMirror;   // TCI IQ is in spec orientation; the hunt below flips it if there is no lock
     private bool _ctunBeforeDrm;
     private long _drmVfo, _drmLastAudioOk = -1;
     private DateTime _drmAudioAt, _drmHuntFrom;
@@ -120,7 +120,7 @@ public sealed partial class MainViewModel
             ["volume"] = DrmGain,
             ["data_dir"] = Directory.CreateDirectory(Path.Combine(EngineHost.DataDir, "drm")).FullName,
         }));
-        (_drmLastAudioOk, _drmVfo, _drmMirror) = (-1, 0, true);
+        (_drmLastAudioOk, _drmVfo, _drmMirror) = (-1, 0, false);
         _drmHuntFrom = DateTime.UtcNow;
         DrmActive = true;
         OnPropertyChanged(nameof(ActiveGuide));

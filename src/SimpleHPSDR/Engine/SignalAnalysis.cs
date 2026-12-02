@@ -63,7 +63,7 @@ public sealed class SignalAnalysis
     private SignalSetup _setup = new(SignalKind.Ssb, false, 3000, false);
     private double _shiftHz;
 
-    // Front end: conjugate (the engine's IQ is mirrored), mix the dial to zero, low-pass, decimate.
+    // Front end: mix the dial to zero, low-pass, decimate.
     private int _inRate, _decim = 1;
     private double _fs = WorkRate;
     private float[] _lp = [], _histRe = [], _histIm = [];
@@ -292,7 +292,7 @@ public sealed class SignalAnalysis
             {
                 float mag = Math.Max(Math.Abs(iq[i]), Math.Abs(iq[i + 1]));
                 if (mag > _rawPeak) _rawPeak = mag;
-                if (!Blank(iq[i], -iq[i + 1], out float re, out float im, out bool spike)) continue;
+                if (!Blank(iq[i], iq[i + 1], out float re, out float im, out bool spike)) continue;
                 float mr = (float)(re * _ncoRe - im * _ncoIm), mi = (float)(re * _ncoIm + im * _ncoRe);
                 if (spike) (mr, mi) = (_goodRe, _goodIm);
                 else if (!_blankHotOut) (_goodRe, _goodIm) = (mr, mi);

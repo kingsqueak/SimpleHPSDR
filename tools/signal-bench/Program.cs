@@ -67,7 +67,7 @@ double[] Voice(int n, int rate)
     return x;
 }
 
-/// AM as the engine's IQ carries it (mirrored): carrier of amplitude `level` at `offsetHz` from the
+/// AM as the engine's IQ carries it (TCI orientation: a carrier above the centre at a positive frequency): carrier of amplitude `level` at `offsetHz` from the
 /// IQ centre, envelope 1 + depth x audio (below zero the carrier reverses, as a real modulator does).
 void AddAm(float[] iq, int rate, double offsetHz, double level, double[] audio, double depth, Func<double, double>? gain = null)
 {
@@ -76,7 +76,7 @@ void AddAm(float[] iq, int rate, double offsetHz, double level, double[] audio, 
         double e = 1 + depth * audio[i];
         double a = 2 * Math.PI * offsetHz * i / rate, g = level * e * (gain?.Invoke(i / (double)rate) ?? 1);
         iq[2 * i] += (float)(g * Math.Cos(a));
-        iq[2 * i + 1] -= (float)(g * Math.Sin(a));
+        iq[2 * i + 1] += (float)(g * Math.Sin(a));
     }
 }
 void AddNoise(float[] iq, int rate, double carrier, double cnrDbIn8k)
