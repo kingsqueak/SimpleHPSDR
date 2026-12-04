@@ -101,6 +101,14 @@ Most controls have more behind a right-click. See **Help** in the menu.
 
 ## What's New
 
+### 0.18.3
+
+- **Shorter hold when TCI audio arrives late.** If a digital-mode program's
+  audio reaches the radio late during an over on a Protocol 2 radio, the
+  transmitter now waits only as long as the audio was missing, instead of a
+  fixed 20 ms each time. A late reply that used to put a ~21 ms gap on air
+  now leaves about 8 ms.
+
 ### 0.18.2
 
 - **Clean transmit with TCI audio on Protocol 2 radios.** Digital-mode
