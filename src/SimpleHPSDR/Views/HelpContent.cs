@@ -507,7 +507,7 @@ The effects:
 - Reverb: a room around your voice. A little goes a long way on the air.
 - Gain: a plain level trim.
 
-The meters beside the controls show the level going into and out of the chosen effect, and how much it is turning down. They move only while audio is flowing: turn on Mon to hear and see your chain without transmitting.
+The meters beside the controls show the level going into and out of the chosen effect, and how much it is turning down. They move whenever this window is open, without transmitting; turn on Mon to hear your chain as well. In DIGU and DIGL the chain is bypassed: a banner in the window says so and the meters stay dark.
 
 SimpleStudio sits before the mic gain, so its meters read your microphone as it arrives. Everything after it (expander, equalizer, leveler, CFC, speech processor) still works as before; if SimpleStudio does a job, turn the same job off further down, or the two will add up. The Presets menu has ready-made voice chains to start from. The chain is saved in your TX profile. Digital modes, CW and tones bypass it.
 

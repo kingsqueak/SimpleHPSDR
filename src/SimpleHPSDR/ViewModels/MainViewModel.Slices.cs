@@ -585,12 +585,17 @@ public sealed partial class MainViewModel
         // band and mode. The active slice's own changes come through VfoHz and
         // Mode, and while it's being switched VfoHz can still be the other's.
         if (TxRx != ActiveRx) FollowTxSliceForPs();
+        NoteStudioBypass();
         SyncSliceInputs();
         CheckAttSource();
         CheckOutOfSpan();
     }
 
-    partial void OnTxRxChanged(int value) => FollowTxSliceForPs();
+    partial void OnTxRxChanged(int value)
+    {
+        FollowTxSliceForPs();
+        NoteStudioBypass();
+    }
 
     /// <summary>The radio's discovery reply leaves room for two receivers only.
     /// The engine's ceiling comes from a table by board and can be higher: a

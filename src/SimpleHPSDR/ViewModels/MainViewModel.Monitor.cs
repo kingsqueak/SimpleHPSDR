@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SimpleHPSDR.Contracts;
 using SimpleHPSDR.Engine;
 
 namespace SimpleHPSDR.ViewModels;
@@ -8,13 +9,20 @@ namespace SimpleHPSDR.ViewModels;
 /// preview while receiving (no RF) or while transmitting. The buttons are
 /// the operator's choice: the engine turns the preview off whenever it keys
 /// (and TUNE/2-TONE also clear monitor-on-transmit), so after each unkey the
-/// choice is put back.</summary>
+/// choice is put back. While the SimpleStudio window is showing, the
+/// engine also runs a meter-only monitor (the mic through the chain, nothing
+/// played) so its meters move without Mon.</summary>
 public sealed partial class MainViewModel
 {
     private bool _applyingMonitor;
     private bool _wasKeyedForMonitor;
     private Latest<double>? _monitorVolumeSender;
-    private Latest<(bool Preview, bool OnTransmit)>? _monitorSender;
+    private Latest<MonitorRequest>? _monitorSender;
+    private bool _studioMetering;
+
+    /// <summary>What the engine is asked for: Enabled with MeterOnly is the
+    /// silent monitor for the SimpleStudio meters.</summary>
+    private readonly record struct MonitorRequest(bool Enabled, bool MeterOnly, bool OnTransmit);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MonitorOn))] [NotifyPropertyChangedFor(nameof(MonitorLabel))]
@@ -46,8 +54,31 @@ public sealed partial class MainViewModel
     // keyed on that feedback (TX Mon kept it transmitting until unkeyed by hand).
     // The buttons keep the operator's choice; turning VOX off brings it back.
     // Headphone mode (in the VOX panel) lets it run: the mic can't hear headphones.
-    private (bool Preview, bool OnTransmit) EngineMonitor =>
-        MonitorPausedByVox ? (false, false) : (MonitorPreview, MonitorOnTransmit);
+    // The SimpleStudio meters' monitor plays nothing, so VOX doesn't pause it.
+    private MonitorRequest EngineMonitor
+    {
+        get
+        {
+            bool preview = MonitorPreview && !MonitorPausedByVox;
+            bool onTransmit = MonitorOnTransmit && !MonitorPausedByVox;
+            bool meterOnly = _studioMetering && !preview;
+            return new MonitorRequest(preview || meterOnly, meterOnly, onTransmit);
+        }
+    }
+
+    /// <summary>Set while the SimpleStudio window is showing: its meters need
+    /// mic audio through the chain, so the engine runs a silent monitor
+    /// unless Mon already does.</summary>
+    public bool StudioMetering
+    {
+        get => _studioMetering;
+        set
+        {
+            if (_studioMetering == value) return;
+            _studioMetering = value;
+            if (!_applyingMonitor && IsConnected) _monitorSender?.Send(EngineMonitor);
+        }
+    }
     public string MonitorLabel => (MonitorPreview, MonitorOnTransmit) switch
     {
         (true, true) => "Mon+TX",
@@ -82,7 +113,7 @@ public sealed partial class MainViewModel
     {
         _monitorVolumeSender = new Latest<double>(db => client.SetMonitorVolumeAsync(db));
         // One request at a time, newest wins, so quick clicks land in order.
-        _monitorSender = new Latest<(bool Preview, bool OnTransmit)>(m => client.SetMonitorAsync(m.Preview, m.OnTransmit));
+        _monitorSender = new Latest<MonitorRequest>(m => client.SetMonitorAsync(m.Enabled, m.OnTransmit, m.MeterOnly));
     }
 
     private async Task LoadMonitorAsync()
@@ -104,8 +135,8 @@ public sealed partial class MainViewModel
             MonitorPreview = _settings.MonitorPreview;
             MonitorOnTransmit = _settings.MonitorOnTransmit;
             var want = EngineMonitor;
-            if (m.Enabled != want.Preview || m.MonitorOnTransmit != want.OnTransmit)
-                await _client.SetMonitorAsync(want.Preview, want.OnTransmit);
+            if (Differs(m, want))
+                await _client.SetMonitorAsync(want.Enabled, want.OnTransmit, want.MeterOnly);
         }
         catch (Exception ex)
         {
@@ -141,21 +172,38 @@ public sealed partial class MainViewModel
     // wait for that, then put back what the buttons say if it differs.
     private async Task RestoreMonitorAfterUnkeyAsync()
     {
-        if (EngineMonitor is (false, false)) return;
+        if (EngineMonitor is { Enabled: false, OnTransmit: false }) return;
         await Task.Delay(300);
         if (IsTransmitting || !IsConnected) return;
         try
         {
             var m = await _client!.GetMonitorAsync();
             var want = EngineMonitor;
-            if (m.Enabled != want.Preview || m.MonitorOnTransmit != want.OnTransmit)
-                await _client.SetMonitorAsync(want.Preview, want.OnTransmit);
+            if (Differs(m, want))
+                await _client.SetMonitorAsync(want.Enabled, want.OnTransmit, want.MeterOnly);
         }
         catch (Exception ex)
         {
             Status = $"Could not restore the monitor: {ex.Message}";
         }
     }
+
+    // The SimpleStudio window while Config is open, for its bypass banner.
+    private SimpleStudioViewModel? _studioView;
+
+    /// <summary>The engine bypasses SimpleStudio while the transmit slice is
+    /// in DIGU or DIGL: tell its window, which shows a banner. Called when
+    /// that slice's mode may have changed.</summary>
+    private void NoteStudioBypass()
+    {
+        if (_studioView is not { } studio) return;
+        var mode = TxSlice().Mode;
+        studio.BypassedInMode = mode is RxMode.DIGU or RxMode.DIGL ? mode.ToString() : null;
+    }
+
+    private static bool Differs(MonitorState m, MonitorRequest want) =>
+        m.Enabled != want.Enabled || m.MonitorOnTransmit != want.OnTransmit
+        || (want.Enabled && m.MeterOnly != want.MeterOnly);
 
     partial void OnMonitorVolumeDbChanged(double value)
     {

@@ -609,10 +609,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         settings.AudioSaved += () => _ = LoadMicSourcesAsync();
         settings.TransvertersSaved += ShowTransverterBands;
         settings.BandStripChanged += () => _ = LoadBandStripAsync();
+        settings.Studio.ViewingChanged += viewing => StudioMetering = viewing;
+        _studioView = settings.Studio;
+        NoteStudioBypass();
         _ = settings.LoadAsync();
         _settingsOpen = true;
         try { await ShowSettings(settings); }
-        finally { _settingsOpen = false; }
+        finally
+        {
+            _settingsOpen = false;
+            StudioMetering = false;   // the Studio window closes with Config
+            _studioView = null;
+        }
         if (IsConnected) await LoadAntennasAsync();
     }
 
@@ -1339,6 +1347,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ModeIsCw));
         if (!ModeIsCw) ReleaseCwKeys();
         UpdatePsStatus();
+        NoteStudioBypass();
         OnPropertyChanged(nameof(ModeHasNoOptions));
         Mark(Modes, mode);
         OnPropertyChanged(nameof(ModeLabel));

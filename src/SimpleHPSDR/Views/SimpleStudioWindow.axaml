@@ -102,7 +102,8 @@
   </Window.Styles>
 
   <Grid RowDefinitions="Auto,Auto,*" Margin="16" RowSpacing="10">
-    <!-- Header -->
+    <!-- Header, and under it the digital-mode bypass banner -->
+    <StackPanel Spacing="10">
     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
       <Button Classes="flat" ToolTip.Tip="Replace the chain with a ready-made one">
         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -115,8 +116,12 @@
         </Button.Flyout>
       </Button>
       <TextBlock Grid.Column="1" Classes="label" FontSize="12" TextWrapping="Wrap"
-                 Text="Effects run left to right, before the mic expander and the rest of TX Audio. Turn on Mon to hear the result without transmitting." />
+                 Text="Effects run left to right, before the mic expander and the rest of TX Audio. The meters work while this window is open; turn on Mon to hear the result without transmitting." />
     </Grid>
+    <Border Classes="alert warning" IsVisible="{Binding Bypassed}" Padding="12,8">
+      <TextBlock Text="{Binding BypassText}" TextWrapping="Wrap" />
+    </Border>
+    </StackPanel>
 
     <!-- The chain, in signal order -->
     <Border Grid.Row="1" Classes="panel" Padding="10">
@@ -368,8 +373,8 @@
             </ContentControl.ContentTemplate>
           </ContentControl>
           <TextBlock Grid.Row="2" Classes="label" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Top" Margin="0,12,0,0"
-                     TextAlignment="Center" IsVisible="{Binding !MetersActive}"
-                     Text="No transmit audio (key up, or turn on Mon)" />
+                     TextAlignment="Center" IsVisible="{Binding ShowNoAudioHint}"
+                     Text="No transmit audio" />
         </Grid>
       </Border>
     </Grid>

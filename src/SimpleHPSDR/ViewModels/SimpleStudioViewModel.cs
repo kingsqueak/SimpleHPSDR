@@ -50,7 +50,23 @@ public sealed partial class SimpleStudioViewModel : ObservableObject
     /// <summary>The whole chain on or off (the tick box in Config > TX Audio).</summary>
     [ObservableProperty] private bool _enabled;
     /// <summary>The last meter reading had transmit audio in it.</summary>
-    [ObservableProperty] private bool _metersActive;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoAudioHint))]
+    private bool _metersActive;
+
+    /// <summary>The transmit slice's mode while it is a digital one (DIGU or
+    /// DIGL), where the engine bypasses the chain; null in every other mode.
+    /// Set by the main window.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Bypassed))]
+    [NotifyPropertyChangedFor(nameof(BypassText))]
+    [NotifyPropertyChangedFor(nameof(ShowNoAudioHint))]
+    private string? _bypassedInMode;
+
+    public bool Bypassed => BypassedInMode is not null;
+    public string BypassText =>
+        $"Bypassed in {BypassedInMode}: digital modes send audio straight through, so the chain is not used and its meters stay dark. Switch to a voice mode to use SimpleStudio.";
+    /// <summary>The bypass banner already says why the meters are dark.</summary>
+    public bool ShowNoAudioHint => !MetersActive && !Bypassed;
 
     public bool IsEmpty => Effects.Count == 0;
     public bool HasSelection => Selected is not null;
@@ -212,6 +228,19 @@ public sealed partial class SimpleStudioViewModel : ObservableObject
     }
 
     // ---- meters ----
+
+    /// <summary>True while the window is open and not minimized. The main
+    /// window listens (<see cref="ViewingChanged"/>) and has the engine run a
+    /// silent, meter-only monitor meanwhile, so the meters move without Mon.</summary>
+    public bool Viewing { get; private set; }
+    public event Action<bool>? ViewingChanged;
+
+    public void SetViewing(bool viewing)
+    {
+        if (Viewing == viewing) return;
+        Viewing = viewing;
+        ViewingChanged?.Invoke(viewing);
+    }
 
     /// <summary>One meter read (the window calls this about 15 times a second
     /// while it is showing). A read still on its way is not doubled.</summary>

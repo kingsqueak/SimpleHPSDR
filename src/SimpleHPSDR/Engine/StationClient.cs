@@ -9,7 +9,7 @@ namespace SimpleHPSDR.Engine;
 
 public sealed record FilterPreset(string SlotName, string Label, int LowHz, int HighHz, bool IsCustomized = false);
 public sealed record AudioDevice(string Id, string Name, bool IsDefault);
-public sealed record MonitorState(bool Enabled, bool MonitorOnTransmit, double VolumeDb, bool? IdleSilence = null);
+public sealed record MonitorState(bool Enabled, bool MonitorOnTransmit, double VolumeDb, bool? IdleSilence = null, bool MeterOnly = false);
 public sealed record AsioDriver(string Id, string Name);
 public sealed record AsioChannel(int Index, string Name);
 public sealed record AudioDevices(
@@ -231,13 +231,15 @@ public sealed class StationClient : IDisposable
     // The engine demodulates the post-TXA signal (after EQ, leveler,
     // compressor/CFC, ALC and TX filter) back to audio on the native output.
     // "Enabled" is the preview while receiving; MonitorOnTransmit is while keyed.
+    // MeterOnly (with Enabled) runs the mic through the chain for its meters
+    // and plays nothing: receive audio carries on as usual.
     public async Task<MonitorState> GetMonitorAsync() =>
         (await _http.GetFromJsonAsync<MonitorState>("api/tx-audio-suite/preview", Json))!;
 
-    public async Task SetMonitorAsync(bool preview, bool onTransmit)
+    public async Task SetMonitorAsync(bool enabled, bool onTransmit, bool meterOnly = false)
     {
         using var r = await _http.PutAsJsonAsync("api/tx-audio-suite/preview",
-            new { enabled = preview, monitorOnTransmit = onTransmit }, Json);
+            new { enabled, meterOnly, monitorOnTransmit = onTransmit }, Json);
         await ThrowIfFailed(r);
     }
 

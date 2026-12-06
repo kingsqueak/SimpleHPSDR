@@ -578,6 +578,11 @@ void StudioShots()
         e8.Add(Info(t));
     e8.Select(e8.Effects[5]);
     StudioShot(e8, "studio-e-eight-inactive");
+
+    // (f) the same chain while the transmit slice is in DIGU: the bypass banner
+    e8.BypassedInMode = "DIGU";
+    StudioShot(e8, "studio-e4-bypassed-digu");
+    e8.BypassedInMode = null;
     readings[e8] = (new SimpleHPSDR.Contracts.SimpleStudioMetersDto(true,
         [meter(e8.Effects[5].Id, -20, -28, -12, -19, [7.5, -24.3])]));
     StudioShot(e8, "studio-e2-eight-leveler");

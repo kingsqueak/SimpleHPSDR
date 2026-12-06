@@ -11,7 +11,8 @@ namespace SimpleHPSDR.Views;
 /// <summary>
 /// SimpleStudio: the mic effects chain. Non-modal; Config opens it from the
 /// tick box on its TX Audio page and closes it with itself. Meters are read
-/// about 15 times a second, only while this window is showing.
+/// about 15 times a second, only while this window is showing; meanwhile the
+/// engine runs a silent, meter-only monitor so they move without Mon.
 /// </summary>
 public partial class SimpleStudioWindow : Window
 {
@@ -25,15 +26,28 @@ public partial class SimpleStudioWindow : Window
             if (IsVisible && WindowState != WindowState.Minimized)
                 _ = (DataContext as SimpleStudioViewModel)?.RefreshMetersAsync();
         };
-        Opened += (_, _) => _meters.Start();
+        Opened += (_, _) =>
+        {
+            _meters.Start();
+            NoteViewing();
+        };
         Closed += (_, _) =>
         {
             _meters.Stop();
+            (DataContext as SimpleStudioViewModel)?.SetViewing(false);
             (DataContext as SimpleStudioViewModel)?.ClearMeters();
+        };
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == WindowStateProperty || e.Property == IsVisibleProperty) NoteViewing();
         };
         // Double-click a slider: back to the catalogue's default.
         AddHandler(DoubleTappedEvent, OnDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
     }
+
+    // Showing: the engine runs a meter-only monitor for these meters.
+    private void NoteViewing() =>
+        (DataContext as SimpleStudioViewModel)?.SetViewing(IsVisible && WindowState != WindowState.Minimized);
 
     private void OnDoubleTapped(object? sender, TappedEventArgs e)
     {
