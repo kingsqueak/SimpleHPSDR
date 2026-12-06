@@ -101,6 +101,14 @@ Most controls have more behind a right-click. See **Help** in the menu.
 
 ## What's New
 
+### 0.18.4
+
+- **SimpleStudio meters move without Mon.** While the SimpleStudio window is
+  open, its meters now show your mic going through the chain even with Mon
+  off; nothing is played unless Mon is on, and receive audio carries on.
+- **A banner in DIGU and DIGL.** The chain is bypassed in the digital modes,
+  so the window now says so in an amber banner instead of showing dark meters.
+
 ### 0.18.3
 
 - **Shorter hold when TCI audio arrives late.** If a digital-mode program's
