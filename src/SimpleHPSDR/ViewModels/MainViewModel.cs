@@ -611,6 +611,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         settings.BandStripChanged += () => _ = LoadBandStripAsync();
         settings.Studio.ViewingChanged += viewing => StudioMetering = viewing;
         _studioView = settings.Studio;
+        settings.TxProfilesChanged += RefreshTxProfiles;
+        _settingsView = settings;
         NoteStudioBypass();
         _ = settings.LoadAsync();
         _settingsOpen = true;
@@ -620,6 +622,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _settingsOpen = false;
             StudioMetering = false;   // the Studio window closes with Config
             _studioView = null;
+            _settingsView = null;
+            settings.TxProfilesChanged -= RefreshTxProfiles;
+            RefreshTxProfiles();
         }
         if (IsConnected) await LoadAntennasAsync();
     }
@@ -648,6 +653,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         SpectrumLook.Apply(_settings);
         LoadVoiceKeyer();
+        RefreshTxProfiles();
         _vfoSenders = [.. Enumerable.Range(0, MaxSlices).Select(rx => new Latest<long>(hz => _client!.SetVfoAsync(hz, rx)))];
         // Main AF is the station-wide master; each slice has its own trim on top.
         _afSender = new Latest<double>(db => _client!.SetAfGainAsync(db));

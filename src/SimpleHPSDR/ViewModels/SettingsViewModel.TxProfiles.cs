@@ -19,6 +19,17 @@ public sealed partial class SettingsViewModel
     [ObservableProperty] private string _newTxProfileName = "";
 
     public ObservableCollection<string> TxProfiles { get; } = [];
+    /// <summary>The list or the loaded profile changed: the main window's selector follows.</summary>
+    public event Action? TxProfilesChanged;
+
+    /// <summary>Choose a profile from the main window while Config is open, so
+    /// this page shows what loads.</summary>
+    public void ChooseTxProfile(string name)
+    {
+        if (!TxProfiles.Contains(name)) RefreshProfileList(SelectedTxProfile);
+        if (SelectedTxProfile == name) _ = LoadTxProfileAsync(name);
+        else SelectedTxProfile = name;
+    }
     public bool CanOverwriteProfile => SelectedTxProfile is { } n && !TxProfileStore.IsDefault(n);
     public string TxProfileHint => TxProfileModified ? "modified since loaded" : "";
 
@@ -31,6 +42,7 @@ public sealed partial class SettingsViewModel
         _choosingProfile = false;
         OnPropertyChanged(nameof(CanOverwriteProfile));
         OnPropertyChanged(nameof(CanExportProfile));
+        TxProfilesChanged?.Invoke();
     }
 
     private void PopulateTxProfiles() =>
@@ -59,32 +71,8 @@ public sealed partial class SettingsViewModel
         await _applyGate.WaitAsync();
         try
         {
-            if (AppSettings is { } cuts)
-            {
-                // The main window carries these into modes the engine keeps apart.
-                (cuts.TxLowCutHz, cuts.TxHighCutHz) = (p.LowCutHz, p.HighCutHz);
-                if (p.TxFilterFollowsRx is { } follows) cuts.TxFilterFollowsRx = follows;
-                cuts.Save();
-                OnPropertyChanged(nameof(TxFilterFollowsRx));
-            }
-            await TxCuts.SendAsync(_client, p.LowCutHz, p.HighCutHz);
-            await _client.SetTxLevelingAsync(p.Leveling);
-            await _client.SetLevelerMaxGainAsync(p.LevelerMaxGainDb);
-            await _client.SetTxEqAsync(p.Equalizer);
-            await _client.SetCfcAsync(p.Cfc);
-            await _client.SetDexpAsync(p.NoiseGate);
-            if (p.SimpleExpander is { } expander)
-                await _client.SetSimpleExpanderAsync(expander);
-            await _client.SetPhaseRotatorAsync(p.PhaseRotator);
-            // Older profiles have no chain: it stays as it is. Loading never opens its window.
-            if (p.SimpleStudio is { } studio && HasSimpleStudio)
-                await _client.SetSimpleStudioAsync(studio);
-            if (p.ReleaseDelayMs is int tail)
-                await _client.SetTxTailDelayAsync(tail);
-
-            if (AppSettings is { } settings)
-                settings.ParametricEq = p.ParametricEq
-                    ?? settings.ParametricEq with { Enabled = false };
+            await TxProfileStore.ApplyAsync(_client, AppSettings, p);
+            OnPropertyChanged(nameof(TxFilterFollowsRx));
             var state = await _client.GetStateAsync();
             _populating = true;
             try
@@ -98,6 +86,7 @@ public sealed partial class SettingsViewModel
                 app.LastTxProfile = name;
                 app.Save();
             }
+            TxProfilesChanged?.Invoke();
             Status = $"Loaded TX profile \"{name}\".";
         }
         catch (Exception ex)

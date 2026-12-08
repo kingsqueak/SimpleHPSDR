@@ -102,6 +102,38 @@ public static class TxProfileStore
         if (!IsDefault(name)) File.Delete(FileFor(name));
     }
 
+    /// <summary>Send a profile's full records to the engine and keep the app-side
+    /// parts (TX cuts for the main window, follow-RX, parametric EQ) in
+    /// <paramref name="app"/>. Shared by Config and the main window's selector.
+    /// The caller records <see cref="Settings.LastTxProfile"/> once it has worked.</summary>
+    public static async Task ApplyAsync(StationClient client, Settings? app, TxAudioProfile p)
+    {
+        if (app is not null)
+        {
+            // The main window carries these into modes the engine keeps apart.
+            (app.TxLowCutHz, app.TxHighCutHz) = (p.LowCutHz, p.HighCutHz);
+            if (p.TxFilterFollowsRx is { } follows) app.TxFilterFollowsRx = follows;
+            app.Save();
+        }
+        await TxCuts.SendAsync(client, p.LowCutHz, p.HighCutHz);
+        await client.SetTxLevelingAsync(p.Leveling);
+        await client.SetLevelerMaxGainAsync(p.LevelerMaxGainDb);
+        await client.SetTxEqAsync(p.Equalizer);
+        await client.SetCfcAsync(p.Cfc);
+        await client.SetDexpAsync(p.NoiseGate);
+        if (p.SimpleExpander is { } expander)
+            await client.SetSimpleExpanderAsync(expander);
+        await client.SetPhaseRotatorAsync(p.PhaseRotator);
+        // Older profiles have no chain: it stays as it is. Loading never opens its
+        // window. An engine without SimpleStudio reports none and gets none.
+        if (p.SimpleStudio is { } studio && (await client.GetStateAsync()).SimpleStudio is not null)
+            await client.SetSimpleStudioAsync(studio);
+        if (p.ReleaseDelayMs is int tail)
+            await client.SetTxTailDelayAsync(tail);
+        if (app is not null)
+            app.ParametricEq = p.ParametricEq ?? app.ParametricEq with { Enabled = false };
+    }
+
     /// <summary>File extension for a profile shared between stations (plain JSON inside).</summary>
     public const string ShareExtension = "shtx";
 

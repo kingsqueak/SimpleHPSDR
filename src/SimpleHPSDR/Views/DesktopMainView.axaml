@@ -311,6 +311,19 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <!-- TX profile: loads at once, as in Config > TX Audio -->
+            <Button Classes="seg" Margin="8,0,0,0" MinWidth="52" MaxWidth="170"
+                    ToolTip.Tip="TX profile: the TX Audio settings saved under a name. Choosing one loads it at once. Save, delete, import and export them in Config > TX Audio.">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <TextBlock Text="TX" Classes="label" FontSize="11" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding TxProfileLabel}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <TextBlock Text="▾" Classes="caret" VerticalAlignment="Center" />
+              </StackPanel>
+              <Button.Flyout>
+                <MenuFlyout ItemsSource="{Binding TxProfileChoices}" Placement="BottomEdgeAlignedLeft"
+                            ItemContainerTheme="{StaticResource ChoiceMenuItem}" />
+              </Button.Flyout>
+            </Button>
             <!-- Only while DRM is on -->
             <Button Classes="seg lit more" Content="DRM" IsVisible="{Binding DrmActive}" Command="{Binding OpenGuideCommand}"
                     ToolTip.Tip="Open the DRM station list. Right-click to turn DRM off.">
