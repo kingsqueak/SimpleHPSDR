@@ -460,6 +460,8 @@ Mon steps through:
 - TX Mon: hearing yourself while transmitting.
 - Mon+TX: both.
 
+In CWU and CWL there's nothing for the monitor to play, so you hear the CW sidetone and receive instead, with Mon on or off.
+
 Use headphones. Right-click for the level.
 
 ## VOX and Mon
