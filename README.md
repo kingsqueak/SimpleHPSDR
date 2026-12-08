@@ -101,6 +101,17 @@ Most controls have more behind a right-click. See **Help** in the menu.
 
 ## What's New
 
+### 0.18.5
+
+- **CW sidetone while transmitting with TX Mon on.** With TX Mon on, the
+  sidetone stopped after the first element once the radio keyed (a paddle
+  with break-in, or CW sent from the keyboard or macros). In CWU and CWL the
+  monitor has nothing to play, so you now hear the sidetone and receive
+  instead.
+- **TX profile button.** Both desktop layouts have a TX button after the
+  filter buttons showing the transmit audio profile in use; click it to load
+  another, as in Config > TX Audio.
+
 ### 0.18.4
 
 - **SimpleStudio meters move without Mon.** While the SimpleStudio window is
