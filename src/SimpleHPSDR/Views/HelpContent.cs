@@ -835,7 +835,7 @@ RX resume delay keeps receive audio quiet for a moment after you unkey, so you d
 Config > Hardware shows only the options your radio has. On other pages, a jack, bias, antenna relay or receive input your radio doesn't have stays on the page, greyed out.
 - Dither and randomizer: can lower unwanted signals made inside the radio. For the ANAN-G2, G2-1K, 7000DLE and 8000DLE, and most radios on Protocol 1.
 - Hermes-Lite 2: band volts for an amp, the HL2+ codec, and the four user outputs.
-- HL2 IO board (N2ADR): when one is found, its inputs and any fault, an RX and TX antenna for each band (1 is the board's usual antenna; 2 and up only where your board has more wired), and its antenna tuner: Tune (sends a carrier while the tuner asks for it, 15 seconds at most), Bypass and Stop.
+- HL2 IO board (N2ADR): when one is found, its inputs and any fault, an RX and TX antenna for each band (1 is the board's usual antenna; 2 and up only where your board has more wired), and its antenna tuner: Tune (sends a carrier while the tuner asks for it, 15 seconds at most), Bypass and Stop. If the board stops answering, transmit stops and a red banner says so; SimpleHPSDR keeps trying it, and the banner goes once the board answers again.
 - ANAN G2 front panel: see ANAN G2 on its own Pi.
 - Ulanzi Dial (on a Mac): see Ulanzi Dial.
 - Anvelina-PRO3: the extra outputs 7 to 10 for each band.

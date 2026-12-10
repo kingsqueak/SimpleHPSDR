@@ -1661,6 +1661,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             // Config > Amp's choice of output, kept in step (it lives in the engine).
             if (s.AmpKeyPin != WantedAmpKeyPin && !IsTransmitting) await Try(() => _client.SetAmpKeyPinAsync(WantedAmpKeyPin));
             _ = WatchAmpAsync();
+            _ = WatchIoBoardAsync();
             if (AttOnRx2Jack) await ShowRx2JackAttAsync();
             else
             {

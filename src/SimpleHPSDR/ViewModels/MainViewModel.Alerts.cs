@@ -41,8 +41,10 @@ public sealed partial class MainViewModel
 
         _planAlert = false;
         AlertIsWarning = false;
-        AlertText = VoxOn ? $"{f.Message}. VOX turned off." : f.Message;
-        Status = f.Message;
+        string message = IsIoBoardLost(f) ? IoBoardLostText : f.Message;
+        AlertText = VoxOn ? $"{message}. VOX turned off." : message;
+        _ioBoardAlertText = IsIoBoardLost(f) ? AlertText : null;
+        Status = message;
         if (TwoToneOn)
         {
             _applyingTx = true;
@@ -74,8 +76,39 @@ public sealed partial class MainViewModel
     private void ClearAlert()
     {
         _planAlert = false;
+        _ioBoardAlertText = null;
         AlertText = "";
         AlertIsWarning = false;
+    }
+
+    // ---- HL2 IO board stopped answering --------------------------------
+
+    // The engine's words for it ("...; reconnect before transmitting"). It needs no
+    // reconnect: the engine tries the board again by itself, every 0.25 to 4 s.
+    private const string IoBoardLostPrefix = "HL2 IO Board is unavailable";
+    private const string IoBoardLostText = "The HL2 IO board stopped answering; transmit is blocked until it answers again";
+    private string? _ioBoardAlertText;
+    private bool _ioBoardWatchBusy;
+
+    private static bool IsIoBoardLost(AlertFrame f) =>
+        f.Kind == AlertKind.ExternalHardwareFault && f.Message.StartsWith(IoBoardLostPrefix, StringComparison.Ordinal);
+
+    /// <summary>Once a second, with the state poll, while that banner is up: it
+    /// goes when the engine finds the board again. A board fault stays up; so
+    /// does this banner if the board doesn't come back.</summary>
+    private async Task WatchIoBoardAsync()
+    {
+        if (_ioBoardAlertText is not { } shown || AlertText != shown || _client is not { } client || _ioBoardWatchBusy) return;
+        _ioBoardWatchBusy = true;
+        try
+        {
+            var io = (await client.GetHl2IoBoardAsync()).Status;
+            if (!io.Present || io.Fault != 0 || AlertText != shown || !ReferenceEquals(client, _client)) return;
+            ClearAlert();
+            Status = "The HL2 IO board is answering again; transmit is back.";
+        }
+        catch (Exception) { }   // tried again on the next tick
+        finally { _ioBoardWatchBusy = false; }
     }
 
     // ---- the user's SWR levels, for MOX ---------------------------------
