@@ -101,6 +101,19 @@ Most controls have more behind a right-click. See **Help** in the menu.
 
 ## What's New
 
+### 0.19.0
+
+- **Network… in the radio picker.** Gives the selected radio a fixed address
+  of its own, or puts it back on DHCP. The address is checked first and you
+  confirm before anything is written; then power-cycle the radio (a Hermes
+  Lite 2 restarts by itself). Tested on a Protocol 2 ANAN; Protocol 1 radios
+  and the HL2 are untested, and reports are welcome. Not for the ANAN-G2,
+  whose address is set on its own Pi. See Help > Troubleshooting.
+- **HL2 IO board banner.** The "stopped answering" banner clears itself when
+  the board answers again, instead of staying up after a brief dropout.
+- **Help for Mon.** Help and the Mon tooltip now say what Mon, TX Mon and
+  Mon+TX are each for.
+
 ### 0.18.5
 
 - **CW sidetone while transmitting with TX Mon on.** With TX Mon on, the
