@@ -26,6 +26,8 @@ Brick SDRs (Brick2 and Brick3) are recognised and named in the list.
 
 If no radio appears, check that it's on and on the same network, or type its address under "Or by address". Network help lists what a firewall has to allow.
 
+To give the radio a fixed address of its own, or put it back on DHCP, select it and press Network… (see "The radio's network address" under Troubleshooting).
+
 ## Finding your way around
 - Top row: band, mode and memories, the frequency, and the meters.
 - Second row: the filters, then everything that shapes what you hear (RFG, AGC, NB, NR, ANF, SQL, RX Lev), and a close-up of the signal.
@@ -907,6 +909,22 @@ macOS has to be asked for its permissions again. See Ulanzi Dial, "If the dial s
 
 ## Firmware
 Click the radio's name, then Firmware. A failed flash can leave the radio needing recovery, so use only the file made for your exact radio, on a wired network, and don't turn anything off until it finishes.
+
+## The radio's network address
+A radio gets its address from your router by DHCP, or keeps a fixed one you give it. To change it, open the radio picker (click the radio's name), select the radio and press Network…. The radio mustn't be in use by another program.
+
+- Use DHCP: the router gives the radio its address. Choose this only if something on the radio's network hands out addresses; without it the radio ends up on a 169.254 address.
+- Fixed address: type the address. Choose one outside the range your router hands out, so nothing else is ever given it. The window checks it before anything is written: it must be a device address on one of this computer's networks, and nothing may already answer there. An address on another network needs the "Write it anyway" box ticked, because this computer won't be able to reach the radio afterwards.
+
+Press Write, check the summary (the radio's MAC, its address now and the new one), and press Write it.
+
+The radio uses the new setting only after you turn it off and back on. It may answer at the new address straight away, but it can't be connected there until it has been power-cycled, so leave the window open, power-cycle the radio, and wait for "Done: the radio is now at …". A Hermes Lite 2 restarts by itself instead.
+
+If the radio comes back at its old address, the change didn't take. An ANAN-G2 or G2-1K can't be changed here at all: its address is the network setting of the G2's own Raspberry Pi, so set it there.
+
+Setting the address has been tried on an ANAN-7000DLE. On Protocol 1 radios (Hermes, Angelia, Orion on Protocol 1 firmware) and the Hermes Lite 2 it is new: please report how it goes.
+
+If a radio is listed at an address this computer can't connect to, select it and use Network… to give it one on this computer's network, or DHCP. The change is addressed to the radio's MAC and sent to every network this computer is on, so it reaches a radio on the wrong address as long as it's on the same cable or switch. (A Hermes Lite 2 is the exception: it has to be reachable at its current address.)
 """),
     ];
 }
