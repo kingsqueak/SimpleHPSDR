@@ -834,7 +834,7 @@
           </ToggleButton>
           <Button Classes="seg more" Classes.lit="{Binding MonitorOn}" Content="{Binding MonitorLabel}" MinWidth="46"
                   Command="{Binding CycleMonitorCommand}" VerticalAlignment="Center"
-                  ToolTip.Tip="Click to step through Mon (hear your mic through the TX chain without transmitting), TX Mon (hear yourself while transmitting), Mon+TX (both), and off. Right-click for the level.">
+                  ToolTip.Tip="Click to step through Mon (hear your processed mic without transmitting; receive muted), TX Mon (hear yourself while transmitting), Mon+TX (both, to check for RF in your audio; receive muted), and off. Right-click for the level.">
             <Button.ContextFlyout>
               <Flyout Placement="TopEdgeAlignedLeft">
                 <Grid Width="280" Margin="4" ColumnDefinitions="60,*,48">

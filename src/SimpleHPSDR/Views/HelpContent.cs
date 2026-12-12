@@ -455,10 +455,11 @@ Set MIC by speaking normally and watching the meters. Aim for steady ALC movemen
 - ALC shows the transmit audio being held back to stop overdriving. Its bar runs to 20 dB: green is fine, orange from 10 dB, red from 15 dB means turn the mic gain down. On FM it shows deviation (DEV) instead, red when over full deviation.
 
 ## Hearing yourself
-Mon steps through:
-- Mon: your mic through the transmit chain, without transmitting. Ideal for setting up audio.
-- TX Mon: hearing yourself while transmitting.
-- Mon+TX: both.
+Click Mon to step through Mon, TX Mon, Mon+TX and off.
+
+- Mon is for setting up your transmit audio, without transmitting. You hear your mic after all the processing in your transmit profile (EQ, leveler, compression and the rest), just as it would go on the air, so you can adjust and listen at the same time. Receive audio is muted while Mon is on.
+- TX Mon lets you hear yourself while you transmit. Between overs you hear receive as usual.
+- Mon+TX does both: you hear your processed mic all the time, receiving or transmitting. Listening to yourself before and during an over shows whether RF is getting into your transmit audio: a buzz, hum or distortion that appears only when you key up is RF feedback. Receive audio is muted while it's on.
 
 In CWU and CWL there's nothing for the monitor to play, so you hear the CW sidetone and receive instead, with Mon on or off.
 
