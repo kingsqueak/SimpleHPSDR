@@ -63,6 +63,7 @@ public sealed partial class RadioPickerViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(TakeOverCommand))]
     [NotifyPropertyChangedFor(nameof(SelectedBusy))]
     [NotifyCanExecuteChangedFor(nameof(FirmwareCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddressCommand))]
     [NotifyPropertyChangedFor(nameof(ShowModel))]
     private RadioEntry? _selected;
     [ObservableProperty] private bool _searching;
@@ -70,7 +71,7 @@ public sealed partial class RadioPickerViewModel : ObservableObject
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
     [NotifyPropertyChangedFor(nameof(ShowModel))] [NotifyPropertyChangedFor(nameof(ModelChoices))]
     private string _manualIp = "";
-    [ObservableProperty] private int _modelIndex = -1;
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(AddressCommand))] private int _modelIndex = -1;
     [ObservableProperty] private bool _manualP2 = true;
     [ObservableProperty] private bool _autoConnect;
     [ObservableProperty] private bool _firewallBlocked;
@@ -89,6 +90,8 @@ public sealed partial class RadioPickerViewModel : ObservableObject
     public event Action<RadioChoice?>? Done;
     /// <summary>Set by the window: shows the firmware window.</summary>
     public Func<FirmwareViewModel, Task>? ShowFirmware { get; set; }
+    /// <summary>Set by the window: shows the radio's network address window.</summary>
+    public Func<RadioAddressViewModel, Task>? ShowAddress { get; set; }
     /// <summary>Set by the window once it's open: shows the ports and protocols.</summary>
     public Func<Task>? ShowNetworkHelp { get; set; }
 
@@ -240,6 +243,20 @@ public sealed partial class RadioPickerViewModel : ObservableObject
     private async Task FirmwareAsync()
     {
         if (Selected is { } s && ShowFirmware is { } show) await show(new FirmwareViewModel(s));
+    }
+
+    /// <summary>Not for a radio in use, and not a G2 (chosen as the model, or
+    /// reached on this computer): its address is its Pi's own setting.</summary>
+    private bool CanAddress() =>
+        Selected is { Busy: false } s && s.Info.IpAddress != "127.0.0.1" &&
+        !(s.Info.BoardId == RadioModels.BoardName && ModelIndex is 0 or 1);
+
+    [RelayCommand(CanExecute = nameof(CanAddress))]
+    private async Task AddressAsync()
+    {
+        if (Selected is not { } s || ShowAddress is not { } show) return;
+        await show(new RadioAddressViewModel(s, () => _client.DiscoverAsync()));
+        await RefreshAsync();
     }
 
     [RelayCommand]

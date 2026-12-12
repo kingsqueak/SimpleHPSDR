@@ -61,8 +61,12 @@
 
     <CheckBox Grid.Row="5" Content="Connect to this radio automatically next time" IsChecked="{Binding AutoConnect}" />
 
-    <Button Grid.Row="6" Classes="flat" Content="Firmware…" Command="{Binding FirmwareCommand}"
-            HorizontalAlignment="Left" ToolTip.Tip="Write new firmware to this radio (Protocol 2)" />
+    <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Left" Spacing="8">
+      <Button Classes="flat" Content="Firmware…" Command="{Binding FirmwareCommand}"
+              ToolTip.Tip="Write new firmware to this radio (Protocol 2)" />
+      <Button Classes="flat" Content="Network…" Command="{Binding AddressCommand}"
+              ToolTip.Tip="Give this radio a fixed address, or put it back on DHCP. Not for the ANAN-G2, whose address is set on its own Pi." />
+    </StackPanel>
     <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button Classes="flat" Content="Cancel" Command="{Binding CancelCommand}" />
       <Button Classes="flat" Content="Take over" Command="{Binding TakeOverCommand}" IsVisible="{Binding SelectedBusy}" />

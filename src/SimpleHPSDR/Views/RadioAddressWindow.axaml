@@ -1,0 +1,73 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SimpleHPSDR.ViewModels"
+        Icon="avares://SimpleHPSDR/Assets/icon.png"
+        x:Class="SimpleHPSDR.Views.RadioAddressWindow"
+        x:DataType="vm:RadioAddressViewModel"
+        Title="Radio network address" Width="560" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="18" Spacing="12">
+    <StackPanel Spacing="2">
+      <TextBlock Text="Radio network address" FontSize="18" FontWeight="SemiBold" />
+      <TextBlock Text="{Binding RadioText}" Classes="label" FontSize="12" />
+      <TextBlock Text="{Binding MacText, StringFormat=MAC {0}}" Classes="label" FontSize="12" />
+    </StackPanel>
+
+    <Border Classes="panel">
+      <StackPanel Spacing="2">
+        <TextBlock Text="{Binding CurrentText}" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding SettingText}" Classes="label" FontSize="12" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+
+    <StackPanel Spacing="8" IsEnabled="{Binding Editing}">
+      <RadioButton GroupName="addr" IsChecked="{Binding UseDhcp}"
+                   Content="Use DHCP: the router gives the radio its address" />
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <RadioButton GroupName="addr" IsChecked="{Binding UseFixed}" Content="Fixed address" VerticalAlignment="Center" />
+        <TextBox Text="{Binding FixedText}" Width="170" PlaceholderText="192.168.1.50" IsEnabled="{Binding UseFixed}" />
+      </StackPanel>
+      <TextBlock Text="{Binding CheckText}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding UseFixed}"
+                 Classes.bad="{Binding CheckBad}" />
+      <CheckBox Content="Write it anyway: the radio is moving to that network." IsChecked="{Binding OffNetworkAccepted}"
+                IsVisible="{Binding OffNetwork}" />
+      <TextBlock FontSize="12" Classes="label" TextWrapping="Wrap" IsVisible="{Binding UseFixed}"
+                 Text="Choose an address outside the range your router hands out by DHCP, so nothing else is ever given it." />
+    </StackPanel>
+
+    <Border Background="#FDE68A" CornerRadius="6" Padding="10,8">
+      <TextBlock Text="{Binding RestartText}" FontWeight="SemiBold" Foreground="#422006" TextWrapping="Wrap" />
+    </Border>
+    <TextBlock Text="{Binding UntestedText}" IsVisible="{Binding HasUntested}" FontSize="12"
+               Foreground="{DynamicResource WarnText}" TextWrapping="Wrap" />
+
+    <Border IsVisible="{Binding Confirming}" Classes="panel">
+      <StackPanel Spacing="10">
+        <TextBlock Text="{Binding ConfirmText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+          <Button Classes="flat" Content="Back" Command="{Binding BackCommand}" />
+          <Button Classes="flat accent" Content="Write it" Command="{Binding ConfirmCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Border IsVisible="{Binding HasResult}" Background="#14532D" CornerRadius="6" Padding="10,8">
+      <TextBlock Text="{Binding Result}" FontWeight="SemiBold" Foreground="#BBF7D0" TextWrapping="Wrap" />
+    </Border>
+    <Border IsVisible="{Binding HasPrompt}" Background="#713F12" CornerRadius="6" Padding="10,8">
+      <TextBlock Text="{Binding Prompt}" FontWeight="SemiBold" Foreground="#FEF3C7" TextWrapping="Wrap" />
+    </Border>
+    <TextBlock Text="{Binding Status}" FontSize="12" TextWrapping="Wrap" />
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Classes="flat" Content="Close" Click="OnClose" IsEnabled="{Binding Idle}" />
+      <Button Classes="flat accent" Content="Write" Command="{Binding WriteCommand}" />
+    </StackPanel>
+  </StackPanel>
+
+  <Window.Styles>
+    <Style Selector="TextBlock.bad">
+      <Setter Property="Foreground" Value="{DynamicResource WarnText}" />
+    </Style>
+  </Window.Styles>
+</Window>
