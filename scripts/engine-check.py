@@ -24,6 +24,10 @@ Starts a throwaway engine (its own data folder, no computer audio), then:
   order:      (only with --order) posts several settings changes at the same
               moment, many times, and checks the DSP side always ends on the
               newest one.
+  usb:        (only with --usb) no radio needed: the engine's tone source stands
+              in for a USB receiver. Connect, spectrum and audio frames, tune,
+              change the rate, MOX and TUN refused, disconnect. Needs an engine
+              with the USB attach path (branch usb-receivers and later).
   5. quit:    POST /api/engine/shutdown; the engine must exit by itself
               within 15 s with no "failed to stop" or fatal lines in its log.
 
@@ -193,7 +197,9 @@ def start_engine(workdir, engine):
                SIMPLEHPSDR_PREFS_PATH=os.path.join(data, "prefs.db"),
                STATION_ENGINE_DATA_DIR=data,
                STATION_ENGINE_FIREWALL_RULE="SimpleHPSDR engine check",
-               STATION_ENGINE_TCI_DEVICE="SimpleHPSDR check")
+               STATION_ENGINE_TCI_DEVICE="SimpleHPSDR check",
+               # Lists the tone source beside real USB receivers (check_usb); older engines ignore it.
+               UsbReceivers__TestSource="true")
     env["Logging__LogLevel__Microsoft.AspNetCore"] = "Warning"
     log = open(os.path.join(workdir, "engine.log"), "w")
     proc = subprocess.Popen([engine, "--port", str(port), "--native-audio-output", "false"],
@@ -644,6 +650,69 @@ def check_radio(port, ip, settings, fails):
     return r
 
 
+def check_usb(port, fails):
+    """No hardware: the tone source as a USB receiver. No transmit can happen: there is no transmitter."""
+    r = {}
+
+    def expect(label, ok, detail=""):
+        r[label] = bool(ok)
+        if not ok:
+            fails.append(f"usb: {label} {detail}".rstrip())
+
+    _, radios = get_json(port, "api/radios")
+    tone = [x for x in (radios or []) if (x.get("details") or {}).get("family") == "Test"]
+    expect("listed", len(tone) == 1 and tone[0]["ipAddress"] == "usb:TONE0001", f"radios={radios!r}"[:200])
+    request(port, "POST", "api/vfo", {"hz": 14_200_000, "receiver": 0})
+    status, data = request(port, "POST", "api/connect/usb",
+                           {"serial": "TONE0001", "family": "Test", "sampleRate": 384000}, timeout=20)
+    expect("connect", status == 200, f"answered {status}: {data[:200]!r}")
+    if status != 200:
+        return r
+    time.sleep(1)
+    _, st = get_json(port, "api/state")
+    st = st or {}
+    expect("state", st.get("status") == "Connected" and st.get("connectedProtocol") == "USB"
+           and st.get("endpoint") == "usb:TONE0001" and st.get("sampleRate") == 384000
+           and st.get("transmitAvailable") is False,
+           str({k: st.get(k) for k in ("status", "connectedProtocol", "endpoint", "sampleRate", "transmitAvailable")}))
+    frames = check_stream(port, 4)
+    r["frames"] = {k: frames.get(k, 0) > 0 for k in ("Display", "AudioPcm")}
+    for need in ("Display", "AudioPcm"):
+        if not frames.get(need):
+            fails.append(f"usb: no {need} frames in 4 s")
+    # About 30 display frames a second: the paced sink is ticking.
+    expect("displayRate", 80 <= frames.get("Display", 0) <= 160, f"{frames.get('Display', 0)} Display frames in 4 s")
+    st_code = request(port, "POST", "api/vfo", {"hz": 7_100_000, "receiver": 0})[0]
+    time.sleep(0.5)
+    _, st = get_json(port, "api/state")
+    expect("tune", st_code == 200 and (st or {}).get("vfoHz") == 7_100_000)
+    for rate, want in ((192000, 192000), (768000, 768000), (48000, 192000)):
+        st_code = request(port, "POST", "api/sampleRate", {"rate": rate})[0]
+        time.sleep(2.5)
+        _, st = get_json(port, "api/state")
+        expect(f"rate{rate}", st_code == 200 and (st or {}).get("sampleRate") == want
+               and (st or {}).get("status") == "Connected", f"state sampleRate={(st or {}).get('sampleRate')}")
+    frames = check_stream(port, 3)
+    expect("framesAfterRerate", frames.get("Display") and frames.get("AudioPcm"), str(frames))
+    expect("moxRefused", request(port, "POST", "api/tx/mox", {"on": True})[0] == 409)
+    expect("tunRefused", request(port, "POST", "api/tx/tun", {"on": True})[0] == 409)
+    expect("p2Refused", request(port, "POST", "api/connect/p2",
+                                {"endpoint": "127.0.0.1:1024", "sampleRate": 192000, "force": True})[0] == 409)
+    _, st = get_json(port, "api/state")
+    expect("stillConnected", (st or {}).get("connectedProtocol") == "USB")
+    # The general disconnect, as the app's Disconnect button sends.
+    st_code = request(port, "POST", "api/disconnect", None, timeout=20)[0]
+    _, st = get_json(port, "api/state")
+    expect("disconnect", st_code == 200 and (st or {}).get("status") == "Disconnected"
+           and (st or {}).get("connectedProtocol") is None and (st or {}).get("transmitAvailable") is True)
+    # And again, to see a second session starts clean.
+    status = request(port, "POST", "api/connect/usb", {"serial": "TONE0001", "family": "Test", "sampleRate": 192000}, timeout=20)[0]
+    frames = check_stream(port, 3) if status == 200 else {}
+    expect("reconnect", status == 200 and frames.get("Display") and frames.get("AudioPcm"), f"{status} {frames}")
+    expect("disconnectUsb", request(port, "POST", "api/disconnect/usb", {}, timeout=20)[0] == 200)
+    return r
+
+
 def check_quit(proc, port, logpath, fails):
     t0 = time.time()
     try:
@@ -699,6 +768,8 @@ def main():
     ap.add_argument("--engine", help="StationEngine executable (default: artifacts/engine/<rid>)")
     ap.add_argument("--order", type=int, nargs="?", const=300, default=0, metavar="ROUNDS",
                     help="also stress the order of settings changes (default 300 rounds)")
+    ap.add_argument("--usb", action="store_true",
+                    help="also run the USB receiver check with the engine's tone source (no hardware)")
     ap.add_argument("--keep", action="store_true", help="keep the work folder")
     args = ap.parse_args()
 
@@ -739,6 +810,8 @@ def main():
         res["gaps"] = check_gaps(port, fails)
         if args.order:
             res["order"] = check_order(port, args.order, fails)
+        if args.usb:
+            res["usb"] = check_usb(port, fails)
         if args.radio is not None:
             res["radio"] = check_radio(port, ip, settings, fails)
     finally:
@@ -764,6 +837,9 @@ def main():
     print(f"gaps: {len(res.get('gaps', {})) - len(bad_gaps)} of {len(res.get('gaps', {}))} checks passed")
     if "order" in res:
         print(f"order: {res['order']['stale']} stale of {res['order']['rounds']} rounds")
+    if "usb" in res:
+        checks = {k: v for k, v in res["usb"].items() if isinstance(v, bool)}
+        print(f"usb: {sum(checks.values())} of {len(checks)} checks passed")
     if "radio" in res:
         print(f"radio: {json.dumps(res['radio'])}")
     print(f"quit: {res['quit']['shutdown']} in {res['quit'].get('seconds')} s, exit {res['quit']['exitCode']}")
