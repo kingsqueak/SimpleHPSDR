@@ -61,6 +61,49 @@ public sealed record UsbReceiverChange
     };
 }
 
+/// <summary>The rig link's settings: an analog rig controlled over CAT beside a USB receiver.</summary>
+public sealed record RigLinkSettingsDto(
+    bool Enabled, string Kind, string Port, int Baud, bool Rts, bool FollowRig, bool DriveRig,
+    int CwOffsetHz, bool MuteOnTransmit);
+
+/// <summary>The rig link (GET api/rig). State: "off" (not set up), "waiting" (set up; runs once a USB
+/// receiver is connected), "opening", "connected", "notAnswering", "poweredOff" or "portError".</summary>
+public sealed record RigLinkStatusDto(
+    RigLinkSettingsDto Settings, string State, string? Message, string? Model, long FrequencyHz,
+    string? Mode, bool Transmitting, string[]? Ports);
+
+/// <summary>A change to the rig link's settings: only the values given are sent.</summary>
+public sealed record RigLinkChange
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? Enabled { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Kind { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Port { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Baud { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? Rts { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? FollowRig { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? DriveRig { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? CwOffsetHz { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? MuteOnTransmit { get; init; }
+
+    /// <summary>The values in <paramref name="now"/> that differ from <paramref name="was"/>; null if none do.</summary>
+    public static RigLinkChange? Between(RigLinkSettingsDto was, RigLinkSettingsDto now)
+    {
+        var c = new RigLinkChange
+        {
+            Enabled = now.Enabled != was.Enabled ? now.Enabled : null,
+            Kind = !string.Equals(now.Kind, was.Kind, StringComparison.OrdinalIgnoreCase) ? now.Kind : null,
+            Port = now.Port != was.Port ? now.Port : null,
+            Baud = now.Baud != was.Baud ? now.Baud : null,
+            Rts = now.Rts != was.Rts ? now.Rts : null,
+            FollowRig = now.FollowRig != was.FollowRig ? now.FollowRig : null,
+            DriveRig = now.DriveRig != was.DriveRig ? now.DriveRig : null,
+            CwOffsetHz = now.CwOffsetHz != was.CwOffsetHz ? now.CwOffsetHz : null,
+            MuteOnTransmit = now.MuteOnTransmit != was.MuteOnTransmit ? now.MuteOnTransmit : null,
+        };
+        return c == new RigLinkChange() ? null : c;
+    }
+}
+
 /// <summary>Whether the engine looks for USB receivers, and what stands in the way (GET api/radios/usb).</summary>
 public sealed record UsbDiscoveryDto(bool Enabled, bool SdrPlayInstalled, string? Error);
 
@@ -250,6 +293,10 @@ public sealed class StationClient : IDisposable
         (await _http.GetFromJsonAsync<UsbReceiverDto>("api/usb/receiver", Json))!;
     public Task<UsbReceiverDto> SetUsbReceiverAsync(UsbReceiverChange change) =>
         PostForAsync<UsbReceiverDto>("api/usb/receiver", change);
+    public async Task<RigLinkStatusDto> GetRigLinkAsync() =>
+        (await _http.GetFromJsonAsync<RigLinkStatusDto>("api/rig", Json))!;
+    public Task<RigLinkStatusDto> SetRigLinkAsync(RigLinkChange change) =>
+        PostForAsync<RigLinkStatusDto>("api/rig", change);
     public async Task<UsbDiscoveryDto> GetUsbDiscoveryAsync() =>
         (await _http.GetFromJsonAsync<UsbDiscoveryDto>("api/radios/usb", Json))!;
 

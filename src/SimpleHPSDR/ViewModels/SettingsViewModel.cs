@@ -100,7 +100,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     // slider drag still becomes one call per pause.
     private static readonly TimeSpan StudioApplyDelay = TimeSpan.FromMilliseconds(60);
 
-    private enum Group { Pa, Audio, PureSignal, TxAudio, Antennas, Tci, Cat, Serial, Amp, Calibration, Filters, Station, Transverter, Diversity, SimpleStudio }
+    private enum Group { Pa, Audio, PureSignal, TxAudio, Antennas, Tci, Cat, Serial, Amp, Calibration, Filters, Station, Transverter, Diversity, SimpleStudio, Rig }
 
     private static readonly Dictionary<string, Group> GroupOf = new()
     {
@@ -141,6 +141,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         [nameof(TciEnabled)] = Group.Tci, [nameof(TciNetwork)] = Group.Tci, [nameof(TciPort)] = Group.Tci,
         [nameof(CatEnabled)] = Group.Cat, [nameof(CatNetwork)] = Group.Cat, [nameof(CatPort)] = Group.Cat,
         [nameof(CatAutoReport)] = Group.Cat,
+        [nameof(RigEnabled)] = Group.Rig, [nameof(RigKindIndex)] = Group.Rig, [nameof(RigPort)] = Group.Rig,
+        [nameof(RigBaud)] = Group.Rig, [nameof(RigRts)] = Group.Rig, [nameof(RigFollowRig)] = Group.Rig,
+        [nameof(RigDriveRig)] = Group.Rig, [nameof(RigCwOffsetHz)] = Group.Rig, [nameof(RigMuteOnTransmit)] = Group.Rig,
         [nameof(ReleaseDelayMs)] = Group.TxAudio, [nameof(CfcFftSize)] = Group.TxAudio,
         [nameof(TxLowCutHz)] = Group.TxAudio, [nameof(TxHighCutHz)] = Group.TxAudio,
         [nameof(CompressorEnabled)] = Group.TxAudio, [nameof(CompressorGainDb)] = Group.TxAudio,
@@ -210,6 +213,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             try
             {
                 await LoadCatTciAsync();
+                await LoadRigAsync();
                 await LoadAmpCalibrationAsync(state);
                 await LoadFiltersStationAsync(state);
                 await LoadCfcPresetsAsync();
@@ -336,6 +340,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                 case Group.Transverter: await ApplyTransverterAsync(); break;
                 case Group.Diversity: await ApplyDiversityAsync(); break;
                 case Group.SimpleStudio: await ApplySimpleStudioAsync(); break;
+                case Group.Rig: await ApplyRigAsync(); break;
             }
             Status = "Applied.";
         }
@@ -406,6 +411,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             RestoreCatTciFields();
+            RestoreRigFields();
             RestoreAmpCalibrationFields();
             RestoreFiltersStationFields();
         }

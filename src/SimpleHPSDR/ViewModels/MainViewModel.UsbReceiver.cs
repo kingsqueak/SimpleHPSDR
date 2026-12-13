@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using SimpleHPSDR.Contracts;
 using SimpleHPSDR.Engine;
 
 namespace SimpleHPSDR.ViewModels;
@@ -44,6 +45,17 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _usbHasZeroIf;
     [ObservableProperty] private bool _usbZeroIf;
 
+    /// <summary>A rig link is running beside this receiver (Config > Rig): bias T is refused, since the
+    /// receiver's antenna shares a feed with the rig's transmitter.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(UsbBiasTAllowed))] private bool _rigLinkActive;
+    public bool UsbBiasTAllowed => !RigLinkActive;
+    public const string BiasTLockedText =
+        "Bias T stays off while a rig link is set up: the receiver's antenna may share a feed with a transmitter.";
+    /// <summary>The rig is transmitting: the display is marked (and the receiver muted, unless Config > Rig says not).</summary>
+    [ObservableProperty] private bool _rigTransmitting;
+    /// <summary>The rig link's state, for the receiver panel: empty with no link.</summary>
+    [ObservableProperty] private string _rigLinkText = "";
+
     /// <summary>The receiver's converter overloaded in the last second.</summary>
     [ObservableProperty] private bool _usbOverload;
     /// <summary>The front-end button's text: the receiver's total gain.</summary>
@@ -69,8 +81,28 @@ public sealed partial class MainViewModel
         catch (Exception) { }
     }
 
+    /// <summary>From each state read: the rig link beside a USB receiver, if one is running.</summary>
+    private void ApplyRigLinkState(StateDto s)
+    {
+        RigLinkActive = s.RigLink is not null;
+        RigTransmitting = s.RigTransmitting;
+        RigLinkText = s.RigLink switch
+        {
+            null => "",
+            "connected" => s.RigTransmitting ? "Rig: transmitting" : "Rig: connected",
+            "opening" => "Rig: opening its port",
+            "notAnswering" => "Rig: not answering (Config > Rig)",
+            "poweredOff" => "Rig: switched off",
+            "portError" => "Rig: port error (Config > Rig)",
+            var other => $"Rig: {other}",
+        };
+    }
+
     private void ForgetUsbReceiver()
     {
+        RigLinkActive = false;
+        RigTransmitting = false;
+        RigLinkText = "";
         IsUsbRadio = false;
         UsbOverload = false;
         _usbPending = null;
@@ -201,6 +233,10 @@ public sealed partial class MainViewModel
                 catch (Exception ex)
                 {
                     Status = $"The receiver did not take the change: {ex.Message}";
+                    // Put the controls back to what the receiver has (a refused bias T un-ticks).
+                    if (_usbPending is null)
+                        try { ApplyUsbStatus(await client.GetUsbReceiverAsync(), settingsToo: true); }
+                        catch (Exception) { }
                 }
             }
         }

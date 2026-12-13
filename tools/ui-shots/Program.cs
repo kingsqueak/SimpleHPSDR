@@ -155,6 +155,11 @@ if (args.Contains("--usb"))
     SetProp(vm, "UsbOverload", true);
     SetProp(vm, "UsbGainText", "42 dB");
     SetProp(vm, "UsbStatusText", "RSPdx 2001068442 · total gain 42 dB");
+    // A rig link beside it, with the rig transmitting: the display's mark, bias T locked.
+    SetProp(vm, "UsbBiasT", false);
+    SetProp(vm, "RigLinkActive", true);
+    SetProp(vm, "RigTransmitting", true);
+    SetProp(vm, "RigLinkText", "Rig: transmitting");
 }
 void Notify(object o, string n) => o.GetType().GetMethod("OnPropertyChanged", BindingFlags.NonPublic | BindingFlags.Instance, [typeof(string)])!.Invoke(o, [n]);
 vm.SidePanel = args.Contains("--side");
@@ -299,6 +304,19 @@ try
 catch (Exception e) { Console.WriteLine("guide: " + e.Message); }
 
 var svm = new SettingsViewModel(() => null!) { AppSettings = vm.AppSettings };
+if (args.Contains("--usb"))
+{
+    // Config > Rig with a TS-590SG connected and transmitting.
+    svm.RigLoaded = true;
+    foreach (var p in new[] { "/dev/cu.Bluetooth-Incoming-Port", "/dev/cu.usbserial-AB0KQ3XZ", "/dev/cu.SLAB_USBtoUART" })
+        svm.RigPorts.Add(p);
+    svm.RigEnabled = true;
+    svm.RigPort = "/dev/cu.usbserial-AB0KQ3XZ";
+    svm.RigStateKind = "ok";
+    svm.RigStateText = "Connected · the rig is transmitting (receiver muted)";
+    svm.RigTransmittingNow = true;
+    svm.RigDetailText = "TS-590SG · 14.074000 MHz · USB-DATA";
+}
 var sw = Make(new SettingsWindow { DataContext = svm }, 1040, 720);
 sw.Show();
 Shot(sw, "settings-1040x720-default");
@@ -309,6 +327,17 @@ for (int i = 0; i < tabs.ItemCount; i++)
     tabs.SelectedIndex = i;
     var hdr = (tabs.Items[i] as TabItem)?.Header?.ToString() ?? i.ToString();
     Shot(sw, $"settings-1024x535-tab{i:00}-{new string(hdr.Where(char.IsLetterOrDigit).ToArray())}");
+}
+
+// Config > Rig whole, as it looks once loaded.
+if (args.Contains("--usb"))
+{
+    svm.Loading = false;
+    tabs.SelectedIndex = Enumerable.Range(0, tabs.ItemCount).First(i => (tabs.Items[i] as TabItem)?.Header?.ToString() == "Rig");
+    Make(sw, 1040, 900);
+    Shot(sw, "settings-rig-1040x900");
+    svm.Loading = true;
+    Make(sw, W, H);
 }
 
 // The mic expander section, both types, with every other section as it opens.

@@ -48,6 +48,11 @@
       <Panel ClipToBounds="True">
         <c:SpectrumView Name="Spectrum" Fling="True" SpecMinDb="{Binding SpecMinDb}" SpecMaxDb="{Binding SpecMaxDb}" FloorLiftDb="{Binding TraceFloorLiftDb}"
                         PopMode="{Binding WaterfallPop}" PanFraction="{Binding PanFraction}" ScaleFraction="{Binding SpecScaleFraction}" />
+        <!-- The rig beside a USB receiver is transmitting -->
+        <Border IsVisible="{Binding RigTransmitting}" IsHitTestVisible="False" HorizontalAlignment="Center"
+                VerticalAlignment="Top" Margin="0,6,0,0" Padding="10,3" CornerRadius="4" Background="#E6C62828">
+          <TextBlock Text="RIG TRANSMITTING" Foreground="White" FontSize="12" FontWeight="SemiBold" />
+        </Border>
         <Border IsHitTestVisible="False" Background="{x:Static r:RetroMonitor.Glare}" />
       </Panel>
     </r:RetroMonitor>

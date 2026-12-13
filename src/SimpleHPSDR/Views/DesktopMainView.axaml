@@ -559,6 +559,11 @@
                          HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
             </StackPanel>
           </Border>
+          <!-- The rig beside a USB receiver is transmitting -->
+          <Border IsVisible="{Binding RigTransmitting}" IsHitTestVisible="False" HorizontalAlignment="Center"
+                  VerticalAlignment="Top" Margin="0,8,0,0" Padding="14,4" CornerRadius="6" Background="#E6C62828">
+            <TextBlock Text="RIG TRANSMITTING" Foreground="White" FontSize="14" FontWeight="SemiBold" />
+          </Border>
           <!-- FreeDV (RADE): sync, SNR, who's heard; mic level while transmitting -->
           <Border IsVisible="{Binding FreeDvOn}" IsHitTestVisible="False" HorizontalAlignment="Center"
                   VerticalAlignment="Bottom" Margin="12,0,12,14" Padding="16,8" CornerRadius="8"

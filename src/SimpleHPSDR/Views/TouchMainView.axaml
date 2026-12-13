@@ -652,6 +652,11 @@
             <Button Classes="seg t" Content="−" FontSize="20" MinWidth="48" Click="ZoomOut" ToolTip.Tip="Zoom out (Ctrl+wheel or ⌘+wheel, or pinch)" />
             <Button Classes="seg t" Content="+" FontSize="20" MinWidth="48" Click="ZoomIn" ToolTip.Tip="Zoom in (Ctrl+wheel or ⌘+wheel, or pinch)" />
           </StackPanel>
+          <!-- The rig beside a USB receiver is transmitting -->
+          <Border IsVisible="{Binding RigTransmitting}" IsHitTestVisible="False" HorizontalAlignment="Center"
+                  VerticalAlignment="Top" Margin="0,8,0,0" Padding="14,4" CornerRadius="6" Background="#E6C62828">
+            <TextBlock Text="RIG TRANSMITTING" Foreground="White" FontSize="14" FontWeight="SemiBold" />
+          </Border>
           <!-- FreeDV (RADE): top left, clear of the zoom buttons and the voice keyer row -->
           <Border IsVisible="{Binding FreeDvOn}" IsHitTestVisible="False" HorizontalAlignment="Left"
                   VerticalAlignment="Top" Margin="8,8,0,0" Padding="16,8" CornerRadius="8"

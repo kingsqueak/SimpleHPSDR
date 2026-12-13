@@ -39,6 +39,21 @@ public partial class SettingsWindow : Window
         {
             if (e.Property == TabItem.IsSelectedProperty) NoteTxAudioPage();
         };
+        // The rig link's state line, read once a second while the Rig page shows.
+        var rigStatus = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        rigStatus.Tick += (_, _) => _ = _vm?.RefreshRigStatusAsync();
+        RigTab.PropertyChanged += (_, e) =>
+        {
+            if (e.Property != TabItem.IsSelectedProperty) return;
+            if (_vm is { } vm) vm.RigPageShown = RigTab.IsSelected;
+            if (RigTab.IsSelected) { rigStatus.Start(); _ = _vm?.RefreshRigStatusAsync(); }
+            else rigStatus.Stop();
+        };
+        Closed += (_, _) =>
+        {
+            rigStatus.Stop();
+            if (_vm is { } vm) vm.RigPageShown = false;
+        };
         // The radio can be used while this is open: catch up on coming back.
         Activated += (_, _) => _ = (DataContext as SettingsViewModel)?.RefreshLiveAsync();
     }

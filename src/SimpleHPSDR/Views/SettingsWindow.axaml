@@ -1013,6 +1013,78 @@
         </ScrollViewer>
       </TabItem>
 
+      <TabItem Header="Rig" x:Name="RigTab">
+        <ScrollViewer>
+          <StackPanel Spacing="10" Margin="0,12,0,0">
+            <TextBlock TextWrapping="Wrap" Classes="label" FontSize="12"
+                       Text="For a USB receiver used beside an analog transceiver: the receiver shows the band and the rig transmits. Clicking on the display, the dial, band and mode buttons tune the rig, and turning the rig's own knob moves the display. The link runs only while a USB receiver is the connected radio, so another program can have the rig's port the rest of the time." />
+
+            <Border Classes="panel" IsEnabled="{Binding RigLoaded}">
+              <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+                <CheckBox Grid.ColumnSpan="2" Content="Rig link" IsChecked="{Binding RigEnabled}"
+                          ToolTip.Tip="Control a rig over CAT while a USB receiver is connected" />
+                <TextBlock Grid.Row="1" Text="Kind" Classes="label" FontSize="12" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding RigKindNames}" SelectedIndex="{Binding RigKindIndex}"
+                          Width="240" ToolTip.Tip="Kenwood PC control on a serial port: the TS-590S and SG, TS-890, TS-990, TS-480 and their kin." />
+                <TextBlock Grid.Row="2" Text="Serial port" Classes="label" FontSize="12" VerticalAlignment="Center" />
+                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                  <ComboBox ItemsSource="{Binding RigPorts}" SelectedItem="{Binding RigPort}" Width="320"
+                            PlaceholderText="pick the rig's port" />
+                  <Button Classes="flat" Content="Refresh" Command="{Binding RefreshRigPortsCommand}"
+                          ToolTip.Tip="Read the list of serial ports again, after plugging in the rig's USB cable" />
+                </StackPanel>
+                <TextBlock Grid.Row="3" Text="Speed" Classes="label" FontSize="12" VerticalAlignment="Center" />
+                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                  <ComboBox ItemsSource="{Binding RigBaudRates}" SelectedItem="{Binding RigBaud}" Width="140" />
+                  <TextBlock Text="baud, the same as the rig's USB port speed (TS-590SG menu 68, TS-590S menu 62)"
+                             Classes="label" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </StackPanel>
+                <CheckBox Grid.Row="4" Grid.Column="1" Content="Assert RTS" IsChecked="{Binding RigRts}"
+                          ToolTip.Tip="A TS-590 sends nothing unless RTS is asserted. Turn it off only if the rig's menus use RTS on this port to key the transmitter." />
+              </Grid>
+            </Border>
+
+            <Border Classes="panel" IsEnabled="{Binding RigLoaded}">
+              <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+                <TextBlock Text="Follow" Classes="label" FontSize="12" VerticalAlignment="Center" />
+                <CheckBox Grid.Column="1" Content="The app follows the rig: its knob, band and mode keys move the app" IsChecked="{Binding RigFollowRig}" />
+                <CheckBox Grid.Row="1" Grid.Column="1" Content="The rig follows the app: tuning, band and mode changes here are sent to it" IsChecked="{Binding RigDriveRig}" />
+                <TextBlock Grid.Row="2" Text="CW offset" Classes="label" FontSize="12" VerticalAlignment="Center" />
+                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                  <NumericUpDown Value="{Binding RigCwOffsetHz}" Minimum="-2000" Maximum="2000" Increment="10" FormatString="0" Width="140" />
+                  <TextBlock Text="Hz" Classes="label" FontSize="12" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Grid.Row="3" Grid.Column="1" Classes="label" FontSize="11" TextWrapping="Wrap"
+                           Text="In CW only: how far the rig's dial sits above the app's frequency for the same signal. 0 for a Kenwood, which shows the carrier as the app does. If the two dials disagree on a CW signal, put the difference here." />
+                <CheckBox Grid.Row="4" Grid.Column="1" Content="Mute the receiver while the rig transmits" IsChecked="{Binding RigMuteOnTransmit}"
+                          ToolTip.Tip="The receiver's automatic gain is held during an over either way, so it doesn't stay deaf after it." />
+              </Grid>
+            </Border>
+
+            <Border Classes="panel">
+              <StackPanel Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Panel Width="10" Height="10" VerticalAlignment="Center">
+                    <Ellipse Fill="#30A46C" IsVisible="{Binding RigStateOk}" />
+                    <Ellipse Fill="{DynamicResource WarnText}" IsVisible="{Binding RigStateWarn}" />
+                    <Ellipse Fill="#8A93A3" IsVisible="{Binding RigStateOff}" />
+                  </Panel>
+                  <TextBlock Text="{Binding RigStateText}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <Border Background="#E5484D" CornerRadius="4" Padding="6,1" IsVisible="{Binding RigTransmittingNow}" VerticalAlignment="Center">
+                    <TextBlock Text="TX" FontSize="11" FontWeight="SemiBold" Foreground="White" />
+                  </Border>
+                </StackPanel>
+                <TextBlock Text="{Binding RigDetailText}" Classes="label" FontSize="12" TextWrapping="Wrap" Margin="18,0,0,0"
+                           IsVisible="{Binding RigDetailText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+
+            <TextBlock TextWrapping="Wrap" Classes="label" FontSize="11"
+                       Text="The app never keys the rig: transmit with the rig's own mic, key or digital-mode program. While the rig transmits, the receiver is muted and the display is marked. DTR is always held low (it can be the rig's CW or FSK key line). Bias T on the receiver stays off while a rig link is set up, since its antenna shares a feed with the transmitter. Only one program can have a serial port: close 590Ctrl or any other program using the rig's port, or give it the rig's other port." />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
       <TabItem Header="PA">
         <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12" Margin="0,12,0,0">
           <TextBlock TextWrapping="Wrap" Classes="label" FontSize="12"

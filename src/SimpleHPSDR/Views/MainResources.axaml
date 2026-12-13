@@ -66,6 +66,9 @@
           <TextBlock Text="OVL" FontSize="11" FontWeight="SemiBold" Foreground="White" />
         </Border>
       </Grid>
+      <TextBlock Text="{Binding RigLinkText}" FontSize="12" TextWrapping="Wrap"
+                 IsVisible="{Binding RigLinkText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                 ToolTip.Tip="The rig controlled beside this receiver: Config > Rig" />
       <Grid ColumnDefinitions="64,*" IsVisible="{Binding ShowUsbAntenna}">
         <TextBlock Text="Antenna" Classes="label" FontSize="12" VerticalAlignment="Center" />
         <ComboBox Grid.Column="1" ItemsSource="{Binding UsbAntennaChoices}" SelectedItem="{Binding UsbAntenna}"
@@ -101,8 +104,11 @@
                        Width="120" ToolTip.Tip="Corrects the receiver's frequency error, in parts per million. Zero beat a standard (WWV) and adjust." />
       </Grid>
       <StackPanel Spacing="4" IsVisible="{Binding UsbHasBiasT}">
-        <ToggleButton Classes="seg" Content="{Binding UsbBiasTText}" IsChecked="{Binding UsbBiasT}" ToolTip.Tip="{Binding UsbBiasTTip}" />
+        <ToggleButton Classes="seg" Content="{Binding UsbBiasTText}" IsChecked="{Binding UsbBiasT}" ToolTip.Tip="{Binding UsbBiasTTip}"
+                      IsEnabled="{Binding UsbBiasTAllowed}" />
         <TextBlock Text="{Binding UsbBiasTTip}" IsVisible="{Binding UsbBiasT}" Foreground="{DynamicResource WarnText}"
+                   FontSize="11" TextWrapping="Wrap" />
+        <TextBlock Text="{x:Static vm:MainViewModel.BiasTLockedText}" IsVisible="{Binding RigLinkActive}" Classes="label"
                    FontSize="11" TextWrapping="Wrap" />
       </StackPanel>
     </StackPanel>

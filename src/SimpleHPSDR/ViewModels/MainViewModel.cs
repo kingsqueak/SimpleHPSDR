@@ -1117,6 +1117,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             CanTransmit = s.TransmitAvailable;
+            ApplyRigLinkState(s);
             SetVfoLocal(s.VfoHz);
             (FilterLowHz, FilterHighHz) = FreeDvEdges(s.Mode, s.VfoHz, s.FilterLowHz, s.FilterHighHz);
             AfGainDb = s.RxAfGainDb;
@@ -1683,6 +1684,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 return;
             }
             CanTransmit = s.TransmitAvailable;
+            ApplyRigLinkState(s);
             await PollUsbReceiverAsync();
             // The levels too: the engine recalls its own on a band or mode
             // change. Not just after a change here, which it may not have yet.
