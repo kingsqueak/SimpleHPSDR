@@ -1025,22 +1025,34 @@
                           ToolTip.Tip="Control a rig over CAT while a USB receiver is connected" />
                 <TextBlock Grid.Row="1" Text="Kind" Classes="label" FontSize="12" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding RigKindNames}" SelectedIndex="{Binding RigKindIndex}"
-                          Width="240" ToolTip.Tip="Kenwood PC control on a serial port: the TS-590S and SG, TS-890, TS-990, TS-480 and their kin." />
-                <TextBlock Grid.Row="2" Text="Serial port" Classes="label" FontSize="12" VerticalAlignment="Center" />
-                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                          Width="320" ToolTip.Tip="Kenwood: PC control on a serial port (the TS-590S and SG, TS-890, TS-990, TS-480 and their kin). TCI server: through a program that already has the rig, such as 590Ctrl, which keeps the serial port." />
+                <TextBlock Grid.Row="2" Text="Serial port" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsSerial}" />
+                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding RigIsSerial}">
                   <ComboBox ItemsSource="{Binding RigPorts}" SelectedItem="{Binding RigPort}" Width="320"
                             PlaceholderText="pick the rig's port" />
                   <Button Classes="flat" Content="Refresh" Command="{Binding RefreshRigPortsCommand}"
                           ToolTip.Tip="Read the list of serial ports again, after plugging in the rig's USB cable" />
                 </StackPanel>
-                <TextBlock Grid.Row="3" Text="Speed" Classes="label" FontSize="12" VerticalAlignment="Center" />
-                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <TextBlock Grid.Row="3" Text="Speed" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsSerial}" />
+                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding RigIsSerial}">
                   <ComboBox ItemsSource="{Binding RigBaudRates}" SelectedItem="{Binding RigBaud}" Width="140" />
                   <TextBlock Text="baud, the same as the rig's USB port speed (TS-590SG menu 68, TS-590S menu 62)"
                              Classes="label" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" />
                 </StackPanel>
-                <CheckBox Grid.Row="4" Grid.Column="1" Content="Assert RTS" IsChecked="{Binding RigRts}"
+                <CheckBox Grid.Row="4" Grid.Column="1" Content="Assert RTS" IsChecked="{Binding RigRts}" IsVisible="{Binding RigIsSerial}"
                           ToolTip.Tip="A TS-590 sends nothing unless RTS is asserted. Turn it off only if the rig's menus use RTS on this port to key the transmitter." />
+
+                <TextBlock Grid.Row="2" Text="TCI server" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsTci}" />
+                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding RigHost}" Width="320" HorizontalAlignment="Left"
+                         Watermark="127.0.0.1, or the address of the computer running it" IsVisible="{Binding RigIsTci}"
+                         ToolTip.Tip="The computer running 590Ctrl (or the rig's own TCI server): 127.0.0.1 when it is this one." />
+                <TextBlock Grid.Row="3" Text="Port" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsTci}" />
+                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding RigIsTci}">
+                  <NumericUpDown Value="{Binding RigTciPort}" Minimum="1" Maximum="65535" Increment="1" FormatString="0" Width="140" />
+                  <TextBlock Text="the server's TCI port (590Ctrl's settings)" Classes="label" FontSize="11" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Grid.Row="4" Grid.Column="1" Classes="label" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding RigIsTci}"
+                           Text="590Ctrl keeps the rig's serial port and this app talks to 590Ctrl. Both use TCI port 40001 as delivered, and so does this app's own TCI server (CAT &amp; TCI page): on one computer, move one of them to another port." />
               </Grid>
             </Border>
 
@@ -1080,7 +1092,7 @@
             </Border>
 
             <TextBlock TextWrapping="Wrap" Classes="label" FontSize="11"
-                       Text="The app never keys the rig: transmit with the rig's own mic, key or digital-mode program. While the rig transmits, the receiver is muted and the display is marked. DTR is always held low (it can be the rig's CW or FSK key line). Bias T on the receiver stays off while a rig link is set up, since its antenna shares a feed with the transmitter. Only one program can have a serial port: close 590Ctrl or any other program using the rig's port, or give it the rig's other port." />
+                       Text="The app never keys the rig: transmit with the rig's own mic, key or digital-mode program. While the rig transmits, the receiver is muted and the display is marked. DTR is always held low (it can be the rig's CW or FSK key line). Bias T on the receiver stays off while a rig link is set up, since its antenna shares a feed with the transmitter. Only one program can have a serial port: close 590Ctrl or any other program using the rig's port, give it the rig's other port, or choose TCI server and link through 590Ctrl." />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

@@ -740,6 +740,27 @@ def check_usb(port, fails):
     _, st = get_json(port, "api/state")
     expect("rigOff", st_code == 200 and rig.get("state") == "off" and (st or {}).get("rigLink") is None,
            f"{st_code} {str(rig)[:120]} {(st or {}).get('rigLink')}")
+    # The TCI link (step 6): to a port on this computer with nothing listening, so nothing is tuned.
+    expect("rigBadKind", request(port, "POST", "api/rig", {"kind": "yaesu"})[0] == 400)
+    expect("rigBadTciPort", request(port, "POST", "api/rig", {"tciPort": 0})[0] == 400)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        free = s.getsockname()[1]
+    st_code = request(port, "POST", "api/rig", {"enabled": True, "kind": "tci", "host": "127.0.0.1", "tciPort": free})[0]
+    rig = {}
+    for _ in range(50):
+        _, rig = get_json(port, "api/rig")
+        rig = rig or {}
+        if rig.get("state") == "portError":
+            break
+        time.sleep(0.1)
+    expect("rigTci", st_code == 200 and rig.get("state") == "portError"
+           and "nothing is listening" in (rig.get("message") or "")
+           and (rig.get("settings") or {}).get("kind") == "tci" and (rig.get("settings") or {}).get("tciPort") == free,
+           str(rig)[:200])
+    expect("biasTRefusedTci", request(port, "POST", "api/usb/receiver", {"biasT": True})[0] == 409)
+    st_code, data = request(port, "POST", "api/rig", {"enabled": False, "kind": "kenwood"})
+    expect("rigTciOff", st_code == 200 and json.loads(data or "{}").get("state") == "off", (data or "")[:120])
     expect("biasTAllowedAgain", request(port, "POST", "api/usb/receiver", {"biasT": False})[0] == 200)
     _, st = get_json(port, "api/state")
     expect("stillConnected", (st or {}).get("connectedProtocol") == "USB")

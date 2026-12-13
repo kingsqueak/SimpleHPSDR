@@ -61,10 +61,11 @@ public sealed record UsbReceiverChange
     };
 }
 
-/// <summary>The rig link's settings: an analog rig controlled over CAT beside a USB receiver.</summary>
+/// <summary>The rig link's settings: an analog rig controlled over CAT beside a USB receiver.
+/// Kind "kenwood" uses Port and Baud; kind "tci" uses Host and TciPort (an engine older than step 6 has neither).</summary>
 public sealed record RigLinkSettingsDto(
     bool Enabled, string Kind, string Port, int Baud, bool Rts, bool FollowRig, bool DriveRig,
-    int CwOffsetHz, bool MuteOnTransmit);
+    int CwOffsetHz, bool MuteOnTransmit, string Host = "", int TciPort = 40001);
 
 /// <summary>The rig link (GET api/rig). State: "off" (not set up), "waiting" (set up; runs once a USB
 /// receiver is connected), "opening", "connected", "notAnswering", "poweredOff" or "portError".</summary>
@@ -78,6 +79,8 @@ public sealed record RigLinkChange
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? Enabled { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Kind { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Port { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Host { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? TciPort { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Baud { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? Rts { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? FollowRig { get; init; }
@@ -93,6 +96,8 @@ public sealed record RigLinkChange
             Enabled = now.Enabled != was.Enabled ? now.Enabled : null,
             Kind = !string.Equals(now.Kind, was.Kind, StringComparison.OrdinalIgnoreCase) ? now.Kind : null,
             Port = now.Port != was.Port ? now.Port : null,
+            Host = now.Host != was.Host ? now.Host : null,
+            TciPort = now.TciPort != was.TciPort ? now.TciPort : null,
             Baud = now.Baud != was.Baud ? now.Baud : null,
             Rts = now.Rts != was.Rts ? now.Rts : null,
             FollowRig = now.FollowRig != was.FollowRig ? now.FollowRig : null,

@@ -353,6 +353,14 @@ if (args.Contains("--usb"))
     tabs.SelectedIndex = Enumerable.Range(0, tabs.ItemCount).First(i => (tabs.Items[i] as TabItem)?.Header?.ToString() == "Rig");
     Make(sw, 1040, 900);
     Shot(sw, "settings-rig-1040x900");
+    // The same page linked through 590Ctrl's TCI server.
+    svm.RigKindIndex = 1;
+    svm.RigHost = "127.0.0.1";
+    svm.RigTciPort = 40002;
+    svm.RigTransmittingNow = false;
+    svm.RigStateText = "Connected";
+    svm.RigDetailText = "TS-590SG · 7.074000 MHz · USB-DATA";
+    Shot(sw, "settings-rig-tci-1040x900");
     svm.Loading = true;
     Make(sw, W, H);
 }

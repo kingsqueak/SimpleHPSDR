@@ -7,28 +7,45 @@ namespace SimpleHPSDR.ViewModels;
 
 /// <summary>
 /// Configuration > Rig: an analog transceiver controlled over CAT beside a USB receiver (the
-/// receiver shows the band, the rig transmits). The engine runs the link only while a USB receiver
+/// receiver shows the band, the rig transmits): on a serial port (Kenwood), or through a TCI
+/// server such as 590Ctrl, which then keeps the rig's port. The engine runs the link only while a USB receiver
 /// is the connected radio, and never keys the rig. Changes apply as they are made, like the rest of
 /// the window; the status line is read once a second while the page is showing.
 /// </summary>
 public sealed partial class SettingsViewModel
 {
     public const string RigKindKenwood = "kenwood";
+    public const string RigKindTci = "tci";
+    public const int RigTciDefaultPort = 40001;
 
     /// <summary>The kinds of link, in the engine's names, and what the page calls them.</summary>
-    public static readonly (string Kind, string Name)[] RigKinds = [(RigKindKenwood, "Kenwood (serial CAT)")];
+    public static readonly (string Kind, string Name)[] RigKinds =
+    [
+        (RigKindKenwood, "Kenwood (serial CAT)"),
+        (RigKindTci, "TCI server (590Ctrl, or the rig's own)"),
+    ];
     public string[] RigKindNames { get; } = RigKinds.Select(k => k.Name).ToArray();
     public int[] RigBaudRates { get; } = [4800, 9600, 19200, 38400, 57600, 115200];
 
     [ObservableProperty] private bool _rigEnabled;
-    [ObservableProperty] private int _rigKindIndex;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RigIsSerial), nameof(RigIsTci))]
+    private int _rigKindIndex;
     [ObservableProperty] private string? _rigPort;
+    [ObservableProperty] private string _rigHost = "";
+    [ObservableProperty] private double _rigTciPort = RigTciDefaultPort;
     [ObservableProperty] private int _rigBaud = 115200;
     [ObservableProperty] private bool _rigRts = true;
     [ObservableProperty] private bool _rigFollowRig = true;
     [ObservableProperty] private bool _rigDriveRig = true;
     [ObservableProperty] private double _rigCwOffsetHz;
     [ObservableProperty] private bool _rigMuteOnTransmit = true;
+
+    private string RigKind => RigKinds[Math.Clamp(RigKindIndex, 0, RigKinds.Length - 1)].Kind;
+    /// <summary>The serial port's rows show: a Kenwood link.</summary>
+    public bool RigIsSerial => RigKind != RigKindTci;
+    /// <summary>The TCI server's rows show.</summary>
+    public bool RigIsTci => RigKind == RigKindTci;
 
     /// <summary>The ports the engine's computer has, with the chosen one kept in the list while unplugged.</summary>
     public ObservableCollection<string> RigPorts { get; } = [];
@@ -84,6 +101,8 @@ public sealed partial class SettingsViewModel
         RigMuteOnTransmit = s.MuteOnTransmit;
         if (s.Port.Length > 0 && !RigPorts.Contains(s.Port)) RigPorts.Add(s.Port);
         RigPort = s.Port.Length > 0 ? s.Port : null;
+        RigHost = s.Host ?? "";
+        RigTciPort = s.TciPort is > 0 and <= 65535 ? s.TciPort : RigTciDefaultPort;
     }
 
     /// <summary>For Undo changes: the settings as they were when the window opened.</summary>
@@ -94,14 +113,16 @@ public sealed partial class SettingsViewModel
 
     private RigLinkSettingsDto RigFromFields() => new(
         RigEnabled,
-        RigKinds[Math.Clamp(RigKindIndex, 0, RigKinds.Length - 1)].Kind,
+        RigKind,
         (RigPort ?? "").Trim(),
         RigBaud,
         RigRts,
         RigFollowRig,
         RigDriveRig,
         (int)Math.Round(RigCwOffsetHz),
-        RigMuteOnTransmit);
+        RigMuteOnTransmit,
+        (RigHost ?? "").Trim(),
+        (int)Math.Clamp(Math.Round(RigTciPort), 1, 65535));
 
     private async Task ApplyRigAsync()
     {
@@ -134,17 +155,18 @@ public sealed partial class SettingsViewModel
     private void ShowRigStatus(RigLinkStatusDto r)
     {
         RigTransmittingNow = r.Transmitting;
+        bool tci = string.Equals(r.Settings.Kind, RigKindTci, StringComparison.OrdinalIgnoreCase);
         (RigStateKind, RigStateText) = r.State switch
         {
-            "off" => ("off", "Off. Tick Rig link and pick the rig's port."),
+            "off" => ("off", "Off. Tick Rig link and pick the rig's port or TCI server."),
             "waiting" => ("off", "Set up. The link starts when a USB receiver is connected."),
-            "opening" => ("warn", $"Opening {r.Settings.Port}…"),
+            "opening" => ("warn", tci ? $"Connecting to {r.Settings.Host}:{r.Settings.TciPort}…" : $"Opening {r.Settings.Port}…"),
             "connected" => ("ok", !r.Transmitting ? "Connected"
                 : r.Settings.MuteOnTransmit ? "Connected · the rig is transmitting (receiver muted)"
                 : "Connected · the rig is transmitting"),
             "notAnswering" => ("warn", "Not answering"),
-            "poweredOff" => ("warn", "The rig is switched off"),
-            "portError" => ("warn", "Port error"),
+            "poweredOff" => ("warn", tci ? "The server's radio is stopped" : "The rig is switched off"),
+            "portError" => ("warn", tci ? "Can't use the TCI server" : "Port error"),
             _ => ("warn", r.State),
         };
         var parts = new List<string>();
