@@ -32,6 +32,38 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _micSourceLabel = "PC";
     [ObservableProperty] private string _micSourceDetail = "";
     public bool IsTransmitting => MoxOn || TunOn;
+
+    /// <summary>From the engine: false on a receiver with no transmitter (a USB
+    /// receiver), or when the engine runs receive only. MOX, TUNE, VOX and
+    /// 2-TONE are refused and their buttons disabled.</summary>
+    [ObservableProperty] private bool _canTransmit = true;
+
+    private string NoTransmitText => _radio is { Usb: true }
+        ? "This radio is a receiver: it has no transmitter."
+        : "Transmit is not available: the engine is running receive only.";
+
+    /// <summary>A key-down on a radio that can't transmit: put the button back
+    /// (after this change has finished) without sending anything, and say why.</summary>
+    private bool RefuseKey(bool value, Action unset)
+    {
+        if (!value || CanTransmit) return false;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _applyingTx = true;
+            try { unset(); } finally { _applyingTx = false; }
+        });
+        Status = NoTransmitText;
+        return true;
+    }
+
+    partial void OnCanTransmitChanged(bool value)
+    {
+        if (value) return;
+        // Whatever was on stays off: nothing here can key this radio.
+        _applyingTx = true;
+        try { MoxOn = false; TunOn = false; TwoToneOn = false; } finally { _applyingTx = false; }
+        VoxOn = false;
+    }
     /// <summary>The waterfall's range below the transmit peak while keyed, or 0 (receive range).</summary>
     public double TxWaterfallRangeDb => IsTransmitting ? _settings.TxWaterfallRangeDb : 0;
     public double PowerScaleWatts { get; private set; } = 100;
@@ -305,6 +337,7 @@ public sealed partial class MainViewModel
 
     partial void OnMoxOnChanged(bool value)
     {
+        if (RefuseKey(value, () => MoxOn = false)) return;
         if (!value) VoxSawUnkey(fromEngine: _applyingTx);
         if (!value && _keyboardHold)   // from the hang, the button or the engine
         {
@@ -319,6 +352,7 @@ public sealed partial class MainViewModel
 
     partial void OnTunOnChanged(bool value)
     {
+        if (RefuseKey(value, () => TunOn = false)) return;
         if (_applyingTx || !IsConnected) return;
         CancelPsCalForOperatorKey();
         _ = KeyAsync(() => _client!.SetTunAsync(value), value);

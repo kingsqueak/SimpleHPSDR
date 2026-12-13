@@ -80,7 +80,7 @@
           <TextBlock Text="MUTE" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
         </Border>
         <Border Name="TxButton" Grid.Column="1" Classes="minibutton tx" Classes.keyed="{Binding MoxOn}" Cursor="Hand"
-                ToolTip.Tip="Transmits while held down">
+                IsEnabled="{Binding CanTransmit}" ToolTip.Tip="Transmits while held down">
           <TextBlock Text="TX" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="White" />
         </Border>
       </Grid>

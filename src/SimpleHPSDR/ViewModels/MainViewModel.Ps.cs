@@ -224,6 +224,7 @@ public sealed partial class MainViewModel
 
     partial void OnTwoToneOnChanged(bool value)
     {
+        if (RefuseKey(value, () => TwoToneOn = false)) return;
         OnPropertyChanged(nameof(ImdShown));
         HoldPopups();
         // PS CAL keys 2-TONE per burst and the poll follows it; its finally

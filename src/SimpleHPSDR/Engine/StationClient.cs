@@ -105,6 +105,11 @@ public sealed class StationClient : IDisposable
     public async Task<StateDto> GetStateAsync(CancellationToken ct = default) =>
         (await _http.GetFromJsonAsync<StateDto>("api/state", Json, ct))!;
 
+    /// <summary>Open a USB receiver (SDRplay) in the engine. <paramref name="antenna"/>
+    /// as the receiver names its input ("Antenna C"); null for its first.</summary>
+    public Task ConnectUsbAsync(string serial, string? family, int sampleRate, string? antenna, CancellationToken ct) =>
+        PostAsync("api/connect/usb", new { serial, sampleRate, family, antenna }, ct);
+
     public async Task ConnectAsync(string ip, bool protocol2, byte? boardId, int sampleRate, CancellationToken ct)
     {
         var req = new ConnectRequest(ip, sampleRate, BoardId: boardId);
@@ -136,6 +141,12 @@ public sealed class StationClient : IDisposable
 
     public Task DisconnectAsync(bool protocol2) =>
         PostAsync(protocol2 ? "api/disconnect/p2" : "api/disconnect", new { });
+
+    public Task DisconnectAsync(ViewModels.RadioKind kind) => kind switch
+    {
+        ViewModels.RadioKind.Usb => PostAsync("api/disconnect/usb", new { }),
+        _ => DisconnectAsync(kind == ViewModels.RadioKind.P2),
+    };
 
     /// <summary>Ignore the region band plan for transmit. The engine keeps its
     /// equipment, fault and ownership checks either way.</summary>

@@ -10,6 +10,10 @@ public sealed class Settings
     public string? LastRadioIp { get; set; }
     public string? LastRadioMac { get; set; }
     public bool LastRadioP2 { get; set; }
+    /// <summary>"P1", "P2" or "Usb" (a USB receiver, whose LastRadioIp is "usb:" and its serial).</summary>
+    public string? LastRadioKind { get; set; }
+    /// <summary>USB receivers: the antenna input each was last opened on, by serial.</summary>
+    public Dictionary<string, string> UsbAntennas { get; set; } = [];
     public byte? LastRadioBoardId { get; set; }
     public bool AutoConnect { get; set; }
     public int SampleRate { get; set; } = 192_000;

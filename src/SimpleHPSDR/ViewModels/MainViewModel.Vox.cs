@@ -114,6 +114,7 @@ public sealed partial class MainViewModel
 
     partial void OnVoxOnChanged(bool value)
     {
+        if (RefuseKey(value, () => VoxOn = false)) return;
         // VOX pauses the monitor (see EngineMonitor) and lifting VOX restores it.
         OnPropertyChanged(nameof(MonitorOn));
         SendMonitor();

@@ -813,10 +813,10 @@
         </DockPanel>
           <WrapPanel Name="TxBlock" LineSpacing="6" VerticalAlignment="Center">
           <ToggleButton Name="MoxToggle" Classes="seg tx txbig" Content="MOX" IsChecked="{Binding MoxOn}"
-                        ToolTip.Tip="Transmit" />
+                        IsEnabled="{Binding CanTransmit}" ToolTip.Tip="Transmit" />
           <ToggleButton Name="TuneToggle" Classes="seg tx txbig" Content="TUNE" IsChecked="{Binding TunOn}"
-                        ToolTip.Tip="Tune carrier at the tune drive level" />
-          <ToggleButton Classes="seg more" Content="VOX" IsChecked="{Binding VoxOn}"
+                        IsEnabled="{Binding CanTransmit}" ToolTip.Tip="Tune carrier at the tune drive level" />
+          <ToggleButton Classes="seg more" Content="VOX" IsChecked="{Binding VoxOn}" IsEnabled="{Binding CanTransmit}"
                         ToolTip.Tip="Transmit when you speak. Use headphones, or the speakers will key it. Right-click for its settings." VerticalAlignment="Center">
             <ToggleButton.ContextFlyout>
               <Flyout Placement="TopEdgeAlignedLeft">

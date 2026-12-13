@@ -197,7 +197,7 @@
             <ScrollViewer>
               <StackPanel Spacing="4" Margin="0,4,8,8">
                 <WrapPanel ItemSpacing="6" LineSpacing="6" Margin="0,8,0,0">
-                  <ToggleButton Classes="seg t" Content="VOX" IsChecked="{Binding VoxOn}" />
+                  <ToggleButton Classes="seg t" Content="VOX" IsChecked="{Binding VoxOn}" IsEnabled="{Binding CanTransmit}" />
                   <ToggleButton Classes="seg t ps" Classes.locked="{Binding PsLocked}" Content="PS" IsChecked="{Binding PsOn}" />
                   <Button Classes="seg t" Classes.lit="{Binding MonitorOn}" Content="{Binding MonitorLabel}"
                           Command="{Binding CycleMonitorCommand}" ToolTip.Tip="Mon, TX Mon, Mon+TX, off" />
@@ -486,8 +486,8 @@
             </TextBlock>
           </StackPanel>
         </Border>
-        <ToggleButton Grid.Column="7" Classes="seg t tx" Content="MOX" IsChecked="{Binding MoxOn}" MinWidth="72" />
-        <ToggleButton Grid.Column="8" Classes="seg t tx" Content="TUNE" IsChecked="{Binding TunOn}" MinWidth="72" />
+        <ToggleButton Grid.Column="7" Classes="seg t tx" Content="MOX" IsChecked="{Binding MoxOn}" IsEnabled="{Binding CanTransmit}" MinWidth="72" />
+        <ToggleButton Grid.Column="8" Classes="seg t tx" Content="TUNE" IsChecked="{Binding TunOn}" IsEnabled="{Binding CanTransmit}" MinWidth="72" />
       </Grid>
 
       <!-- Bottom bar: listening and tuning -->

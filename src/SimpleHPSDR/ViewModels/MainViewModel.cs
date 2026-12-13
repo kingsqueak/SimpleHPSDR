@@ -81,15 +81,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     // Span = receiver sample rate. 768k and 1.5M are Protocol 2 only.
     private static readonly int[] SpanRatesP1 = [48_000, 96_000, 192_000, 384_000];
     private static readonly int[] SpanRatesP2 = [48_000, 96_000, 192_000, 384_000, 768_000, 1_536_000];
+    // A USB receiver's own rates: below 192k the engine would give 192k anyway.
+    private static readonly int[] SpanRatesUsb = [192_000, 384_000, 768_000, 1_536_000];
     public ObservableCollection<Choice> SpanRates { get; } = [];
     [ObservableProperty] private string _spanLabel = "";
 
     private static string RateLabel(int hz) => hz >= 1_000_000 ? $"{hz / 1e6:0.#}M" : $"{hz / 1000}k";
 
-    private void LoadSpanRates(bool protocol2, int current)
+    private void LoadSpanRates(RadioKind kind, int current)
     {
         SpanRates.Clear();
-        foreach (var r in protocol2 ? SpanRatesP2 : SpanRatesP1)
+        foreach (var r in kind switch { RadioKind.P2 => SpanRatesP2, RadioKind.Usb => SpanRatesUsb, _ => SpanRatesP1 })
             SpanRates.Add(new Choice(RateLabel(r), r, c => _ = SelectSpanAsync((int)c.Value)));
         Mark(SpanRates, current);
         _sampleRateHz = current;
@@ -750,9 +752,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Status = "Looking for your radio…";
             RadioInfo[] found = [];
             try { found = await _client!.DiscoverAsync(); } catch (HttpRequestException) { }
+            // A USB receiver has no MAC: its "usb:<serial>" address is what's remembered.
             var match = found.Select(r => new RadioEntry(r)).FirstOrDefault(r =>
-                (r.Mac == _settings.LastRadioMac || r.Info.IpAddress == _settings.LastRadioIp) && !r.Busy);
-            if (match is not null && await ConnectAsync(match.ToChoice()))
+                ((!r.Usb && r.Mac == _settings.LastRadioMac) || r.Info.IpAddress == _settings.LastRadioIp) && !r.Busy);
+            if (match is not null && await ConnectAsync(match.ToChoice(RememberedAntenna(match))))
                 return;
         }
         await ChooseRadioAsync();
@@ -948,7 +951,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (_client is null) return;
         if (IsConnected) await DisconnectAsync();
 
-        var picker = new RadioPickerViewModel(_client, _settings.AutoConnect);
+        var picker = new RadioPickerViewModel(_client, _settings.AutoConnect, _settings.UsbAntennas);
         _ = picker.RefreshAsync();
         var choice = await ShowRadioPicker(picker);
         _settings.AutoConnect = picker.AutoConnect;
@@ -960,6 +963,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         await ConnectAsync(choice);
     }
+
+    /// <summary>The span a USB receiver opens at: the last one used, raised to its lowest.</summary>
+    private static int UsbRate(int rate) => Math.Clamp(rate, SpanRatesUsb[0], SpanRatesUsb[^1]);
+
+    private string? RememberedAntenna(RadioEntry r) =>
+        r is { Usb: true, Serial: { } serial } && _settings.UsbAntennas.TryGetValue(serial, out var a) ? a : null;
 
     private async Task<bool> ConnectAsync(RadioChoice radio)
     {
@@ -977,8 +986,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     Status = $"Taking over {radio.Label}…";
                     await client.ReclaimAsync(radio.Ip, radio.Protocol2, radio.BoardId, _settings.SampleRate, CancellationToken.None);
                 }
+                if (radio.Usb)
+                    await client.ConnectUsbAsync(radio.Serial!, radio.Family, UsbRate(_settings.SampleRate), radio.Antenna, CancellationToken.None);
                 // P2 reclaim already connected; P1 reclaim only freed the radio.
-                if (!(radio.TakeOver && radio.Protocol2))
+                else if (!(radio.TakeOver && radio.Protocol2))
                     await client.ConnectAsync(radio.Ip, radio.Protocol2, radio.BoardId, _settings.SampleRate, CancellationToken.None);
                 break;
             }
@@ -1020,7 +1031,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _settings.LastRadioIp = radio.Ip;
             _settings.LastRadioMac = radio.Mac;
             _settings.LastRadioP2 = radio.Protocol2;
+            _settings.LastRadioKind = radio.Kind.ToString();
             _settings.LastRadioBoardId = radio.BoardId;
+            if (radio is { Usb: true, Serial: { } serial, Antenna: { } antenna }) _settings.UsbAntennas[serial] = antenna;
             _settings.Save();
 
             // The engine's guard only runs when the user chose Block transmit.
@@ -1036,7 +1049,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (!DrmActive) await Try(() => client.SetMuteAsync(Muted));
             ActiveRx = 0;
             UpdateSlices(state);
-            LoadSpanRates(radio.Protocol2, state.SampleRate);
+            LoadSpanRates(radio.Kind, state.SampleRate);
             await LoadDisplayTuningAsync();
             await Try(() => client.SetDialPositionAsync(EffectiveDialPositionOf(0) / 100.0));
             await Try(() => client.SetAutoAgcOffsetAsync(AutoAgcOffsetDb));
@@ -1067,7 +1080,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             await UnkeyAsync();
-            try { await client.DisconnectAsync(radio.Protocol2); } catch (Exception) { }
+            try { await client.DisconnectAsync(radio.Kind); } catch (Exception) { }
             IsConnected = false;
             ForgetLoadedSettings();
             _statePoll.Stop();
@@ -1086,7 +1099,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (_client is null || _radio is null) return;
         await UnkeyAsync();
         await StopG2PanelAsync();
-        try { await _client.DisconnectAsync(_radio.Protocol2); } catch (Exception) { }
+        try { await _client.DisconnectAsync(_radio.Kind); } catch (Exception) { }
         IsConnected = false;
         ForgetLoadedSettings();
         _statePoll.Stop();
@@ -1100,6 +1113,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _applyingState = true;
         try
         {
+            CanTransmit = s.TransmitAvailable;
             SetVfoLocal(s.VfoHz);
             (FilterLowHz, FilterHighHz) = FreeDvEdges(s.Mode, s.VfoHz, s.FilterLowHz, s.FilterHighHz);
             AfGainDb = s.RxAfGainDb;
@@ -1655,6 +1669,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 Status = $"The computer at {taker} took over {label}. Choose a radio to connect again.";
                 return;
             }
+            // A USB receiver that dropped off USB and didn't come back within the
+            // engine's two tries: the engine has let it go, so stop showing it.
+            if (s.Status == ConnectionStatus.Disconnected && _radio is { Usb: true } usb)
+            {
+                await DisconnectAsync();
+                Status = $"{usb.Label} stopped: it dropped off USB or its service failed. Plug it back in, then Choose radio.";
+                AlertIsWarning = false;   // stays up until dismissed
+                AlertText = Status;
+                return;
+            }
+            CanTransmit = s.TransmitAvailable;
             // The levels too: the engine recalls its own on a band or mode
             // change. Not just after a change here, which it may not have yet.
             ApplyTxLimits(s, levelsToo: !TxEditedLately);
@@ -1734,8 +1759,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _dial.Stop();   // gives the dial its own keys and volume back
         if (_client is not null && _radio is not null)
         {
-            var (client, p2) = (_client, _radio.Protocol2);
-            try { Task.Run(() => client.DisconnectAsync(p2)).Wait(TimeSpan.FromSeconds(2)); }
+            var (client, kind) = (_client, _radio.Kind);
+            // A USB receiver takes about 1.5 s to stop (SDRplay's own stop).
+            try { Task.Run(() => client.DisconnectAsync(kind)).Wait(TimeSpan.FromSeconds(kind == RadioKind.Usb ? 3 : 2)); }
             catch (Exception) { }
         }
         _keyer?.Dispose();

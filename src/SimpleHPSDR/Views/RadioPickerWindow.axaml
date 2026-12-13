@@ -38,7 +38,7 @@
     </Border>
 
     <TextBlock Grid.Row="2" IsVisible="{Binding SelectedBusy}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource WarnText}"
-               Text="Another program is controlling this radio. Take over stops it there, including any transmission in progress." />
+               Text="{Binding BusyText}" />
 
     <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" IsVisible="{Binding NoRadios}">
       <Button Classes="flat" Content="Network help…" Command="{Binding OpenNetworkHelpCommand}"
@@ -59,6 +59,12 @@
                 ToolTip.Tip="These radios all report the same ID, so choose yours. It sets the S-meter calibration and the PA and PureSignal defaults." />
     </StackPanel>
 
+    <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowAntenna}">
+      <TextBlock Text="Antenna input" Classes="label" FontSize="12" VerticalAlignment="Center" />
+      <ComboBox ItemsSource="{Binding AntennaChoices}" SelectedItem="{Binding Antenna}" Width="180"
+                ToolTip.Tip="The receiver's socket your antenna feed is on. It is remembered for this receiver." />
+    </StackPanel>
+
     <CheckBox Grid.Row="5" Content="Connect to this radio automatically next time" IsChecked="{Binding AutoConnect}" />
 
     <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Left" Spacing="8">
@@ -69,7 +75,7 @@
     </StackPanel>
     <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button Classes="flat" Content="Cancel" Command="{Binding CancelCommand}" />
-      <Button Classes="flat" Content="Take over" Command="{Binding TakeOverCommand}" IsVisible="{Binding SelectedBusy}" />
+      <Button Classes="flat" Content="Take over" Command="{Binding TakeOverCommand}" IsVisible="{Binding ShowTakeOver}" />
       <Button Classes="flat accent" Content="Connect" Command="{Binding ConnectCommand}" IsDefault="True" />
     </StackPanel>
   </Grid>

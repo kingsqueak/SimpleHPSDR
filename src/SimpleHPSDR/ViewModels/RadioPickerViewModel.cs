@@ -6,10 +6,23 @@ using SimpleHPSDR.Contracts;
 
 namespace SimpleHPSDR.ViewModels;
 
+/// <summary>How the engine reaches a radio: HPSDR Protocol 1 or 2 over the
+/// network, or a receiver on USB (SDRplay) that the engine opens itself.</summary>
+public enum RadioKind { P1, P2, Usb }
+
+/// <param name="Ip">The radio's address; for a USB receiver "usb:" and its serial,
+/// as the engine lists it.</param>
 /// <param name="Ddcs">Protocol 2: the receivers (DDCs) the radio's discovery
 /// reply says it has, PureSignal's included; null when not known (typed IP).</param>
-public sealed record RadioChoice(string Ip, bool Protocol2, byte? BoardId, string? Mac, string Label, bool TakeOver = false,
-    int? Ddcs = null);
+/// <param name="Serial">USB: the receiver's serial number.</param>
+/// <param name="Family">USB: the kind of receiver ("SDRplay").</param>
+/// <param name="Antenna">USB: the antenna input to open it on; null for its first.</param>
+public sealed record RadioChoice(string Ip, RadioKind Kind, byte? BoardId, string? Mac, string Label, bool TakeOver = false,
+    int? Ddcs = null, string? Serial = null, string? Family = null, string? Antenna = null)
+{
+    public bool Protocol2 => Kind == RadioKind.P2;
+    public bool Usb => Kind == RadioKind.Usb;
+}
 
 /// <summary>The radios that share the OrionMkII board ID and can't be told
 /// apart on the network. Calibration, PA and PureSignal defaults depend on it.</summary>
@@ -30,19 +43,37 @@ public static class RadioModels
 public sealed class RadioEntry(RadioInfo info)
 {
     public RadioInfo Info { get; } = info;
-    public bool Protocol2 => Detail("protocol") == "P2";
+    public RadioKind Kind => Detail("protocol") switch
+    {
+        "P2" => RadioKind.P2,
+        "USB" => RadioKind.Usb,
+        _ => RadioKind.P1,
+    };
+    public bool Protocol2 => Kind == RadioKind.P2;
+    public bool Usb => Kind == RadioKind.Usb;
     /// <summary>The board, or the model when the engine knows better (a Brick
     /// reports itself as a plain Hermes or Angelia).</summary>
     public string Name => Detail("model") ?? Info.BoardId;
-    public string Title => $"{Name}  ·  {(Protocol2 ? "Protocol 2" : "Protocol 1")}";
+    public string Title => $"{Name}  ·  " + Kind switch
+    {
+        RadioKind.P2 => "Protocol 2",
+        RadioKind.Usb => $"{Detail("family") ?? "USB"} on USB",
+        _ => "Protocol 1",
+    };
     public string Subtitle
     {
         get
         {
+            if (Usb)
+                return $"serial {Serial}   receive only" + (Detail("connectedHere") == "true" ? "   connected here" : "");
             var rx = Detail("numReceivers");
             return $"{Info.IpAddress}   firmware {Info.FirmwareVersion}" + (rx is null ? "" : $"   {rx} receivers");
         }
     }
+    public string? Serial => Detail("serial");
+    /// <summary>USB: the receiver's antenna inputs, empty when it has only one.</summary>
+    public string[] Antennas =>
+        Detail("antennas") is { Length: > 0 } a ? a.Split('|', StringSplitOptions.RemoveEmptyEntries) : [];
     public string Mac => Info.MacAddress;
     public bool Busy => Info.Busy;
     public byte? RawBoardId =>
@@ -50,8 +81,12 @@ public sealed class RadioEntry(RadioInfo info)
 
     private string? Detail(string key) => Info.Details?.GetValueOrDefault(key);
 
-    public RadioChoice ToChoice() => new(Info.IpAddress, Protocol2, RawBoardId, Mac, $"{Name} {Info.IpAddress}",
-        Ddcs: Protocol2 && int.TryParse(Detail("numReceivers"), out int n) && n > 0 ? n : null);
+    public RadioChoice ToChoice(string? antenna = null) => Usb
+        ? new(Info.IpAddress, RadioKind.Usb, null, null, $"{Name} {Serial}",
+            Serial: Serial, Family: Detail("family"),
+            Antenna: antenna is not null && Antennas.Contains(antenna) ? antenna : null)
+        : new(Info.IpAddress, Kind, RawBoardId, Mac, $"{Name} {Info.IpAddress}",
+            Ddcs: Protocol2 && int.TryParse(Detail("numReceivers"), out int n) && n > 0 ? n : null);
 }
 
 public sealed partial class RadioPickerViewModel : ObservableObject
@@ -62,10 +97,16 @@ public sealed partial class RadioPickerViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
     [NotifyCanExecuteChangedFor(nameof(TakeOverCommand))]
     [NotifyPropertyChangedFor(nameof(SelectedBusy))]
+    [NotifyPropertyChangedFor(nameof(ShowTakeOver))]
+    [NotifyPropertyChangedFor(nameof(BusyText))]
     [NotifyCanExecuteChangedFor(nameof(FirmwareCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddressCommand))]
     [NotifyPropertyChangedFor(nameof(ShowModel))]
+    [NotifyPropertyChangedFor(nameof(ShowAntenna))]
+    [NotifyPropertyChangedFor(nameof(AntennaChoices))]
     private RadioEntry? _selected;
+    /// <summary>USB: the antenna input chosen for the selected receiver.</summary>
+    [ObservableProperty] private string? _antenna;
     [ObservableProperty] private bool _searching;
     [ObservableProperty] private string _status = "";
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
@@ -80,6 +121,10 @@ public sealed partial class RadioPickerViewModel : ObservableObject
 
     public ObservableCollection<RadioEntry> Radios { get; } = [];
     public bool SelectedBusy => Selected is { Busy: true };
+    public bool ShowTakeOver => Selected is { Busy: true, Usb: false };
+    public string BusyText => Selected is { Usb: true }
+        ? "Another program has this receiver open. Close it there (SDRplay's service lends a receiver to one program at a time), then Search again."
+        : "Another program is controlling this radio. Take over stops it there, including any transmission in progress.";
     private bool Manual => System.Net.IPAddress.TryParse(ManualIp.Trim(), out _);
     private const string OtherRadio = "Other radio";
 
@@ -95,11 +140,23 @@ public sealed partial class RadioPickerViewModel : ObservableObject
     /// <summary>Set by the window once it's open: shows the ports and protocols.</summary>
     public Func<Task>? ShowNetworkHelp { get; set; }
 
-    public RadioPickerViewModel(StationClient client, bool autoConnect)
+    public RadioPickerViewModel(StationClient client, bool autoConnect,
+        IReadOnlyDictionary<string, string>? usbAntennas = null)
     {
         _client = client;
         _autoConnect = autoConnect;
+        _usbAntennas = usbAntennas ?? new Dictionary<string, string>();
     }
+
+    private readonly IReadOnlyDictionary<string, string> _usbAntennas;
+    public bool ShowAntenna => Selected is { Usb: true, Antennas.Length: > 1 };
+    public string[] AntennaChoices => Selected?.Antennas ?? [];
+
+    // The input this receiver was last opened on, or its first.
+    partial void OnSelectedChanged(RadioEntry? value) =>
+        Antenna = value is { Usb: true, Serial: { } serial, Antennas: { Length: > 0 } list }
+            ? _usbAntennas.TryGetValue(serial, out var a) && list.Contains(a) ? a : list[0]
+            : null;
 
     [RelayCommand]
     public async Task RefreshAsync()
@@ -207,12 +264,12 @@ public sealed partial class RadioPickerViewModel : ObservableObject
             if (Manual)
             {
                 bool orion = await SaveModelAsync();
-                Done?.Invoke(new RadioChoice(ManualIp.Trim(), ManualP2, orion ? RadioModels.OrionBoardId : null, null, ManualIp.Trim()));
+                Done?.Invoke(new RadioChoice(ManualIp.Trim(), ManualP2 ? RadioKind.P2 : RadioKind.P1, orion ? RadioModels.OrionBoardId : null, null, ManualIp.Trim()));
             }
             else if (Selected is { Busy: false } s)
             {
                 if (ShowModel) await SaveModelAsync();
-                Done?.Invoke(s.ToChoice());
+                Done?.Invoke(s.ToChoice(Antenna));
             }
         }
         catch (Exception ex)
@@ -221,10 +278,13 @@ public sealed partial class RadioPickerViewModel : ObservableObject
         }
     }
 
-    [RelayCommand(CanExecute = nameof(SelectedBusy))]
+    /// <summary>A USB receiver another program has open can't be taken from here.</summary>
+    private bool CanTakeOver() => Selected is { Busy: true, Usb: false };
+
+    [RelayCommand(CanExecute = nameof(CanTakeOver))]
     private async Task TakeOverAsync()
     {
-        if (Selected is not { Busy: true } s) return;
+        if (Selected is not { Busy: true, Usb: false } s) return;
         try
         {
             if (ShowModel) await SaveModelAsync();
@@ -248,7 +308,7 @@ public sealed partial class RadioPickerViewModel : ObservableObject
     /// <summary>Not for a radio in use, and not a G2 (chosen as the model, or
     /// reached on this computer): its address is its Pi's own setting.</summary>
     private bool CanAddress() =>
-        Selected is { Busy: false } s && s.Info.IpAddress != "127.0.0.1" &&
+        Selected is { Busy: false, Usb: false } s && s.Info.IpAddress != "127.0.0.1" &&
         !(s.Info.BoardId == RadioModels.BoardName && ModelIndex is 0 or 1);
 
     [RelayCommand(CanExecute = nameof(CanAddress))]

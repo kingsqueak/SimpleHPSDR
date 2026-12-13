@@ -344,7 +344,7 @@
   <DataTemplate x:Key="PsPanel" x:DataType="vm:MainViewModel">
     <StackPanel Spacing="8" Margin="4">
     <StackPanel Orientation="Horizontal" Spacing="6">
-        <ToggleButton Classes="seg tx" Content="2-TONE" IsChecked="{Binding TwoToneOn}"
+        <ToggleButton Classes="seg tx" Content="2-TONE" IsChecked="{Binding TwoToneOn}" IsEnabled="{Binding CanTransmit}"
                       ToolTip.Tip="Transmit the two-tone test signal and measure IMD. With PureSignal on it starts PureSignal from a reset, so the panel can show uncorrected against corrected; hold it about 15 s until it settles." />
         <ToggleButton Classes="seg tx" Content="PS CAL" IsChecked="{Binding PsCalibrating, Mode=OneWay}"
                       Command="{Binding CalibratePsCommand}"
