@@ -1020,39 +1020,72 @@
                        Text="For a USB receiver used beside an analog transceiver: the receiver shows the band and the rig transmits. Clicking on the display, the dial, band and mode buttons tune the rig, and turning the rig's own knob moves the display. The link runs only while a USB receiver is the connected radio, so another program can have the rig's port the rest of the time." />
 
             <Border Classes="panel" IsEnabled="{Binding RigLoaded}">
-              <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+              <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
                 <CheckBox Grid.ColumnSpan="2" Content="Rig link" IsChecked="{Binding RigEnabled}"
                           ToolTip.Tip="Control a rig over CAT while a USB receiver is connected" />
                 <TextBlock Grid.Row="1" Text="Kind" Classes="label" FontSize="12" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding RigKindNames}" SelectedIndex="{Binding RigKindIndex}"
-                          Width="320" ToolTip.Tip="Kenwood: PC control on a serial port (the TS-590S and SG, TS-890, TS-990, TS-480 and their kin). TCI server: through a program that already has the rig, such as 590Ctrl, which keeps the serial port." />
-                <TextBlock Grid.Row="2" Text="Serial port" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsSerial}" />
-                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding RigIsSerial}">
+                          Width="320" ToolTip.Tip="Kenwood: PC control on a serial port (the TS-590S and SG, TS-890, TS-990, TS-480 and their kin). TCI server: through a program that already has the rig, such as 590Ctrl. Hamlib: any rig Hamlib knows (Icom, Yaesu, Elecraft, Kenwood and the rest); the engine starts Hamlib's rigctld itself, only while the link runs. rigctld already running: one you start yourself, here or on another computer. flrig: through flrig, which keeps the rig's port." />
+
+                <TextBlock Grid.Row="2" Text="Rig model" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsHamlib}" />
+                <AutoCompleteBox Grid.Row="2" Grid.Column="1" Width="320" HorizontalAlignment="Left" IsVisible="{Binding RigIsHamlib}"
+                                 ItemsSource="{Binding RigHamlibModelNames}" Text="{Binding RigHamlibModelText}"
+                                 FilterMode="Contains" MinimumPrefixLength="1" MaxDropDownHeight="320"
+                                 Watermark="type the rig's name: IC-7300, FTDX10, K3…"
+                                 ToolTip.Tip="Hamlib's list of rigs (rigctld -l). Pick a line from the list; the number in brackets is Hamlib's." />
+
+                <TextBlock Grid.Row="3" Text="Serial port" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsSerial}" />
+                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding RigIsSerial}">
                   <ComboBox ItemsSource="{Binding RigPorts}" SelectedItem="{Binding RigPort}" Width="320"
                             PlaceholderText="pick the rig's port" />
                   <Button Classes="flat" Content="Refresh" Command="{Binding RefreshRigPortsCommand}"
                           ToolTip.Tip="Read the list of serial ports again, after plugging in the rig's USB cable" />
                 </StackPanel>
-                <TextBlock Grid.Row="3" Text="Speed" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsSerial}" />
-                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding RigIsSerial}">
+                <TextBlock Grid.Row="4" Text="Speed" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsSerial}" />
+                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding RigIsSerial}">
                   <ComboBox ItemsSource="{Binding RigBaudRates}" SelectedItem="{Binding RigBaud}" Width="140" />
-                  <TextBlock Text="baud, the same as the rig's USB port speed (TS-590SG menu 68, TS-590S menu 62)"
+                  <TextBlock Text="baud, the same as the rig's USB port speed (TS-590SG menu 68, TS-590S menu 62)" IsVisible="{Binding RigIsKenwood}"
+                             Classes="label" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" />
+                  <TextBlock Text="baud, the same as the rig's CAT speed in its menu" IsVisible="{Binding RigIsHamlib}"
                              Classes="label" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" />
                 </StackPanel>
-                <CheckBox Grid.Row="4" Grid.Column="1" Content="Assert RTS" IsChecked="{Binding RigRts}" IsVisible="{Binding RigIsSerial}"
+                <CheckBox Grid.Row="5" Grid.Column="1" Content="Assert RTS" IsChecked="{Binding RigRts}" IsVisible="{Binding RigIsKenwood}"
                           ToolTip.Tip="A TS-590 sends nothing unless RTS is asserted. Turn it off only if the rig's menus use RTS on this port to key the transmitter." />
 
-                <TextBlock Grid.Row="2" Text="TCI server" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsTci}" />
-                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding RigHost}" Width="320" HorizontalAlignment="Left"
-                         Watermark="127.0.0.1, or the address of the computer running it" IsVisible="{Binding RigIsTci}"
-                         ToolTip.Tip="The computer running 590Ctrl (or the rig's own TCI server): 127.0.0.1 when it is this one." />
-                <TextBlock Grid.Row="3" Text="Port" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsTci}" />
-                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding RigIsTci}">
-                  <NumericUpDown Value="{Binding RigTciPort}" Minimum="1" Maximum="65535" Increment="1" FormatString="0" Width="140" />
-                  <TextBlock Text="the server's TCI port (590Ctrl's settings)" Classes="label" FontSize="11" VerticalAlignment="Center" />
+                <TextBlock Grid.Row="3" Text="{Binding RigNetLabel}" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsNetwork}" />
+                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding RigHost}" Width="320" HorizontalAlignment="Left"
+                         Watermark="127.0.0.1, or the address of the computer running it" IsVisible="{Binding RigIsNetwork}"
+                         ToolTip.Tip="The computer running it: 127.0.0.1 when it is this one." />
+                <TextBlock Grid.Row="4" Text="Port" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsNetwork}" />
+                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding RigIsNetwork}">
+                  <NumericUpDown Value="{Binding RigNetPort}" Minimum="1" Maximum="65535" Increment="1" FormatString="0" Width="140" />
+                  <TextBlock Text="{Binding RigNetNote}" Classes="label" FontSize="11" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Grid.Row="4" Grid.Column="1" Classes="label" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding RigIsTci}"
+                <TextBlock Grid.Row="5" Grid.Column="1" Classes="label" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding RigIsTci}"
                            Text="590Ctrl keeps the rig's serial port and this app talks to 590Ctrl. Both use TCI port 40001 as delivered, and so does this app's own TCI server (CAT &amp; TCI page): on one computer, move one of them to another port." />
+                <TextBlock Grid.Row="5" Grid.Column="1" Classes="label" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding RigIsFlrig}"
+                           Text="flrig keeps the rig's serial port and this app talks to flrig. Its mode names are the rig's own; transmit is keyed the way flrig's PTT setting says (CAT, RTS or DTR)." />
+
+                <TextBlock Grid.Row="6" Text="Options" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsHamlib}" />
+                <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding RigHamlibConf}" Width="320" HorizontalAlignment="Left" IsVisible="{Binding RigIsHamlib}"
+                         Watermark="none needed for most rigs"
+                         ToolTip.Tip="More of rigctld's -C settings, as name=value separated by commas: civaddr=0x94 for an Icom on a non-default CI-V address, serial_handshake=None, and the like. DTR is always held low, and settings for DTR, RTS, DCD or PTT are refused: the rig is keyed only by command." />
+                <TextBlock Grid.Row="7" Text="rigctld" Classes="label" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding RigIsHamlib}" />
+                <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding RigctldPath}" Width="320" HorizontalAlignment="Left" IsVisible="{Binding RigIsHamlib}"
+                         Watermark="found by itself"
+                         ToolTip.Tip="rigctld's full path, only if it is somewhere the engine doesn't look (Homebrew, /usr/bin, /usr/local/bin, Hamlib's Windows install folder, the PATH)." />
+                <StackPanel Grid.Row="8" Grid.Column="1" Spacing="4" IsVisible="{Binding RigIsHamlib}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding RigHamlibText}" Classes="label" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="560"
+                               Foreground="{DynamicResource WarnText}" IsVisible="{Binding RigHamlibMissing}" />
+                    <TextBlock Text="{Binding RigHamlibText}" Classes="label" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="560"
+                               IsVisible="{Binding !RigHamlibMissing}" />
+                    <Button Classes="flat" Content="Look again" Command="{Binding RefreshHamlibCommand}" VerticalAlignment="Center"
+                            ToolTip.Tip="Look for rigctld again, after installing Hamlib" />
+                  </StackPanel>
+                  <TextBlock Classes="label" FontSize="11" TextWrapping="Wrap"
+                             Text="The engine starts rigctld with this rig and port when a USB receiver is connected, and stops it when the receiver is disconnected or the link is switched off: it never runs otherwise. Close any other program using the rig's port." />
+                </StackPanel>
               </Grid>
             </Border>
 
@@ -1106,7 +1139,7 @@
             </Border>
 
             <TextBlock TextWrapping="Wrap" Classes="label" FontSize="11"
-                       Text="Unless Key the rig is ticked above, the app never keys the rig: transmit with the rig's own mic, key or digital-mode program. While the rig transmits, the receiver is muted and the display is marked. DTR is always held low (it can be the rig's CW or FSK key line). Bias T on the receiver stays off while a rig link is set up, since its antenna shares a feed with the transmitter. Only one program can have a serial port: close 590Ctrl or any other program using the rig's port, give it the rig's other port, or choose TCI server and link through 590Ctrl." />
+                       Text="Unless Key the rig is ticked above, the app never keys the rig: transmit with the rig's own mic, key or digital-mode program. While the rig transmits, the receiver is muted and the display is marked. DTR is always held low on a serial port the app opens, Kenwood's or rigctld's (it can be the rig's CW or FSK key line). Bias T on the receiver stays off while a rig link is set up, since its antenna shares a feed with the transmitter. Only one program can have a serial port: close 590Ctrl or any other program using the rig's port, give it the rig's other port, or choose TCI server and link through 590Ctrl." />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

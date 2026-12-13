@@ -781,6 +781,31 @@ def check_usb(port, fails):
     expect("moxOffIsNoError", request(port, "POST", "api/tx/mox", {"on": False})[0] == 200)
     expect("tuneStillRefused", request(port, "POST", "api/tx/tun", {"on": True})[0] == 409)
     request(port, "POST", "api/rig", {"keyRig": False, "keyTimeoutSec": 180})
+    # rigctld and flrig (step 8): each to a port with nothing listening; the Hamlib on this computer.
+    expect("rigBadRigctldPort", request(port, "POST", "api/rig", {"rigctldPort": 70000})[0] == 400)
+    expect("rigBadFlrigPort", request(port, "POST", "api/rig", {"flrigPort": 0})[0] == 400)
+    expect("rigBadHamlibConf", request(port, "POST", "api/rig", {"hamlibConf": "civaddr=0x94 -m 2"})[0] == 400)
+    expect("rigBadRigctldPath", request(port, "POST", "api/rig", {"rigctldPath": "/no/such/rigctld"})[0] == 400)
+    _, hl = get_json(port, "api/rig/hamlib")
+    hl = hl or {}
+    expect("rigHamlibInfo", (hl.get("found") is True and len(hl.get("models") or []) > 100)
+           or (hl.get("found") is False and "rigctld was not found" in (hl.get("message") or "")), str(hl)[:160])
+    for kind, field, name in (("rigctld", "rigctldPort", "rigRigctld"), ("flrig", "flrigPort", "rigFlrig")):
+        st_code = request(port, "POST", "api/rig", {"enabled": True, "kind": kind, "host": "127.0.0.1", field: free})[0]
+        rig = {}
+        for _ in range(60):
+            _, rig = get_json(port, "api/rig")
+            rig = rig or {}
+            if rig.get("state") == "portError":
+                break
+            time.sleep(0.1)
+        expect(name, st_code == 200 and rig.get("state") == "portError"
+               and "nothing is listening" in (rig.get("message") or "")
+               and (rig.get("settings") or {}).get("kind") == kind and (rig.get("settings") or {}).get(field) == free,
+               str(rig)[:200])
+    # Hamlib's kind with no model chosen is not set up: no rigctld is started.
+    code, data = request(port, "POST", "api/rig", {"enabled": True, "kind": "hamlib", "hamlibModel": 0})
+    expect("rigHamlibNotSetUp", code == 200 and json.loads(data or "{}").get("state") == "off", (data or "")[:160])
     st_code, data = request(port, "POST", "api/rig", {"enabled": False, "kind": "kenwood"})
     expect("rigTciOff", st_code == 200 and json.loads(data or "{}").get("state") == "off", (data or "")[:120])
     expect("biasTAllowedAgain", request(port, "POST", "api/usb/receiver", {"biasT": False})[0] == 200)

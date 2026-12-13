@@ -145,6 +145,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         [nameof(RigBaud)] = Group.Rig, [nameof(RigRts)] = Group.Rig, [nameof(RigFollowRig)] = Group.Rig,
         [nameof(RigDriveRig)] = Group.Rig, [nameof(RigCwOffsetHz)] = Group.Rig, [nameof(RigMuteOnTransmit)] = Group.Rig,
         [nameof(RigHost)] = Group.Rig, [nameof(RigTciPort)] = Group.Rig,
+        [nameof(RigRigctldPort)] = Group.Rig, [nameof(RigFlrigPort)] = Group.Rig, [nameof(RigHamlibModel)] = Group.Rig,
+        [nameof(RigHamlibConf)] = Group.Rig, [nameof(RigctldPath)] = Group.Rig,
         [nameof(RigKeyRig)] = Group.Rig, [nameof(RigKeyTimeoutSec)] = Group.Rig,
         [nameof(ReleaseDelayMs)] = Group.TxAudio, [nameof(CfcFftSize)] = Group.TxAudio,
         [nameof(TxLowCutHz)] = Group.TxAudio, [nameof(TxHighCutHz)] = Group.TxAudio,

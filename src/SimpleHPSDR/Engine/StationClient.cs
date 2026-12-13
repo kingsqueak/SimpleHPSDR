@@ -62,12 +62,20 @@ public sealed record UsbReceiverChange
 }
 
 /// <summary>The rig link's settings: an analog rig controlled over CAT beside a USB receiver.
-/// Kind "kenwood" uses Port and Baud; kind "tci" uses Host and TciPort (an engine older than step 6 has neither).
-/// KeyRig: MOX and the engine's CAT and TCI servers key the rig over the link, for KeyTimeoutSec at most.</summary>
+/// Kind "kenwood" uses Port and Baud; "tci" Host and TciPort; "hamlib" (rigctld started by the engine) HamlibModel,
+/// Port, Baud, HamlibConf and RigctldPath; "rigctld" Host and RigctldPort; "flrig" Host and FlrigPort. An older engine
+/// lacks the later fields. KeyRig: MOX and the engine's CAT and TCI servers key the rig over the link, for KeyTimeoutSec at most.</summary>
 public sealed record RigLinkSettingsDto(
     bool Enabled, string Kind, string Port, int Baud, bool Rts, bool FollowRig, bool DriveRig,
     int CwOffsetHz, bool MuteOnTransmit, string Host = "", int TciPort = 40001,
-    bool KeyRig = false, int KeyTimeoutSec = 180);
+    bool KeyRig = false, int KeyTimeoutSec = 180,
+    int RigctldPort = 4532, int FlrigPort = 12345, int HamlibModel = 0, string HamlibConf = "", string RigctldPath = "");
+
+/// <summary>One of Hamlib's rig models (rigctld -l).</summary>
+public sealed record HamlibModelDto(int Id, string Mfg, string Model, string Status);
+
+/// <summary>The Hamlib on the engine's computer (GET api/rig/hamlib).</summary>
+public sealed record HamlibInfoDto(bool Found, string? Path, string? Version, string? Message, List<HamlibModelDto>? Models);
 
 /// <summary>The rig link (GET api/rig). State: "off" (not set up), "waiting" (set up; runs once a USB
 /// receiver is connected), "opening", "connected", "notAnswering", "poweredOff" or "portError".</summary>
@@ -91,6 +99,11 @@ public sealed record RigLinkChange
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? MuteOnTransmit { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? KeyRig { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? KeyTimeoutSec { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? RigctldPort { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? FlrigPort { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? HamlibModel { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? HamlibConf { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? RigctldPath { get; init; }
 
     /// <summary>The values in <paramref name="now"/> that differ from <paramref name="was"/>; null if none do.</summary>
     public static RigLinkChange? Between(RigLinkSettingsDto was, RigLinkSettingsDto now)
@@ -110,6 +123,11 @@ public sealed record RigLinkChange
             MuteOnTransmit = now.MuteOnTransmit != was.MuteOnTransmit ? now.MuteOnTransmit : null,
             KeyRig = now.KeyRig != was.KeyRig ? now.KeyRig : null,
             KeyTimeoutSec = now.KeyTimeoutSec != was.KeyTimeoutSec ? now.KeyTimeoutSec : null,
+            RigctldPort = now.RigctldPort != was.RigctldPort ? now.RigctldPort : null,
+            FlrigPort = now.FlrigPort != was.FlrigPort ? now.FlrigPort : null,
+            HamlibModel = now.HamlibModel != was.HamlibModel ? now.HamlibModel : null,
+            HamlibConf = now.HamlibConf != was.HamlibConf ? now.HamlibConf : null,
+            RigctldPath = now.RigctldPath != was.RigctldPath ? now.RigctldPath : null,
         };
         return c == new RigLinkChange() ? null : c;
     }
@@ -308,6 +326,8 @@ public sealed class StationClient : IDisposable
         (await _http.GetFromJsonAsync<RigLinkStatusDto>("api/rig", Json))!;
     public Task<RigLinkStatusDto> SetRigLinkAsync(RigLinkChange change) =>
         PostForAsync<RigLinkStatusDto>("api/rig", change);
+    public async Task<HamlibInfoDto> GetHamlibAsync(bool refresh = false) =>
+        (await _http.GetFromJsonAsync<HamlibInfoDto>(refresh ? "api/rig/hamlib?refresh=true" : "api/rig/hamlib", Json))!;
     public async Task<UsbDiscoveryDto> GetUsbDiscoveryAsync() =>
         (await _http.GetFromJsonAsync<UsbDiscoveryDto>("api/radios/usb", Json))!;
 

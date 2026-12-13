@@ -372,6 +372,30 @@ if (args.Contains("--usb"))
     svm.RigStateText = "Connected";
     svm.RigDetailText = "TS-590SG · 7.074000 MHz · USB-DATA";
     Shot(sw, "settings-rig-tci-1040x900");
+    // Hamlib: rigctld started here for an IC-7300.
+    foreach (var m in new[] { "Icom IC-7300 (3073)", "Icom IC-7300MK2 (3094)", "Kenwood TS-590SG (2037)", "Yaesu FTDX-10 (1042)" })
+        svm.RigHamlibModelNames.Add(m);
+    svm.RigKindIndex = 2;
+    svm.RigHamlibModelText = "Icom IC-7300 (3073)";
+    svm.RigBaud = 19200;
+    svm.RigPort = "/dev/cu.SLAB_USBtoUART";
+    svm.RigHamlibText = "Hamlib 4.7.2 2026-06-21T13:07:37Z SHA=40f63488f 64-bit · /opt/homebrew/bin/rigctld · 313 rig models";
+    svm.RigStateText = "Connected";
+    svm.RigDetailText = "Icom IC-7300 · 14.074000 MHz · USB-DATA";
+    Make(sw, 1040, 901); Pump(); Make(sw, 1040, 900); Shot(sw, "settings-rig-hamlib-1040x900");
+    // Hamlib not installed.
+    svm.RigHamlibMissing = true;
+    svm.RigHamlibText = "rigctld was not found. Install Hamlib (Homebrew: brew install hamlib), or give rigctld's path on the Rig page.";
+    svm.RigStateKind = "warn";
+    svm.RigStateText = "Can't use rigctld";
+    svm.RigDetailText = "rigctld on /dev/cu.SLAB_USBtoUART: rigctld was not found.";
+    Make(sw, 1040, 901); Pump(); Make(sw, 1040, 900); Shot(sw, "settings-rig-hamlib-missing-1040x900");
+    // flrig.
+    svm.RigKindIndex = 4;
+    svm.RigStateKind = "ok";
+    svm.RigStateText = "Connected";
+    svm.RigDetailText = "FTDX-10 · 7.074000 MHz · USB-DATA";
+    Make(sw, 1040, 901); Pump(); Make(sw, 1040, 900); Shot(sw, "settings-rig-flrig-1040x900");
     svm.Loading = true;
     Make(sw, W, H);
 }
