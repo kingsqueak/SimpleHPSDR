@@ -179,6 +179,23 @@ foreach (var (w, h, n0) in new[] { (1200.0, 760.0, "main-1200x760-desktop"), (90
     if (!main.IsVisible) main.Show();
     Shot(main, mainPrefix + n0);
 }
+// --hide-tx: the transmit controls shown, then hidden as a USB receiver does
+// (CanTransmit off with the view already up). Their "more" corner marks are
+// adorners in the window's adorner layer and must hide with them.
+if (args.Contains("--hide-tx"))
+{
+    int Marks() => main.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()
+        .Count(p => AdornerLayer.GetAdornedElement(p) is not null && p.IsEffectivelyVisible);
+    Make(main, 1200, 760);
+    Shot(main, mainPrefix + "main-1200x760-tx-shown");
+    var before = Marks();
+    SetProp(vm, "CanTransmit", false);
+    Shot(main, mainPrefix + "main-1200x760-tx-hidden");
+    var hidden = Marks();
+    SetProp(vm, "CanTransmit", true);
+    Pump();
+    report.AppendLine($"PROBE corner marks: {before} with TX shown, {hidden} with TX hidden, {Marks()} shown again");
+}
 // --retro: the panel alone too, with its SCOPE key off (and back on after).
 if (main.FindDescendantOfType<RetroMainView>() is { } retro)
 {

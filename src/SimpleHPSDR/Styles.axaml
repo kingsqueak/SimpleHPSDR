@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:SimpleHPSDR.Controls">
   <Styles.Resources>
     <ResourceDictionary>
       <ResourceDictionary.ThemeDictionaries>
@@ -163,12 +164,14 @@
     <Setter Property="Foreground" Value="White" />
   </Style>
 
-  <!-- Corner mark: this button has more on right-click (long press on a touch screen). -->
+  <!-- Corner mark: this button has more on right-click (long press on a touch screen).
+       It's an adorner, drawn in the window's adorner layer, so it has to be told to hide with its button. -->
   <Style Selector="Button.more, ToggleButton.more">
     <Setter Property="(AdornerLayer.Adorner)">
       <Template>
         <Path Data="M6 0 V6 H0 Z" Width="6" Height="6" Margin="0,0,3,3" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-              Fill="{DynamicResource TextMain}" Opacity="0.45" IsHitTestVisible="False" />
+              Fill="{DynamicResource TextMain}" Opacity="0.45" IsHitTestVisible="False"
+              c:AdornerVisibility.FollowAdorned="True" />
       </Template>
     </Setter>
   </Style>
