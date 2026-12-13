@@ -711,6 +711,36 @@ def check_usb(port, fails):
     expect("receiverChange", st_code == 200 and rx.get("gainStep") == 2 and rx.get("autoGain") is True
            and rx.get("antenna") == "Antenna B", f"{st_code} {str(rx)[:200]}")
     expect("receiverBadPpm", request(port, "POST", "api/usb/receiver", {"ppm": 500})[0] == 400)
+    # The rig link (step 5): an analog rig controlled beside the receiver. No rig here and no port is
+    # opened that exists, so nothing can be keyed or tuned: only the routes, the state and the bias T rule.
+    _, rig = get_json(port, "api/rig")
+    rig = rig or {}
+    expect("rigRead", rig.get("state") == "off" and isinstance(rig.get("ports"), list)
+           and (rig.get("settings") or {}).get("rts") is True and "dtr" not in (rig.get("settings") or {}),
+           str(rig)[:200])
+    expect("rigBadBaud", request(port, "POST", "api/rig", {"baud": 1234})[0] == 400)
+    st_code = request(port, "POST", "api/rig", {"enabled": True, "port": "/dev/shpsdr-no-such-port"})[0]
+    state = None
+    for _ in range(40):
+        _, rig = get_json(port, "api/rig")
+        state = (rig or {}).get("state")
+        if state == "portError":
+            break
+        time.sleep(0.1)
+    _, st = get_json(port, "api/state")
+    expect("rigSetUp", st_code == 200 and state == "portError" and (st or {}).get("rigLink") == "portError"
+           and (st or {}).get("rigTransmitting") is False, f"{st_code} {state} {(st or {}).get('rigLink')}")
+    expect("biasTRefused", request(port, "POST", "api/usb/receiver", {"biasT": True})[0] == 409)
+    st_code, data = request(port, "POST", "api/rig", {"enabled": False})
+    try:
+        rig = json.loads(data or "{}")
+    except ValueError:
+        rig = {}
+    time.sleep(0.3)
+    _, st = get_json(port, "api/state")
+    expect("rigOff", st_code == 200 and rig.get("state") == "off" and (st or {}).get("rigLink") is None,
+           f"{st_code} {str(rig)[:120]} {(st or {}).get('rigLink')}")
+    expect("biasTAllowedAgain", request(port, "POST", "api/usb/receiver", {"biasT": False})[0] == 200)
     _, st = get_json(port, "api/state")
     expect("stillConnected", (st or {}).get("connectedProtocol") == "USB")
     # The general disconnect, as the app's Disconnect button sends.
