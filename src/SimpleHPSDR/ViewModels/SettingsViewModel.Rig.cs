@@ -9,7 +9,7 @@ namespace SimpleHPSDR.ViewModels;
 /// Configuration > Rig: an analog transceiver controlled over CAT beside a USB receiver (the
 /// receiver shows the band, the rig transmits): on a serial port (Kenwood), or through a TCI
 /// server such as 590Ctrl, which then keeps the rig's port. The engine runs the link only while a USB receiver
-/// is the connected radio, and never keys the rig. Changes apply as they are made, like the rest of
+/// is the connected radio, and keys the rig only if "Key the rig" is ticked. Changes apply as they are made, like the rest of
 /// the window; the status line is read once a second while the page is showing.
 /// </summary>
 public sealed partial class SettingsViewModel
@@ -40,6 +40,9 @@ public sealed partial class SettingsViewModel
     [ObservableProperty] private bool _rigDriveRig = true;
     [ObservableProperty] private double _rigCwOffsetHz;
     [ObservableProperty] private bool _rigMuteOnTransmit = true;
+    /// <summary>MOX, and programs at this app's CAT or TCI server, key the rig over the link. Off as delivered.</summary>
+    [ObservableProperty] private bool _rigKeyRig;
+    [ObservableProperty] private double _rigKeyTimeoutSec = 180;
 
     private string RigKind => RigKinds[Math.Clamp(RigKindIndex, 0, RigKinds.Length - 1)].Kind;
     /// <summary>The serial port's rows show: a Kenwood link.</summary>
@@ -99,6 +102,8 @@ public sealed partial class SettingsViewModel
         RigDriveRig = s.DriveRig;
         RigCwOffsetHz = s.CwOffsetHz;
         RigMuteOnTransmit = s.MuteOnTransmit;
+        RigKeyRig = s.KeyRig;
+        RigKeyTimeoutSec = Math.Clamp(s.KeyTimeoutSec, 10, 600);
         if (s.Port.Length > 0 && !RigPorts.Contains(s.Port)) RigPorts.Add(s.Port);
         RigPort = s.Port.Length > 0 ? s.Port : null;
         RigHost = s.Host ?? "";
@@ -122,7 +127,9 @@ public sealed partial class SettingsViewModel
         (int)Math.Round(RigCwOffsetHz),
         RigMuteOnTransmit,
         (RigHost ?? "").Trim(),
-        (int)Math.Clamp(Math.Round(RigTciPort), 1, 65535));
+        (int)Math.Clamp(Math.Round(RigTciPort), 1, 65535),
+        RigKeyRig,
+        (int)Math.Clamp(Math.Round(RigKeyTimeoutSec), 10, 600));
 
     private async Task ApplyRigAsync()
     {
@@ -162,6 +169,7 @@ public sealed partial class SettingsViewModel
             "waiting" => ("off", "Set up. The link starts when a USB receiver is connected."),
             "opening" => ("warn", tci ? $"Connecting to {r.Settings.Host}:{r.Settings.TciPort}…" : $"Opening {r.Settings.Port}…"),
             "connected" => ("ok", !r.Transmitting ? "Connected"
+                : r.Keyed ? "Connected · the rig is keyed from here"
                 : r.Settings.MuteOnTransmit ? "Connected · the rig is transmitting (receiver muted)"
                 : "Connected · the rig is transmitting"),
             "notAnswering" => ("warn", "Not answering"),

@@ -488,7 +488,7 @@
             </TextBlock>
           </StackPanel>
         </Border>
-        <ToggleButton Grid.Column="7" Classes="seg t tx" Content="MOX" IsChecked="{Binding MoxOn}" IsEnabled="{Binding CanTransmit}" IsVisible="{Binding CanTransmit}" MinWidth="72" />
+        <ToggleButton Grid.Column="7" Classes="seg t tx" Content="MOX" IsChecked="{Binding MoxOn}" IsEnabled="{Binding MoxAvailable}" IsVisible="{Binding MoxAvailable}" MinWidth="72" />
         <ToggleButton Grid.Column="8" Classes="seg t tx" Content="TUNE" IsChecked="{Binding TunOn}" IsEnabled="{Binding CanTransmit}" IsVisible="{Binding CanTransmit}" MinWidth="72" />
       </Grid>
 

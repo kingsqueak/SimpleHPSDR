@@ -86,10 +86,13 @@ public sealed partial class MainViewModel
     {
         RigLinkActive = s.RigLink is not null;
         RigTransmitting = s.RigTransmitting;
+        RigKeyAvailable = s.RigKeyAvailable;
         RigLinkText = s.RigLink switch
         {
             null => "",
-            "connected" => s.RigTransmitting ? "Rig: transmitting" : "Rig: connected",
+            "connected" => s.RigKeyed ? "Rig: transmitting (keyed from here)"
+                : s.RigTransmitting ? "Rig: transmitting"
+                : s.RigKeyAvailable ? "Rig: connected · MOX keys it" : "Rig: connected",
             "opening" => "Rig: opening its port",
             "notAnswering" => "Rig: not answering (Config > Rig)",
             "poweredOff" => "Rig: switched off",
@@ -102,6 +105,7 @@ public sealed partial class MainViewModel
     {
         RigLinkActive = false;
         RigTransmitting = false;
+        RigKeyAvailable = false;
         RigLinkText = "";
         IsUsbRadio = false;
         UsbOverload = false;

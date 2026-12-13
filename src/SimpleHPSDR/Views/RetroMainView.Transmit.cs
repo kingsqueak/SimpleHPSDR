@@ -162,6 +162,8 @@ public partial class RetroMainView
     private void RefreshTransmit(MainViewModel vm, bool on)
     {
         foreach (var c in TransmitOnly) c.IsVisible = vm.CanTransmit;
+        // A USB receiver whose rig link keys the rig: SEND and the ON AIR lamp are all there is to show.
+        SendKey.IsVisible = OnAirLamp.IsVisible = vm.MoxAvailable;
 
         if (!on) _compLoaded = false;
         else if (!_compLoaded)

@@ -160,6 +160,12 @@ if (args.Contains("--usb"))
     SetProp(vm, "RigLinkActive", true);
     SetProp(vm, "RigTransmitting", true);
     SetProp(vm, "RigLinkText", "Rig: transmitting");
+    // --rig-key: "Key the rig" is on, so MOX shows (alone: TUNE and the rest stay hidden).
+    if (args.Contains("--rig-key"))
+    {
+        SetProp(vm, "RigKeyAvailable", true);
+        SetProp(vm, "RigLinkText", "Rig: transmitting (keyed from here)");
+    }
 }
 void Notify(object o, string n) => o.GetType().GetMethod("OnPropertyChanged", BindingFlags.NonPublic | BindingFlags.Instance, [typeof(string)])!.Invoke(o, [n]);
 vm.SidePanel = args.Contains("--side");
@@ -333,6 +339,11 @@ if (args.Contains("--usb"))
     svm.RigStateText = "Connected · the rig is transmitting (receiver muted)";
     svm.RigTransmittingNow = true;
     svm.RigDetailText = "TS-590SG · 14.074000 MHz · USB-DATA";
+    if (args.Contains("--rig-key"))
+    {
+        svm.RigKeyRig = true;
+        svm.RigStateText = "Connected · the rig is keyed from here";
+    }
 }
 var sw = Make(new SettingsWindow { DataContext = svm }, 1040, 720);
 sw.Show();

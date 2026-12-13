@@ -1073,6 +1073,20 @@
               </Grid>
             </Border>
 
+            <Border Classes="panel" IsEnabled="{Binding RigLoaded}">
+              <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                <TextBlock Text="Transmit" Classes="label" FontSize="12" VerticalAlignment="Center" />
+                <CheckBox Grid.Column="1" Content="Key the rig from here: MOX, and programs using this app's CAT or TCI server" IsChecked="{Binding RigKeyRig}" />
+                <TextBlock Grid.Row="1" Text="Time-out" Classes="label" FontSize="12" VerticalAlignment="Center" />
+                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" IsEnabled="{Binding RigKeyRig}">
+                  <NumericUpDown Value="{Binding RigKeyTimeoutSec}" Minimum="10" Maximum="600" Increment="10" FormatString="0" Width="140" />
+                  <TextBlock Text="seconds: the longest over keyed from here, then the rig is unkeyed" Classes="label" FontSize="11" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Grid.Row="2" Grid.Column="1" Classes="label" FontSize="11" TextWrapping="Wrap"
+                           Text="Off as delivered. When ticked, MOX appears in the main window and puts the rig in transmit; a logging or digital-mode program that keys this app's CAT or TCI server keys the rig too. Only the key goes through the app: the audio is the rig's own mic, or in a DATA mode its USB or accessory input, and CW comes from the rig's key or keyer. TUNE and the app's own transmit functions stay off. The rig is unkeyed when MOX goes off, at the time-out, when the receiver is disconnected and when the app quits. Set the rig's own time-out timer (TOT, in its menu) as well: it covers a pulled cable or a crash." />
+              </Grid>
+            </Border>
+
             <Border Classes="panel">
               <StackPanel Spacing="4">
                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -1092,7 +1106,7 @@
             </Border>
 
             <TextBlock TextWrapping="Wrap" Classes="label" FontSize="11"
-                       Text="The app never keys the rig: transmit with the rig's own mic, key or digital-mode program. While the rig transmits, the receiver is muted and the display is marked. DTR is always held low (it can be the rig's CW or FSK key line). Bias T on the receiver stays off while a rig link is set up, since its antenna shares a feed with the transmitter. Only one program can have a serial port: close 590Ctrl or any other program using the rig's port, give it the rig's other port, or choose TCI server and link through 590Ctrl." />
+                       Text="Unless Key the rig is ticked above, the app never keys the rig: transmit with the rig's own mic, key or digital-mode program. While the rig transmits, the receiver is muted and the display is marked. DTR is always held low (it can be the rig's CW or FSK key line). Bias T on the receiver stays off while a rig link is set up, since its antenna shares a feed with the transmitter. Only one program can have a serial port: close 590Ctrl or any other program using the rig's port, give it the rig's other port, or choose TCI server and link through 590Ctrl." />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

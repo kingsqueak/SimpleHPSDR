@@ -759,6 +759,28 @@ def check_usb(port, fails):
            and (rig.get("settings") or {}).get("kind") == "tci" and (rig.get("settings") or {}).get("tciPort") == free,
            str(rig)[:200])
     expect("biasTRefusedTci", request(port, "POST", "api/usb/receiver", {"biasT": True})[0] == 409)
+    # Keying the rig (step 7): off as delivered, with a time-out that can't be switched off; with it on
+    # and no rig answering, MOX is still refused. There is no rig here, so nothing can be keyed.
+    settings = rig.get("settings") or {}
+    expect("rigKeyOffByDefault", settings.get("keyRig") is False and settings.get("keyTimeoutSec") == 180, str(settings)[:200])
+    code, body = request(port, "POST", "api/tx/mox", {"on": True})
+    body = (body or b"").decode("utf-8", "replace") if isinstance(body, (bytes, bytearray)) else (body or "")
+    expect("moxRefusedKeyingOff", code == 409 and "switched off" in body, f"{code} {body[:120]}")
+    expect("rigBadKeyTimeout", request(port, "POST", "api/rig", {"keyTimeoutSec": 5})[0] == 400
+           and request(port, "POST", "api/rig", {"keyTimeoutSec": 0})[0] == 400)
+    code, data = request(port, "POST", "api/rig", {"keyRig": True, "keyTimeoutSec": 60})
+    settings = (json.loads(data or "{}").get("settings") or {})
+    expect("rigKeyOn", code == 200 and settings.get("keyRig") is True and settings.get("keyTimeoutSec") == 60, (data or "")[:200])
+    time.sleep(0.5)
+    code, body = request(port, "POST", "api/tx/mox", {"on": True})
+    body = (body or b"").decode("utf-8", "replace") if isinstance(body, (bytes, bytearray)) else (body or "")
+    _, st = get_json(port, "api/state")
+    expect("moxRefusedNoRig", code == 409 and "not answering" in body
+           and (st or {}).get("rigKeyAvailable") is False and (st or {}).get("rigKeyed") is False
+           and (st or {}).get("transmitAvailable") is False, f"{code} {body[:120]}")
+    expect("moxOffIsNoError", request(port, "POST", "api/tx/mox", {"on": False})[0] == 200)
+    expect("tuneStillRefused", request(port, "POST", "api/tx/tun", {"on": True})[0] == 409)
+    request(port, "POST", "api/rig", {"keyRig": False, "keyTimeoutSec": 180})
     st_code, data = request(port, "POST", "api/rig", {"enabled": False, "kind": "kenwood"})
     expect("rigTciOff", st_code == 200 and json.loads(data or "{}").get("state") == "off", (data or "")[:120])
     expect("biasTAllowedAgain", request(port, "POST", "api/usb/receiver", {"biasT": False})[0] == 200)

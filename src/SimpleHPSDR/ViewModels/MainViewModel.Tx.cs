@@ -36,20 +36,31 @@ public sealed partial class MainViewModel
     /// <summary>From the engine: false on a receiver with no transmitter (a USB
     /// receiver), or when the engine runs receive only. MOX, TUNE, VOX and
     /// 2-TONE are refused, and the transmit controls are hidden in every layout.</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(MiniMuteSpan))] private bool _canTransmit = true;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(MiniMuteSpan), nameof(MoxAvailable))] private bool _canTransmit = true;
+
+    /// <summary>From the engine: a USB receiver has a rig link that keys the rig (Configuration > Rig,
+    /// "Key the rig"), and the rig answers. MOX then shows and puts the rig in transmit; TUNE, VOX and
+    /// the rest of the transmit controls stay hidden, since nothing but the key goes through the app.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(MiniMuteSpan), nameof(MoxAvailable))] private bool _rigKeyAvailable;
+
+    /// <summary>MOX can key something: this radio's transmitter, or the rig beside a USB receiver.</summary>
+    public bool MoxAvailable => CanTransmit || RigKeyAvailable;
 
     /// <summary>The mini window's MUTE takes the whole row when there is no TX button beside it.</summary>
-    public int MiniMuteSpan => CanTransmit ? 1 : 2;
+    public int MiniMuteSpan => MoxAvailable ? 1 : 2;
 
-    private string NoTransmitText => _radio is { Usb: true }
-        ? "This radio is a receiver: it has no transmitter."
-        : "Transmit is not available: the engine is running receive only.";
+    private string NoTransmitText => _radio is not { Usb: true }
+        ? "Transmit is not available: the engine is running receive only."
+        : RigLinkActive
+            ? "This radio is a receiver. To key the rig from here, tick Key the rig in Configuration > Rig."
+            : "This radio is a receiver: it has no transmitter.";
 
     /// <summary>A key-down on a radio that can't transmit: put the button back
-    /// (after this change has finished) without sending anything, and say why.</summary>
-    private bool RefuseKey(bool value, Action unset)
+    /// (after this change has finished) without sending anything, and say why.
+    /// <paramref name="mox"/>: MOX, which can also key the rig beside a USB receiver.</summary>
+    private bool RefuseKey(bool value, Action unset, bool mox = false)
     {
-        if (!value || CanTransmit) return false;
+        if (!value || CanTransmit || (mox && RigKeyAvailable)) return false;
         Dispatcher.UIThread.Post(() =>
         {
             _applyingTx = true;
@@ -340,7 +351,7 @@ public sealed partial class MainViewModel
 
     partial void OnMoxOnChanged(bool value)
     {
-        if (RefuseKey(value, () => MoxOn = false)) return;
+        if (RefuseKey(value, () => MoxOn = false, mox: true)) return;
         if (!value) VoxSawUnkey(fromEngine: _applyingTx);
         if (!value && _keyboardHold)   // from the hang, the button or the engine
         {

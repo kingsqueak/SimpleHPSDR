@@ -62,16 +62,18 @@ public sealed record UsbReceiverChange
 }
 
 /// <summary>The rig link's settings: an analog rig controlled over CAT beside a USB receiver.
-/// Kind "kenwood" uses Port and Baud; kind "tci" uses Host and TciPort (an engine older than step 6 has neither).</summary>
+/// Kind "kenwood" uses Port and Baud; kind "tci" uses Host and TciPort (an engine older than step 6 has neither).
+/// KeyRig: MOX and the engine's CAT and TCI servers key the rig over the link, for KeyTimeoutSec at most.</summary>
 public sealed record RigLinkSettingsDto(
     bool Enabled, string Kind, string Port, int Baud, bool Rts, bool FollowRig, bool DriveRig,
-    int CwOffsetHz, bool MuteOnTransmit, string Host = "", int TciPort = 40001);
+    int CwOffsetHz, bool MuteOnTransmit, string Host = "", int TciPort = 40001,
+    bool KeyRig = false, int KeyTimeoutSec = 180);
 
 /// <summary>The rig link (GET api/rig). State: "off" (not set up), "waiting" (set up; runs once a USB
 /// receiver is connected), "opening", "connected", "notAnswering", "poweredOff" or "portError".</summary>
 public sealed record RigLinkStatusDto(
     RigLinkSettingsDto Settings, string State, string? Message, string? Model, long FrequencyHz,
-    string? Mode, bool Transmitting, string[]? Ports);
+    string? Mode, bool Transmitting, string[]? Ports, bool Keyed = false);
 
 /// <summary>A change to the rig link's settings: only the values given are sent.</summary>
 public sealed record RigLinkChange
@@ -87,6 +89,8 @@ public sealed record RigLinkChange
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? DriveRig { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? CwOffsetHz { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? MuteOnTransmit { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? KeyRig { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? KeyTimeoutSec { get; init; }
 
     /// <summary>The values in <paramref name="now"/> that differ from <paramref name="was"/>; null if none do.</summary>
     public static RigLinkChange? Between(RigLinkSettingsDto was, RigLinkSettingsDto now)
@@ -104,6 +108,8 @@ public sealed record RigLinkChange
             DriveRig = now.DriveRig != was.DriveRig ? now.DriveRig : null,
             CwOffsetHz = now.CwOffsetHz != was.CwOffsetHz ? now.CwOffsetHz : null,
             MuteOnTransmit = now.MuteOnTransmit != was.MuteOnTransmit ? now.MuteOnTransmit : null,
+            KeyRig = now.KeyRig != was.KeyRig ? now.KeyRig : null,
+            KeyTimeoutSec = now.KeyTimeoutSec != was.KeyTimeoutSec ? now.KeyTimeoutSec : null,
         };
         return c == new RigLinkChange() ? null : c;
     }
