@@ -267,7 +267,7 @@
                        ToolTip.Tip="Blue below S4, green S4-S9, orange to S9+15, red from S9+20. White mark: peak, held 3 s. Yellow mark: squelch, while it's on." />
           <!-- Transmit meters, laid out like the signal meter: readings above, bars below.
                ALC (DEV on FM) on the left, PWR and SWR on the right; the two bars are the same length. -->
-          <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0">
+          <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0" IsVisible="{Binding CanTransmit}">
             <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding TxLevelTip}">
               <TextBlock Text="{Binding TxLevelLabel}" Classes="label" FontSize="11" VerticalAlignment="Center" />
               <TextBlock Text="{Binding AlcText}" Width="40" VerticalAlignment="Center" FontSize="12" />
@@ -279,7 +279,7 @@
               <TextBlock Text="{Binding SwrText}" Width="34" VerticalAlignment="Center" FontSize="12" />
             </StackPanel>
           </Grid>
-          <Grid Grid.Row="3" Grid.ColumnSpan="2" ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,6,0,0">
+          <Grid Grid.Row="3" Grid.ColumnSpan="2" ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,6,0,0" IsVisible="{Binding CanTransmit}">
             <c:TxLevelBar Value="{Binding TxLevel}" Peak="{Binding TxLevelPeak}" WarnAt="{Binding TxLevelWarnAt}"
                           OverAt="{Binding TxLevelOverAt}" Height="8" ToolTip.Tip="{Binding TxLevelTip}" />
             <ProgressBar Grid.Column="1" Minimum="0" Maximum="{Binding PowerScaleWatts}" Value="{Binding FwdWatts}"
@@ -312,7 +312,7 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <!-- TX profile: loads at once, as in Config > TX Audio -->
-            <Button Classes="seg" Margin="8,0,0,0" MinWidth="52" MaxWidth="170"
+            <Button Classes="seg" Margin="8,0,0,0" MinWidth="52" MaxWidth="170" IsVisible="{Binding CanTransmit}"
                     ToolTip.Tip="TX profile: the TX Audio settings saved under a name. Choosing one loads it at once. Save, delete, import and export them in Config > TX Audio.">
               <StackPanel Orientation="Horizontal" Spacing="5">
                 <TextBlock Text="TX" Classes="label" FontSize="11" VerticalAlignment="Center" />
@@ -360,8 +360,27 @@
           <WrapPanel Grid.Row="1" Grid.Column="1" LineSpacing="4">
             <Button Classes="seg" Classes.lit="{Binding LnaOn}" Content="LNA" VerticalAlignment="Center"
                     IsVisible="{Binding ShowLna}" Command="{Binding ToggleLnaCommand}" ToolTip.Tip="{Binding LnaTip}" />
+            <Button Classes="seg" Classes.lit="{Binding UsbAutoLna}" Padding="8,2" VerticalAlignment="Center"
+                    IsVisible="{Binding IsUsbRadio}" ToolTip.Tip="The receiver's front end: antenna, LNA, IF gain, notch (blue = Auto LNA on)">
+              <StackPanel Spacing="-1">
+                <TextBlock Text="RF" FontSize="12" HorizontalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center">
+                  <TextBlock Text="{Binding UsbGainText}" Classes="val" />
+                  <TextBlock Text="▾" Classes="caret" />
+                </StackPanel>
+              </StackPanel>
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedLeft">
+                  <ContentControl Content="{Binding}" ContentTemplate="{StaticResource UsbReceiverPanel}" />
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+            <Border Background="#E5484D" CornerRadius="4" Padding="6,2" IsVisible="{Binding UsbOverload}"
+                    VerticalAlignment="Center" ToolTip.Tip="The receiver's converter is overloaded">
+              <TextBlock Text="OVL" FontSize="11" FontWeight="SemiBold" Foreground="White" />
+            </Border>
             <Button Classes="seg" Classes.lit="{Binding AutoAtt}" Padding="8,2" VerticalAlignment="Center"
-                    ToolTip.Tip="Front end: attenuator and preamp (blue = auto attenuation on)">
+                    IsVisible="{Binding IsNotUsbRadio}" ToolTip.Tip="Front end: attenuator and preamp (blue = auto attenuation on)">
               <StackPanel Spacing="-1">
                 <TextBlock Text="RFG" FontSize="12" HorizontalAlignment="Center" />
                 <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center">
@@ -664,7 +683,7 @@
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
         <!-- Antennas for the current band: one button, lit when TX and RX differ -->
         <Button Classes="seg" Classes.lit="{Binding AntennasDiffer}" Padding="8,2" VerticalAlignment="Center"
-                IsEnabled="{Binding AntennaBoxesEnabled}" ToolTip.Tip="TX and RX antenna for this band">
+                IsEnabled="{Binding AntennaBoxesEnabled}" IsVisible="{Binding IsNotUsbRadio}" ToolTip.Tip="TX and RX antenna for this band">
           <StackPanel Spacing="-1">
             <TextBlock Text="Ant" FontSize="12" HorizontalAlignment="Center" />
             <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center">
@@ -675,7 +694,7 @@
           <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedLeft">
               <StackPanel Spacing="4" VerticalAlignment="Center">
-                <Button Classes="seg ant" IsEnabled="{Binding AntennaBoxesEnabled}" ToolTip.Tip="TX antenna for this band">
+                <Button Classes="seg ant" IsEnabled="{Binding AntennaBoxesEnabled}" IsVisible="{Binding CanTransmit}" ToolTip.Tip="TX antenna for this band">
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="TX" FontSize="10" Opacity="0.7" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding TxAntLabel}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -813,10 +832,10 @@
         </DockPanel>
           <WrapPanel Name="TxBlock" LineSpacing="6" VerticalAlignment="Center">
           <ToggleButton Name="MoxToggle" Classes="seg tx txbig" Content="MOX" IsChecked="{Binding MoxOn}"
-                        IsEnabled="{Binding CanTransmit}" ToolTip.Tip="Transmit" />
+                        IsEnabled="{Binding CanTransmit}" IsVisible="{Binding CanTransmit}" ToolTip.Tip="Transmit" />
           <ToggleButton Name="TuneToggle" Classes="seg tx txbig" Content="TUNE" IsChecked="{Binding TunOn}"
-                        IsEnabled="{Binding CanTransmit}" ToolTip.Tip="Tune carrier at the tune drive level" />
-          <ToggleButton Classes="seg more" Content="VOX" IsChecked="{Binding VoxOn}" IsEnabled="{Binding CanTransmit}"
+                        IsEnabled="{Binding CanTransmit}" IsVisible="{Binding CanTransmit}" ToolTip.Tip="Tune carrier at the tune drive level" />
+          <ToggleButton Classes="seg more" Content="VOX" IsChecked="{Binding VoxOn}" IsEnabled="{Binding CanTransmit}" IsVisible="{Binding CanTransmit}"
                         ToolTip.Tip="Transmit when you speak. Use headphones, or the speakers will key it. Right-click for its settings." VerticalAlignment="Center">
             <ToggleButton.ContextFlyout>
               <Flyout Placement="TopEdgeAlignedLeft">
@@ -824,7 +843,7 @@
               </Flyout>
             </ToggleButton.ContextFlyout>
           </ToggleButton>
-          <ToggleButton Classes="seg ps more" Classes.locked="{Binding PsLocked}" Content="PS" IsChecked="{Binding PsOn}"
+          <ToggleButton Classes="seg ps more" Classes.locked="{Binding PsLocked}" Content="PS" IsChecked="{Binding PsOn}" IsVisible="{Binding CanTransmit}"
                         ToolTip.Tip="PureSignal adaptive predistortion. Right-click for two-tone, calibration and status." VerticalAlignment="Center">
             <ToggleButton.ContextFlyout>
               <Flyout Placement="TopEdgeAlignedLeft">
@@ -832,7 +851,7 @@
               </Flyout>
             </ToggleButton.ContextFlyout>
           </ToggleButton>
-          <Button Classes="seg more" Classes.lit="{Binding MonitorOn}" Content="{Binding MonitorLabel}" MinWidth="46"
+          <Button Classes="seg more" Classes.lit="{Binding MonitorOn}" Content="{Binding MonitorLabel}" MinWidth="46" IsVisible="{Binding CanTransmit}"
                   Command="{Binding CycleMonitorCommand}" VerticalAlignment="Center"
                   ToolTip.Tip="Click to step through Mon (hear your processed mic without transmitting; receive muted), TX Mon (hear yourself while transmitting), Mon+TX (both, to check for RF in your audio; receive muted), and off. Right-click for the level.">
             <Button.ContextFlyout>
@@ -845,7 +864,7 @@
               </Flyout>
             </Button.ContextFlyout>
           </Button>
-          <Button Classes="seg" VerticalAlignment="Center"
+          <Button Classes="seg" VerticalAlignment="Center" IsVisible="{Binding CanTransmit}"
                   ToolTip.Tip="Transmit levels and mic">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <TextBlock Text="TX" VerticalAlignment="Center" />
@@ -882,7 +901,7 @@
             </Button.Flyout>
           </Button>
           <!-- An amplifier is in line: its maximums and its own remembered levels -->
-          <Button Classes="seg more" Classes.lit="{Binding AmpOn}" Content="Amp" Command="{Binding ToggleAmpCommand}"
+          <Button Classes="seg more" Classes.lit="{Binding AmpOn}" Content="Amp" Command="{Binding ToggleAmpCommand}" IsVisible="{Binding CanTransmit}"
                   VerticalAlignment="Center" ToolTip.Tip="Amp: on (blue) while your amplifier is in line. Drive and Tune are then held to the amplifier&apos;s maximums and go back to the levels you last used with it. Off, the radio runs to full power with its own remembered levels. Right-click to set the maximums. It can&apos;t be switched while transmitting.">
             <Button.ContextFlyout>
               <Flyout Placement="TopEdgeAlignedLeft">
@@ -905,7 +924,7 @@
           </Button>
           </WrapPanel>
         <!-- Voice keyer: four buttons, F5 to F8. They wrap to their own line in a narrow window. -->
-        <ItemsControl Name="VkBlock" ItemsSource="{Binding VoiceKeyerSlots}" VerticalAlignment="Center">
+        <ItemsControl Name="VkBlock" ItemsSource="{Binding VoiceKeyerSlots}" VerticalAlignment="Center" IsVisible="{Binding CanTransmit}">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:VoiceKeyerSlot">

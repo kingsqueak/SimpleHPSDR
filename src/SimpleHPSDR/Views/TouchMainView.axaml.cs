@@ -503,6 +503,10 @@ public partial class TouchMainView : UserControl
             RefreshSlices();
         }
         else if (e.PropertyName is nameof(MainViewModel.TxRx)) RefreshSlices();
+        // A radio with no transmitter hides the Transmit tab: don't leave the drawer showing it.
+        else if (e.PropertyName is nameof(MainViewModel.CanTransmit)
+                 && sender is MainViewModel { CanTransmit: false } && ReferenceEquals(DrawerTabs.SelectedItem, TransmitTab))
+            DrawerTabs.SelectedIndex = 0;
         // Zooming: redraw now with the new span instead of waiting for the next
         // frame. At each whole zoom level the engine sends no frames for about
         // 130 ms while it rebuilds its analyser, and the picture froze then leapt.

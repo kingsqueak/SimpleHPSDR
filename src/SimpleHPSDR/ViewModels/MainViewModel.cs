@@ -1067,6 +1067,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (CwDecoderOn) await client.SetCwDecoderAsync(true);
             await ApplyRadioSpeakerAsync(client);
             await LoadFreeDvAsync();
+            await LoadUsbReceiverAsync(radio);
             IsConnected = true;
             LoadPsCorrectionForBand(force: true);   // needs IsConnected
             await LoadModeOptionsAsync();   // before the Mode popup's sliders can write defaults
@@ -1083,6 +1084,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             try { await client.DisconnectAsync(radio.Kind); } catch (Exception) { }
             IsConnected = false;
             ForgetLoadedSettings();
+            ForgetUsbReceiver();
             _statePoll.Stop();
             RadioLabel = "No radio";
             DisplayReset?.Invoke();
@@ -1102,6 +1104,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try { await _client.DisconnectAsync(_radio.Kind); } catch (Exception) { }
         IsConnected = false;
         ForgetLoadedSettings();
+        ForgetUsbReceiver();
         _statePoll.Stop();
         RadioLabel = "No radio";
         (SignalDbm, PeakDbm, SUnits) = (-140, -140, "S0");
@@ -1680,6 +1683,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 return;
             }
             CanTransmit = s.TransmitAvailable;
+            await PollUsbReceiverAsync();
             // The levels too: the engine recalls its own on a band or mode
             // change. Not just after a change here, which it may not have yet.
             ApplyTxLimits(s, levelsToo: !TxEditedLately);

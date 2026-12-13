@@ -147,8 +147,22 @@ public partial class RetroMainView
         QueueRefresh();
     }
 
+    // Everything on the panel that only matters with a transmitter: hidden on a receiver
+    // (a USB receiver, or the engine running receive only), keys, knobs, lamps and their labels.
+    private Control[] TransmitOnly => _transmitOnly ??=
+    [
+        SendKey, AtTuneKey, ThruAutoKey, VoiceKey, VoxKey, BreakInKey, MoniKey, ProcKey,
+        ProcInKnob, ProcOutKnob, MicKnob, PwrKnob, MeterSwrKey, MeterAlcKey,
+        CarKnob, MoniKnob, VoxDelayKnob, AntiVoxKnob, VoxGainKnob, TxAKey, TxBKey, TxMKey,
+        OnAirLamp, AtTuneLamp,
+        TxLabelMan, TxLabelSemi, TxLabelMoniOff, TxLabelProc, TxLabelMicPwr, TxLabelMeter, TxLabelSwr, TxLabelComp, TxLabelAlc, TxLabelIc, TxLabelVox, TxLabelCar, TxLabelMoni, TxLabelDelay, TxLabelAnti, TxLabelGain, TxLabelTx,
+    ];
+    private Control[]? _transmitOnly;
+
     private void RefreshTransmit(MainViewModel vm, bool on)
     {
+        foreach (var c in TransmitOnly) c.IsVisible = vm.CanTransmit;
+
         if (!on) _compLoaded = false;
         else if (!_compLoaded)
         {

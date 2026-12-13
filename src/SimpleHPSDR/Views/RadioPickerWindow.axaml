@@ -11,6 +11,8 @@
       <StackPanel Spacing="2">
         <TextBlock Text="Choose a radio" FontSize="18" FontWeight="SemiBold" />
         <TextBlock Text="{Binding Status}" Classes="label" FontSize="12" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding UsbNote}" IsVisible="{Binding UsbNote, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource WarnText}" />
       </StackPanel>
       <Button Grid.Column="1" Classes="flat" Content="Search again" Command="{Binding RefreshCommand}"
               IsEnabled="{Binding !Searching}" VerticalAlignment="Top" />

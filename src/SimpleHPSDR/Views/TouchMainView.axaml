@@ -124,17 +124,19 @@
                 </Grid>
 
                 <TextBlock Text="FRONT END" Classes="head" />
-                <Grid ColumnDefinitions="Auto,*,60" ColumnSpacing="10">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource UsbReceiverPanel}" IsVisible="{Binding IsUsbRadio}"
+                                HorizontalAlignment="Left" />
+                <Grid ColumnDefinitions="Auto,*,60" ColumnSpacing="10" IsVisible="{Binding IsNotUsbRadio}">
                   <TextBlock Text="ATT" Classes="label" FontSize="13" />
                   <Slider Grid.Column="1" Minimum="0" Maximum="31" Value="{Binding AttenDb}" VerticalAlignment="Center" />
                   <TextBlock Grid.Column="2" Text="{Binding AttenText}" VerticalAlignment="Center" />
                 </Grid>
                 <WrapPanel ItemSpacing="6" LineSpacing="6">
-                  <ToggleButton Classes="seg t" Content="Auto ATT" IsChecked="{Binding AutoAtt}" />
-                  <Button Classes="seg t" Classes.lit="{Binding PreampOn}" Command="{Binding CyclePreCommand}">
+                  <ToggleButton Classes="seg t" Content="Auto ATT" IsChecked="{Binding AutoAtt}" IsVisible="{Binding IsNotUsbRadio}" />
+                  <Button Classes="seg t" Classes.lit="{Binding PreampOn}" Command="{Binding CyclePreCommand}" IsVisible="{Binding IsNotUsbRadio}">
                     <StackPanel><TextBlock Text="Pre" HorizontalAlignment="Center" /><TextBlock Text="{Binding PreLabel}" Classes="sub" /></StackPanel>
                   </Button>
-                  <Button Classes="seg t" IsEnabled="{Binding AntennaBoxesEnabled}">
+                  <Button Classes="seg t" IsEnabled="{Binding AntennaBoxesEnabled}" IsVisible="{Binding IsNotUsbRadio}">
                     <StackPanel><TextBlock Text="RX ant" HorizontalAlignment="Center" /><TextBlock Text="{Binding RxAntLabel}" Classes="sub" /></StackPanel>
                     <Button.Flyout>
                       <Flyout Placement="RightEdgeAlignedTop">
@@ -143,7 +145,7 @@
                       </Flyout>
                     </Button.Flyout>
                   </Button>
-                  <Button Classes="seg t" IsEnabled="{Binding AntennaBoxesEnabled}">
+                  <Button Classes="seg t" IsEnabled="{Binding AntennaBoxesEnabled}" IsVisible="{Binding CanTransmit}">
                     <StackPanel><TextBlock Text="TX ant" HorizontalAlignment="Center" /><TextBlock Text="{Binding TxAntLabel}" Classes="sub" /></StackPanel>
                     <Button.Flyout>
                       <Flyout Placement="RightEdgeAlignedTop">
@@ -193,7 +195,7 @@
           </TabItem>
 
           <!-- Transmit tab -->
-          <TabItem Header="Transmit">
+          <TabItem Name="TransmitTab" Header="Transmit" IsVisible="{Binding CanTransmit}">
             <ScrollViewer>
               <StackPanel Spacing="4" Margin="0,4,8,8">
                 <WrapPanel ItemSpacing="6" LineSpacing="6" Margin="0,8,0,0">
@@ -292,7 +294,7 @@
                 <WrapPanel ItemSpacing="6" LineSpacing="6">
                   <Button Classes="seg t" Content="A1⇄A2" Command="{Binding SwapSlicesCommand}" IsEnabled="{Binding CanSwapSlices}"
                           ToolTip.Tip="Swap A1's and A2's frequencies (A1's and B1's on radios with one slice per panadapter)" />
-                  <Button Classes="seg t" Classes.lit="{Binding FullDuplex}" Content="DUP" Command="{Binding ToggleFullDuplexCommand}" />
+                  <Button Classes="seg t" Classes.lit="{Binding FullDuplex}" Content="DUP" Command="{Binding ToggleFullDuplexCommand}" IsVisible="{Binding CanTransmit}" />
                   <Button Name="AddSliceButton" Classes="seg t" Content="+" Click="AddSlice" IsEnabled="{Binding CanAddSlice}" />
                   <Button Classes="seg t" Classes.lit="{Binding VfoLocked}" Content="Lock VFO" Command="{Binding ToggleVfoLockCommand}" />
                 </WrapPanel>
@@ -481,13 +483,13 @@
                          FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
             </Grid>
             <c:SMeterBar Value="{Binding SignalDbm}" Peak="{Binding PeakDbm}" Squelch="{Binding SquelchMark}" Height="8" />
-            <TextBlock FontSize="11" Foreground="{DynamicResource TextMuted}">
+            <TextBlock FontSize="11" Foreground="{DynamicResource TextMuted}" IsVisible="{Binding CanTransmit}">
               <Run Text="{Binding FwdWatts, StringFormat={}{0:0} W}" /><Run Text="   SWR " /><Run Text="{Binding SwrText}" />
             </TextBlock>
           </StackPanel>
         </Border>
-        <ToggleButton Grid.Column="7" Classes="seg t tx" Content="MOX" IsChecked="{Binding MoxOn}" IsEnabled="{Binding CanTransmit}" MinWidth="72" />
-        <ToggleButton Grid.Column="8" Classes="seg t tx" Content="TUNE" IsChecked="{Binding TunOn}" IsEnabled="{Binding CanTransmit}" MinWidth="72" />
+        <ToggleButton Grid.Column="7" Classes="seg t tx" Content="MOX" IsChecked="{Binding MoxOn}" IsEnabled="{Binding CanTransmit}" IsVisible="{Binding CanTransmit}" MinWidth="72" />
+        <ToggleButton Grid.Column="8" Classes="seg t tx" Content="TUNE" IsChecked="{Binding TunOn}" IsEnabled="{Binding CanTransmit}" IsVisible="{Binding CanTransmit}" MinWidth="72" />
       </Grid>
 
       <!-- Bottom bar: listening and tuning -->
@@ -535,8 +537,15 @@
                         VerticalAlignment="Center" ToolTip.Tip="{Binding RxPanTip}" />
           </Grid>
           <Slider Minimum="0" Maximum="{Binding DriveCeilingPct}" Value="{Binding DrivePct}" VerticalAlignment="Center"
-                  Margin="6,0,0,0" IsVisible="{Binding !HasSliceB}" ToolTip.Tip="Transmit drive" />
-          <Button Grid.Column="1" Classes="seg t" MinWidth="64" ToolTip.Tip="Transmit drive: tap for its slider">
+                  Margin="6,0,0,0" ToolTip.Tip="Transmit drive">
+            <Slider.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="!HasSliceB" />
+                <Binding Path="CanTransmit" />
+              </MultiBinding>
+            </Slider.IsVisible>
+          </Slider>
+          <Button Grid.Column="1" Classes="seg t" MinWidth="64" IsVisible="{Binding CanTransmit}" ToolTip.Tip="Transmit drive: tap for its slider">
             <StackPanel><TextBlock Text="DRV" HorizontalAlignment="Center" /><TextBlock Text="{Binding DriveWattsText}" Classes="sub" /></StackPanel>
             <Button.Flyout>
               <Flyout Placement="TopEdgeAlignedLeft">
@@ -670,8 +679,14 @@
       </Border>
       <!-- Voice keyer: over the bottom of the waterfall, when turned on in REC's settings.
            Tap to transmit, tap again to stop; long press to set the label and recording. -->
-      <ItemsControl Grid.RowSpan="2" ItemsSource="{Binding VoiceKeyerSlots}" IsVisible="{Binding VoiceKeyerOnTouch}"
+      <ItemsControl Grid.RowSpan="2" ItemsSource="{Binding VoiceKeyerSlots}"
                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8" ZIndex="10">
+        <ItemsControl.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="VoiceKeyerOnTouch" />
+            <Binding Path="CanTransmit" />
+          </MultiBinding>
+        </ItemsControl.IsVisible>
         <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:VoiceKeyerSlot">

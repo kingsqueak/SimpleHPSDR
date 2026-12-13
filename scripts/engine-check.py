@@ -698,6 +698,19 @@ def check_usb(port, fails):
     expect("tunRefused", request(port, "POST", "api/tx/tun", {"on": True})[0] == 409)
     expect("p2Refused", request(port, "POST", "api/connect/p2",
                                 {"endpoint": "127.0.0.1:1024", "sampleRate": 192000, "force": True})[0] == 409)
+    # The receiver's own controls (step 4): read, change, a bad value refused. Saved by serial.
+    _, rx = get_json(port, "api/usb/receiver")
+    rx = rx or {}
+    expect("receiverRead", rx.get("connected") is True and rx.get("family") == "Test" and rx.get("serial") == "TONE0001",
+           str(rx)[:200])
+    st_code, data = request(port, "POST", "api/usb/receiver", {"gainStep": 2, "autoGain": True, "antenna": "B"})
+    try:
+        rx = json.loads(data or "{}")
+    except ValueError:
+        rx = {}
+    expect("receiverChange", st_code == 200 and rx.get("gainStep") == 2 and rx.get("autoGain") is True
+           and rx.get("antenna") == "Antenna B", f"{st_code} {str(rx)[:200]}")
+    expect("receiverBadPpm", request(port, "POST", "api/usb/receiver", {"ppm": 500})[0] == 400)
     _, st = get_json(port, "api/state")
     expect("stillConnected", (st or {}).get("connectedProtocol") == "USB")
     # The general disconnect, as the app's Disconnect button sends.
@@ -709,6 +722,10 @@ def check_usb(port, fails):
     status = request(port, "POST", "api/connect/usb", {"serial": "TONE0001", "family": "Test", "sampleRate": 192000}, timeout=20)[0]
     frames = check_stream(port, 3) if status == 200 else {}
     expect("reconnect", status == 200 and frames.get("Display") and frames.get("AudioPcm"), f"{status} {frames}")
+    # What was set in the first session comes back with the receiver.
+    _, rx = get_json(port, "api/usb/receiver")
+    rx = rx or {}
+    expect("receiverSaved", rx.get("gainStep") == 2 and rx.get("antenna") == "Antenna B", str(rx)[:200])
     expect("disconnectUsb", request(port, "POST", "api/disconnect/usb", {}, timeout=20)[0] == 200)
     return r
 

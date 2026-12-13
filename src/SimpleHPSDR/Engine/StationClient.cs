@@ -29,6 +29,41 @@ public sealed record AudioRouteRequest(
 public sealed record NativeAudioStatus(bool OutputOpen, bool Muted, NativeAudioDiagnostics? Diagnostics);
 public sealed record NativeAudioDiagnostics(long UnderrunSamplesTotal, int OutputSampleRateHz, int RingDepthSamples);
 
+/// <summary>The connected USB receiver's controls and state (GET api/usb/receiver). LNA steps
+/// are attenuation: 0 is the most gain. IF gain is given as a reduction, 20 to 59 dB.</summary>
+public sealed record UsbReceiverDto(
+    bool Connected, string? Family, string? Model, string? Serial, string[]? Antennas, string? Antenna,
+    bool AutoGain, int GainStep, int ActiveGainStep, int MaxGainStep, int MostGainSteps,
+    bool HasIfGain, bool IfAuto, int IfGainReductionDb, int MinIfGainReductionDb, int MaxIfGainReductionDb,
+    double GainDb, bool Overloaded, long OverloadCount,
+    bool HasBiasT, string? BiasTAntenna, bool BiasT, bool HasFmNotch, bool FmNotch, double Ppm,
+    bool HasZeroIf, bool ZeroIf, long LostSamples);
+
+/// <summary>A change to the USB receiver: only the values given are sent.</summary>
+public sealed record UsbReceiverChange
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Antenna { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? AutoGain { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? GainStep { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? IfAuto { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? IfGainReductionDb { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? FmNotch { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? BiasT { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Ppm { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? ZeroIf { get; init; }
+
+    /// <summary>This change with every value <paramref name="later"/> gives put over it.</summary>
+    public UsbReceiverChange Then(UsbReceiverChange later) => new()
+    {
+        Antenna = later.Antenna ?? Antenna, AutoGain = later.AutoGain ?? AutoGain, GainStep = later.GainStep ?? GainStep,
+        IfAuto = later.IfAuto ?? IfAuto, IfGainReductionDb = later.IfGainReductionDb ?? IfGainReductionDb,
+        FmNotch = later.FmNotch ?? FmNotch, BiasT = later.BiasT ?? BiasT, Ppm = later.Ppm ?? Ppm, ZeroIf = later.ZeroIf ?? ZeroIf,
+    };
+}
+
+/// <summary>Whether the engine looks for USB receivers, and what stands in the way (GET api/radios/usb).</summary>
+public sealed record UsbDiscoveryDto(bool Enabled, bool SdrPlayInstalled, string? Error);
+
 /// <summary>A connect attempt the engine refused, with its reason.</summary>
 public sealed record PaCalBandFailure(string Band, string Reason);
 
@@ -210,6 +245,14 @@ public sealed class StationClient : IDisposable
     public Task SetRxEqAsync(RxEqConfig cfg) => PostAsync("api/rx/eq", cfg);
 
     // ---- recorder (engine AudioRecorderService) ----
+    // ---- a USB receiver's controls ----
+    public async Task<UsbReceiverDto> GetUsbReceiverAsync() =>
+        (await _http.GetFromJsonAsync<UsbReceiverDto>("api/usb/receiver", Json))!;
+    public Task<UsbReceiverDto> SetUsbReceiverAsync(UsbReceiverChange change) =>
+        PostForAsync<UsbReceiverDto>("api/usb/receiver", change);
+    public async Task<UsbDiscoveryDto> GetUsbDiscoveryAsync() =>
+        (await _http.GetFromJsonAsync<UsbDiscoveryDto>("api/radios/usb", Json))!;
+
     public async Task<RecorderStatus> GetRecorderAsync() =>
         (await _http.GetFromJsonAsync<RecorderStatus>("api/recorder", Json))!;
     public Task<RecorderStatus> StartRecordingAsync(string file, bool mic, int receiver) =>

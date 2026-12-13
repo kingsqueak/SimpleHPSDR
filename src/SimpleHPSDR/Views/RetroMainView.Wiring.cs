@@ -161,6 +161,14 @@ public partial class RetroMainView
         });
         AttSwitch.Turned += (_, _) => Do(vm =>
         {
+            // A USB receiver has no attenuator: the four positions set its LNA step, from the most gain to the least.
+            if (vm.IsUsbRadio)
+            {
+                vm.UsbAutoLna = false;
+                vm.UsbLnaStep = Math.Round(vm.UsbLnaMax * AttSwitch.SelectedIndex / 3.0);
+                vm.Status = $"LNA {vm.UsbLnaText}";
+                return;
+            }
             int db = AttSwitch.SelectedIndex * 6;
             if (db > 0 && vm.PreampOn && !vm.AttOnRx2Jack) vm.PreampOn = false;
             vm.AttenDb = db;
@@ -298,7 +306,9 @@ public partial class RetroMainView
         PitchKnob.Value = vm.CwSidetoneHz;
         KeySpeedKnob.Value = vm.CwWpm;
         AgcSwitch.SelectedIndex = vm.AgcAuto ? 1 : vm.AgcSpeedLabel switch { "Off" => 0, "Fast" => 2, "Med" => 3, _ => 4 };
-        AttSwitch.SelectedIndex = Math.Clamp((int)Math.Round(vm.AttenDb / 6), 0, 3);
+        AttSwitch.SelectedIndex = vm.IsUsbRadio
+            ? Math.Clamp((int)Math.Round(3 * vm.UsbLnaStep / Math.Max(1, vm.UsbLnaMax)), 0, 3)
+            : Math.Clamp((int)Math.Round(vm.AttenDb / 6), 0, 3);
         if (on && _nbLoadedRx != active)
         {
             _nbLoadedRx = active;

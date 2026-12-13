@@ -56,6 +56,57 @@
       <Button Classes="flat" Content="Reset to 0" Command="{Binding ResetSMeterTrimCommand}" />
     </StackPanel>
   </DataTemplate>
+  <!-- A USB receiver's front end (SDRplay RSP), in place of ATT and the preamp -->
+  <DataTemplate x:Key="UsbReceiverPanel" x:DataType="vm:MainViewModel">
+    <StackPanel Width="340" Spacing="10" Margin="4">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding UsbStatusText}" Classes="label" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <Border Grid.Column="1" Background="#E5484D" CornerRadius="4" Padding="6,2" IsVisible="{Binding UsbOverload}"
+                VerticalAlignment="Center" ToolTip.Tip="The receiver's converter is overloaded: more LNA steps, or Auto LNA">
+          <TextBlock Text="OVL" FontSize="11" FontWeight="SemiBold" Foreground="White" />
+        </Border>
+      </Grid>
+      <Grid ColumnDefinitions="64,*" IsVisible="{Binding ShowUsbAntenna}">
+        <TextBlock Text="Antenna" Classes="label" FontSize="12" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" ItemsSource="{Binding UsbAntennaChoices}" SelectedItem="{Binding UsbAntenna}"
+                  HorizontalAlignment="Stretch" ToolTip.Tip="The receiver's socket your antenna feed is on. Remembered for this receiver." />
+      </Grid>
+      <Grid ColumnDefinitions="64,*,118" ColumnSpacing="8">
+        <TextBlock Text="LNA" Classes="label" FontSize="12" VerticalAlignment="Center" />
+        <Slider Grid.Column="1" Minimum="0" Maximum="{Binding UsbLnaMax}" Value="{Binding UsbLnaStep}" VerticalAlignment="Center"
+                TickFrequency="1" IsSnapToTickEnabled="True"
+                ToolTip.Tip="The front end's attenuation step: left is the most gain. With Auto LNA on, the most gain the receiver may use." />
+        <TextBlock Grid.Column="2" Text="{Binding UsbLnaText}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </Grid>
+      <Grid ColumnDefinitions="64,*,118" ColumnSpacing="8" IsVisible="{Binding UsbHasIfGain}">
+        <TextBlock Text="IF gain" Classes="label" FontSize="12" VerticalAlignment="Center" />
+        <Slider Grid.Column="1" Minimum="0" Maximum="{Binding UsbIfGainMax}" Value="{Binding UsbIfGain}" VerticalAlignment="Center"
+                TickFrequency="1" IsSnapToTickEnabled="True" IsEnabled="{Binding !UsbIfAuto}"
+                ToolTip.Tip="The receiver's IF gain, held where you set it while Auto IF is off" />
+        <TextBlock Grid.Column="2" Text="{Binding UsbIfGainText}" FontSize="12" VerticalAlignment="Center" />
+      </Grid>
+      <WrapPanel ItemSpacing="6" LineSpacing="6">
+        <ToggleButton Classes="seg" Content="Auto LNA" IsChecked="{Binding UsbAutoLna}"
+                      ToolTip.Tip="The receiver steps its LNA down when it overloads and back up when it can (blue = on)" />
+        <ToggleButton Classes="seg" Content="Auto IF" IsChecked="{Binding UsbIfAuto}" IsVisible="{Binding UsbHasIfGain}"
+                      ToolTip.Tip="The IF gain follows the level of the band (blue = on). Off holds it, so the noise floor on the display stays put." />
+        <ToggleButton Classes="seg" Content="MW/FM notch" IsChecked="{Binding UsbFmNotch}" IsVisible="{Binding UsbHasFmNotch}"
+                      ToolTip.Tip="The receiver's notch filters for the AM and FM broadcast bands, for a strong local station (blue = on)" />
+        <ToggleButton Classes="seg" Content="Zero IF" IsChecked="{Binding UsbZeroIf}" IsVisible="{Binding UsbHasZeroIf}"
+                      ToolTip.Tip="Zero IF instead of low IF. Low IF has no spike at the centre of the display; zero IF may suit a direct antenna feed. The receiver restarts: a second or two of silence." />
+      </WrapPanel>
+      <Grid ColumnDefinitions="64,Auto,*" ColumnSpacing="8">
+        <TextBlock Text="Ppm" Classes="label" FontSize="12" VerticalAlignment="Center" />
+        <NumericUpDown Grid.Column="1" Value="{Binding UsbPpm}" Minimum="-200" Maximum="200" Increment="0.1" FormatString="0.0"
+                       Width="120" ToolTip.Tip="Corrects the receiver's frequency error, in parts per million. Zero beat a standard (WWV) and adjust." />
+      </Grid>
+      <StackPanel Spacing="4" IsVisible="{Binding UsbHasBiasT}">
+        <ToggleButton Classes="seg" Content="{Binding UsbBiasTText}" IsChecked="{Binding UsbBiasT}" ToolTip.Tip="{Binding UsbBiasTTip}" />
+        <TextBlock Text="{Binding UsbBiasTTip}" IsVisible="{Binding UsbBiasT}" Foreground="{DynamicResource WarnText}"
+                   FontSize="11" TextWrapping="Wrap" />
+      </StackPanel>
+    </StackPanel>
+  </DataTemplate>
   <DataTemplate x:Key="ModeOptionsPanel" x:DataType="vm:MainViewModel">
     <Panel Width="340" Margin="4">
       <StackPanel Spacing="8" IsVisible="{Binding ModeIsAm}">

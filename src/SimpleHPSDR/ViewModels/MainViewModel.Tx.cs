@@ -35,8 +35,11 @@ public sealed partial class MainViewModel
 
     /// <summary>From the engine: false on a receiver with no transmitter (a USB
     /// receiver), or when the engine runs receive only. MOX, TUNE, VOX and
-    /// 2-TONE are refused and their buttons disabled.</summary>
-    [ObservableProperty] private bool _canTransmit = true;
+    /// 2-TONE are refused, and the transmit controls are hidden in every layout.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(MiniMuteSpan))] private bool _canTransmit = true;
+
+    /// <summary>The mini window's MUTE takes the whole row when there is no TX button beside it.</summary>
+    public int MiniMuteSpan => CanTransmit ? 1 : 2;
 
     private string NoTransmitText => _radio is { Usb: true }
         ? "This radio is a receiver: it has no transmitter."

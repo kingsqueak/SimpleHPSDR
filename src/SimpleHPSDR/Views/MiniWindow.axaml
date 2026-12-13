@@ -45,7 +45,7 @@
                        Height="8" Margin="0,6,0,0" />
           <!-- Transmit meters, laid out like the signal meter: readings above, bars below.
                ALC (DEV on FM) on the left, PWR and SWR on the right; the two bars are the same length. -->
-          <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0">
+          <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0" IsVisible="{Binding CanTransmit}">
             <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding TxLevelTip}">
               <TextBlock Text="{Binding TxLevelLabel}" Classes="label" FontSize="11" VerticalAlignment="Center" />
               <TextBlock Text="{Binding AlcText}" Width="40" VerticalAlignment="Center" FontSize="12" />
@@ -57,7 +57,7 @@
               <TextBlock Text="{Binding SwrText}" Width="34" VerticalAlignment="Center" FontSize="12" />
             </StackPanel>
           </Grid>
-          <Grid Grid.Row="3" Grid.ColumnSpan="2" ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,6,0,0">
+          <Grid Grid.Row="3" Grid.ColumnSpan="2" ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,6,0,0" IsVisible="{Binding CanTransmit}">
             <c:TxLevelBar Value="{Binding TxLevel}" Peak="{Binding TxLevelPeak}" WarnAt="{Binding TxLevelWarnAt}"
                           OverAt="{Binding TxLevelOverAt}" Height="8" ToolTip.Tip="{Binding TxLevelTip}" />
             <ProgressBar Grid.Column="1" Minimum="0" Maximum="{Binding PowerScaleWatts}" Value="{Binding FwdWatts}"
@@ -76,11 +76,11 @@
       </Panel>
 
       <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-        <Border Name="MuteButton" Classes="minibutton" Classes.muted="{Binding Muted}" Cursor="Hand">
+        <Border Name="MuteButton" Grid.ColumnSpan="{Binding MiniMuteSpan}" Classes="minibutton" Classes.muted="{Binding Muted}" Cursor="Hand">
           <TextBlock Text="MUTE" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
         </Border>
         <Border Name="TxButton" Grid.Column="1" Classes="minibutton tx" Classes.keyed="{Binding MoxOn}" Cursor="Hand"
-                IsEnabled="{Binding CanTransmit}" ToolTip.Tip="Transmits while held down">
+                IsEnabled="{Binding CanTransmit}" IsVisible="{Binding CanTransmit}" ToolTip.Tip="Transmits while held down">
           <TextBlock Text="TX" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="White" />
         </Border>
       </Grid>

@@ -1,0 +1,213 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using SimpleHPSDR.Engine;
+
+namespace SimpleHPSDR.ViewModels;
+
+/// <summary>
+/// A USB receiver's own front end (SDRplay RSP), in place of the HPSDR attenuator and preamp:
+/// antenna socket, LNA step (automatic or by hand), IF gain, the MW/FM notch, the bias T, a
+/// frequency correction, zero IF, and an overload light. The engine saves each change for the
+/// receiver's serial number and puts it back at the next connect. Read once a second with the
+/// state; a change is sent at once, the latest winning while one is in flight.
+/// </summary>
+public sealed partial class MainViewModel
+{
+    /// <summary>The connected radio is a USB receiver: its controls replace ATT and the preamp,
+    /// and the transmit controls are hidden.</summary>
+    [ObservableProperty] private bool _isUsbRadio;
+    public bool IsNotUsbRadio => !IsUsbRadio;
+    partial void OnIsUsbRadioChanged(bool value) => OnPropertyChanged(nameof(IsNotUsbRadio));
+
+    [ObservableProperty] private string[] _usbAntennaChoices = [];
+    [ObservableProperty] private string? _usbAntenna;
+    [ObservableProperty] private bool _showUsbAntenna;
+
+    [ObservableProperty] private bool _usbAutoLna;
+    [ObservableProperty] private double _usbLnaStep;
+    [ObservableProperty] private double _usbLnaMax = 1;
+    [ObservableProperty] private string _usbLnaText = "";
+
+    [ObservableProperty] private bool _usbHasIfGain;
+    [ObservableProperty] private bool _usbIfAuto;
+    /// <summary>IF gain in dB above the least the receiver has (the engine counts it as a reduction).</summary>
+    [ObservableProperty] private double _usbIfGain;
+    [ObservableProperty] private double _usbIfGainMax = 39;
+    [ObservableProperty] private string _usbIfGainText = "";
+
+    [ObservableProperty] private bool _usbHasFmNotch;
+    [ObservableProperty] private bool _usbFmNotch;
+    [ObservableProperty] private bool _usbHasBiasT;
+    [ObservableProperty] private bool _usbBiasT;
+    [ObservableProperty] private string _usbBiasTText = "Bias T";
+    [ObservableProperty] private string _usbBiasTTip = "";
+    [ObservableProperty] private decimal _usbPpm;
+    [ObservableProperty] private bool _usbHasZeroIf;
+    [ObservableProperty] private bool _usbZeroIf;
+
+    /// <summary>The receiver's converter overloaded in the last second.</summary>
+    [ObservableProperty] private bool _usbOverload;
+    /// <summary>The front-end button's text: the receiver's total gain.</summary>
+    [ObservableProperty] private string _usbGainText = "";
+    [ObservableProperty] private string _usbStatusText = "";
+
+    private bool _applyingUsb;
+    private int _usbMaxIfGr = 59;
+    private string? _usbBiasTSocket;
+    private long _usbOverloads = -1;
+    private DateTime _usbEditedUtc;
+    private UsbReceiverChange? _usbPending;
+    private bool _usbSending;
+
+    // After the connect: a USB receiver shows its own controls; any other radio hides them.
+    private async Task LoadUsbReceiverAsync(RadioChoice radio)
+    {
+        IsUsbRadio = radio.Usb;
+        _usbOverloads = -1;
+        UsbOverload = false;
+        if (!radio.Usb || _client is null) return;
+        try { ApplyUsbStatus(await _client.GetUsbReceiverAsync(), settingsToo: true); }
+        catch (Exception) { }
+    }
+
+    private void ForgetUsbReceiver()
+    {
+        IsUsbRadio = false;
+        UsbOverload = false;
+        _usbPending = null;
+    }
+
+    private async Task PollUsbReceiverAsync()
+    {
+        if (!IsUsbRadio || _client is null) return;
+        try
+        {
+            // Not over a change the operator is still making: the reply to it puts the controls right.
+            bool editing = _usbSending || DateTime.UtcNow - _usbEditedUtc < TimeSpan.FromSeconds(1.5);
+            ApplyUsbStatus(await _client.GetUsbReceiverAsync(), settingsToo: !editing);
+        }
+        catch (Exception) { }
+    }
+
+    private void ApplyUsbStatus(UsbReceiverDto r, bool settingsToo)
+    {
+        if (!r.Connected) return;
+        _applyingUsb = true;
+        try
+        {
+            if (settingsToo)
+            {
+                UsbAntennaChoices = r.Antennas ?? [];
+                UsbAntenna = r.Antenna;
+                ShowUsbAntenna = UsbAntennaChoices.Length > 1;
+                UsbLnaMax = Math.Max(1, r.MaxGainStep);
+                UsbAutoLna = r.AutoGain;
+                UsbLnaStep = Math.Min(r.GainStep, r.MaxGainStep);
+                UsbHasIfGain = r.HasIfGain;
+                _usbMaxIfGr = r.MaxIfGainReductionDb;
+                UsbIfGainMax = Math.Max(1, r.MaxIfGainReductionDb - r.MinIfGainReductionDb);
+                UsbIfAuto = r.IfAuto;
+                UsbHasFmNotch = r.HasFmNotch;
+                UsbFmNotch = r.FmNotch;
+                UsbHasBiasT = r.HasBiasT;
+                UsbBiasT = r.BiasT;
+                UsbPpm = (decimal)Math.Round(r.Ppm, 1);
+                UsbHasZeroIf = r.HasZeroIf;
+                UsbZeroIf = r.ZeroIf;
+            }
+            // What the automatic loops move: always shown as it is now.
+            if (settingsToo || UsbIfAuto) UsbIfGain = r.MaxIfGainReductionDb - r.IfGainReductionDb;
+            UsbLnaText = r.AutoGain
+                ? $"step {r.ActiveGainStep} (auto, from {Math.Min(r.GainStep, r.MaxGainStep)})"
+                : $"step {r.ActiveGainStep} of {r.MaxGainStep}";
+            UsbIfGainText = $"{r.MaxIfGainReductionDb - r.IfGainReductionDb} dB" + (r.IfAuto ? " (auto)" : "");
+            _usbBiasTSocket = r.BiasTAntenna;
+            string socket = r.BiasTAntenna ?? "its antenna socket";
+            UsbBiasTText = r.BiasTAntenna is { } a ? $"Bias T ({a})" : "Bias T";
+            UsbBiasTTip = $"Puts DC on {socket} to power a preamp at the antenna. Only with one there: never on a"
+                + " socket wired to a transmitter's receive output or an antenna split, and never into a coax switch or"
+                + " a tuner that passes DC.";
+            bool newOverload = _usbOverloads >= 0 && r.OverloadCount > _usbOverloads;
+            _usbOverloads = r.OverloadCount;
+            UsbOverload = r.Overloaded || newOverload;
+            UsbGainText = $"{r.GainDb:F0} dB";
+            UsbStatusText = $"{r.Model} {r.Serial} · total gain {r.GainDb:F0} dB"
+                + (r.LostSamples > 0 ? $" · {r.LostSamples:N0} samples lost" : "");
+        }
+        finally { _applyingUsb = false; }
+    }
+
+    // ---- the operator's changes ---------------------------------------------------------------
+
+    partial void OnUsbAntennaChanged(string? value)
+    {
+        if (value is null) return;
+        if (!_applyingUsb && _radio is { Usb: true, Serial: { } serial })
+        {
+            // The picker offers the same socket next time.
+            _settings.UsbAntennas[serial] = value;
+            _settings.Save();
+        }
+        SendUsb(new UsbReceiverChange { Antenna = value });
+    }
+
+    partial void OnUsbAutoLnaChanged(bool value) => SendUsb(new UsbReceiverChange { AutoGain = value });
+    partial void OnUsbLnaStepChanged(double value) => SendUsb(new UsbReceiverChange { GainStep = (int)Math.Round(value) });
+
+    partial void OnUsbIfAutoChanged(bool value) =>
+        // Off: held where it is now, not where it was last set by hand.
+        SendUsb(new UsbReceiverChange { IfAuto = value, IfGainReductionDb = value ? null : IfGrOf(UsbIfGain) });
+
+    partial void OnUsbIfGainChanged(double value)
+    {
+        if (UsbIfAuto) return;   // moved by the poll, not the operator
+        SendUsb(new UsbReceiverChange { IfGainReductionDb = IfGrOf(value) });
+    }
+
+    private int IfGrOf(double gain) => _usbMaxIfGr - (int)Math.Round(gain);
+
+    partial void OnUsbFmNotchChanged(bool value) => SendUsb(new UsbReceiverChange { FmNotch = value });
+
+    partial void OnUsbBiasTChanged(bool value)
+    {
+        SendUsb(new UsbReceiverChange { BiasT = value });
+        if (value && !_applyingUsb) Status = $"Bias T on: DC is on {_usbBiasTSocket ?? "the antenna socket"}.";
+    }
+
+    partial void OnUsbPpmChanged(decimal value) => SendUsb(new UsbReceiverChange { Ppm = (double)value });
+
+    partial void OnUsbZeroIfChanged(bool value)
+    {
+        SendUsb(new UsbReceiverChange { ZeroIf = value });
+        if (!_applyingUsb) Status = "The receiver restarts for the change of IF: a second or two of silence.";
+    }
+
+    private async void SendUsb(UsbReceiverChange change)
+    {
+        if (_applyingUsb || _applyingState || !IsUsbRadio || _client is not { } client) return;
+        _usbEditedUtc = DateTime.UtcNow;
+        _usbPending = _usbPending is null ? change : _usbPending.Then(change);
+        if (_usbSending) return;
+        _usbSending = true;
+        try
+        {
+            while (_usbPending is { } next)
+            {
+                _usbPending = null;
+                try
+                {
+                    var reply = await client.SetUsbReceiverAsync(next);
+                    ApplyUsbStatus(reply, settingsToo: _usbPending is null);
+                }
+                catch (Exception ex)
+                {
+                    Status = $"The receiver did not take the change: {ex.Message}";
+                }
+            }
+        }
+        finally
+        {
+            _usbSending = false;
+            _usbEditedUtc = DateTime.UtcNow;
+        }
+    }
+}

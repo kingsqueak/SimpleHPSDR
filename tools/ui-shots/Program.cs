@@ -129,6 +129,33 @@ SetProp(vm, "AntennaBoxesEnabled", true);
 SetProp(vm, "VfoHz", 14_225_000L);
 foreach (var (slot, lbl, lo, hi) in new[] { ("F1", "5.0k", 63, 5000), ("F2", "4.0k", 100, 4000), ("F3", "3.5k", 100, 3500), ("F4", "3.0k", 100, 3000), ("F5", "2.8k", 100, 2800) })
     vm.Filters.Add(new FilterSlot(SimpleHPSDR.Contracts.RxMode.USB, new SimpleHPSDR.Engine.FilterPreset(slot, lbl, lo, hi), _ => Task.CompletedTask, _ => Task.CompletedTask, _ => Task.CompletedTask) { IsSelected = slot == "F2" });
+// --usb: a USB receiver (SDRplay RSPdx) connected: no transmitter, its own front end in place of ATT.
+if (args.Contains("--usb"))
+{
+    SetProp(vm, "RadioLabel", "RSPdx 2001068442");
+    SetProp(vm, "CanTransmit", false);
+    SetProp(vm, "IsUsbRadio", true);
+    SetProp(vm, "UsbAntennaChoices", new[] { "Antenna A", "Antenna B", "Antenna C" });
+    SetProp(vm, "UsbAntenna", "Antenna C");
+    SetProp(vm, "ShowUsbAntenna", true);
+    SetProp(vm, "UsbLnaMax", 19.0);
+    SetProp(vm, "UsbAutoLna", true);
+    SetProp(vm, "UsbLnaStep", 2.0);
+    SetProp(vm, "UsbLnaText", "step 5 (auto, from 2)");
+    SetProp(vm, "UsbHasIfGain", true);
+    SetProp(vm, "UsbIfAuto", true);
+    SetProp(vm, "UsbIfGain", 21.0);
+    SetProp(vm, "UsbIfGainText", "21 dB (auto)");
+    SetProp(vm, "UsbHasFmNotch", true);
+    SetProp(vm, "UsbHasBiasT", true);
+    SetProp(vm, "UsbBiasT", true);
+    SetProp(vm, "UsbBiasTText", "Bias T (Antenna B)");
+    SetProp(vm, "UsbBiasTTip", "Puts DC on Antenna B to power a preamp at the antenna. Only with one there: never on a socket wired to a transmitter's receive output or an antenna split, and never into a coax switch or a tuner that passes DC.");
+    SetProp(vm, "UsbHasZeroIf", true);
+    SetProp(vm, "UsbOverload", true);
+    SetProp(vm, "UsbGainText", "42 dB");
+    SetProp(vm, "UsbStatusText", "RSPdx 2001068442 · total gain 42 dB");
+}
 void Notify(object o, string n) => o.GetType().GetMethod("OnPropertyChanged", BindingFlags.NonPublic | BindingFlags.Instance, [typeof(string)])!.Invoke(o, [n]);
 vm.SidePanel = args.Contains("--side");
 var main = new MainWindow { DataContext = vm };

@@ -29,7 +29,8 @@ public partial class RetroMainView
     {
         // ---- upper left ----
         Tip(PowerKey, "POWER: choose a radio and connect.\nWhile connected, hold it for a second to disconnect and choose another.");
-        Tip(AttSwitch, "ATT: the attenuator, 0, 6, 12 or 18 dB. A step above 0 turns the preamp off.");
+        Tip(AttSwitch, "ATT: the attenuator, 0, 6, 12 or 18 dB. A step above 0 turns the preamp off."
+            + " On a USB receiver, its LNA step instead: from the most gain to the least (turns Auto LNA off).");
         Tip(VoxKey, "VOX: voice-operated transmit on or off.");
         Tip(BreakInKey, "FULL/SEMI: CW break-in on or off. (The hang time is in the CW panel.)");
         Tip(MoniKey, "MONI: hear your own audio while transmitting (TX Mon). Off turns both monitor switches off.");

@@ -77,11 +77,11 @@
                    Kind="Switch" IsPointer="True" Positions="0,6,12,18 dB" StartAngle="-20" StepAngle="35" SelectedIndex="0" />
 
       <r:RetroButton x:Name="VoxKey" Canvas.Left="22" Canvas.Top="84" Width="13" Height="17" TopLabel="VOX" HasLed="True" />
-      <r:RetroLabel Canvas.Left="28.5" Canvas.Top="109" Text="MAN" TextSize="5" />
+      <r:RetroLabel x:Name="TxLabelMan" Canvas.Left="28.5" Canvas.Top="109" Text="MAN" TextSize="5" />
       <r:RetroButton x:Name="BreakInKey" Canvas.Left="52" Canvas.Top="84" Width="13" Height="17" TopLabel="FULL" HasLed="True" />
-      <r:RetroLabel Canvas.Left="58.5" Canvas.Top="109" Text="SEMI" TextSize="5" />
+      <r:RetroLabel x:Name="TxLabelSemi" Canvas.Left="58.5" Canvas.Top="109" Text="SEMI" TextSize="5" />
       <r:RetroButton x:Name="MoniKey" Canvas.Left="82" Canvas.Top="84" Width="13" Height="17" TopLabel="MONI" HasLed="True" />
-      <r:RetroLabel Canvas.Left="88.5" Canvas.Top="109" Text="OFF" TextSize="5" />
+      <r:RetroLabel x:Name="TxLabelMoniOff" Canvas.Left="88.5" Canvas.Top="109" Text="OFF" TextSize="5" />
       <r:RetroButton x:Name="DimKey" Canvas.Left="112" Canvas.Top="84" Width="13" Height="17" TopLabel="DIM" HasLed="True" />
       <r:RetroLabel Canvas.Left="118.5" Canvas.Top="109" Text="NOR" TextSize="5" />
 
@@ -136,21 +136,21 @@
       <r:RetroButton x:Name="Nb1Key" Canvas.Left="180" Canvas.Top="262" Width="30" Height="9" TopLabel="NB 1" HasLed="True" />
       <r:RetroButton x:Name="Nb2Key" Canvas.Left="216" Canvas.Top="262" Width="30" Height="9" TopLabel="NB 2" HasLed="True" />
 
-      <r:RetroLabel Canvas.Left="131" Canvas.Top="293" Text="PROCESSOR  IN —◉— OUT" />
+      <r:RetroLabel x:Name="TxLabelProc" Canvas.Left="131" Canvas.Top="293" Text="PROCESSOR  IN —◉— OUT" />
       <r:RetroKnob x:Name="ProcOutKnob" Canvas.Left="111" Canvas.Top="310" Width="40" Height="40" IsRing="True" Value="5" />
       <r:RetroKnob x:Name="ProcInKnob" Canvas.Left="119" Canvas.Top="318" Width="24" Height="24" IsInner="True" Value="4" />
-      <r:RetroLabel Canvas.Left="208" Canvas.Top="293" Text="MIC —◉— PWR" />
+      <r:RetroLabel x:Name="TxLabelMicPwr" Canvas.Left="208" Canvas.Top="293" Text="MIC —◉— PWR" />
       <r:RetroKnob x:Name="PwrKnob" Canvas.Left="188" Canvas.Top="310" Width="40" Height="40" IsRing="True" Value="7" />
       <r:RetroKnob x:Name="MicKnob" Canvas.Left="196" Canvas.Top="318" Width="24" Height="24" IsInner="True" Value="5" />
 
       <!-- ============ Meter, filter, mode, quick memo, VOX knobs ============ -->
-      <r:RetroLabel Canvas.Left="268" Canvas.Top="170" Text="METER" />
+      <r:RetroLabel x:Name="TxLabelMeter" Canvas.Left="268" Canvas.Top="170" Text="METER" />
       <r:RetroButton x:Name="MeterSwrKey" Canvas.Left="258" Canvas.Top="176" Width="11" Height="11" HasLed="True" />
-      <r:RetroLabel Canvas.Left="273" Canvas.Top="181" Text="SWR" TextSize="4.8" Anchor="Start" />
-      <r:RetroLabel Canvas.Left="273" Canvas.Top="186.5" Text="COMP" TextSize="4.8" Anchor="Start" />
+      <r:RetroLabel x:Name="TxLabelSwr" Canvas.Left="273" Canvas.Top="181" Text="SWR" TextSize="4.8" Anchor="Start" />
+      <r:RetroLabel x:Name="TxLabelComp" Canvas.Left="273" Canvas.Top="186.5" Text="COMP" TextSize="4.8" Anchor="Start" />
       <r:RetroButton x:Name="MeterAlcKey" Canvas.Left="258" Canvas.Top="204" Width="11" Height="11" HasLed="True" />
-      <r:RetroLabel Canvas.Left="273" Canvas.Top="209" Text="ALC" TextSize="4.8" Anchor="Start" />
-      <r:RetroLabel Canvas.Left="273" Canvas.Top="214.5" Text="Ic" TextSize="4.8" Anchor="Start" />
+      <r:RetroLabel x:Name="TxLabelAlc" Canvas.Left="273" Canvas.Top="209" Text="ALC" TextSize="4.8" Anchor="Start" />
+      <r:RetroLabel x:Name="TxLabelIc" Canvas.Left="273" Canvas.Top="214.5" Text="Ic" TextSize="4.8" Anchor="Start" />
       <r:RetroButton x:Name="FineKey" Canvas.Left="258" Canvas.Top="234" Width="11" Height="11" HasLed="True" />
       <r:RetroLabel Canvas.Left="273" Canvas.Top="241.5" Text="FINE" TextSize="4.8" Anchor="Start" />
       <r:RetroButton x:Name="FLockKey" Canvas.Left="258" Canvas.Top="260" Width="11" Height="11" HasLed="True" />
@@ -173,16 +173,16 @@
       <r:RetroButton x:Name="QuickInKey" Light="True" Canvas.Left="304" Canvas.Top="288" Width="40" Height="13" Label="M.IN" />
       <r:RetroButton x:Name="QuickRecallKey" Light="True" Canvas.Left="348" Canvas.Top="288" Width="40" Height="13" Label="MR" />
 
-      <r:RetroLabel Canvas.Left="358" Canvas.Top="334" Text="VOX" TextSize="5" />
-      <r:RetroLabel Canvas.Left="268" Canvas.Top="348" Text="CAR" TextSize="5" />
+      <r:RetroLabel x:Name="TxLabelVox" Canvas.Left="358" Canvas.Top="334" Text="VOX" TextSize="5" />
+      <r:RetroLabel x:Name="TxLabelCar" Canvas.Left="268" Canvas.Top="348" Text="CAR" TextSize="5" />
       <r:RetroKnob x:Name="CarKnob" Canvas.Left="260.5" Canvas.Top="354.5" Width="15" Height="15" Value="5" />
-      <r:RetroLabel Canvas.Left="298" Canvas.Top="348" Text="MONI" TextSize="5" />
+      <r:RetroLabel x:Name="TxLabelMoni" Canvas.Left="298" Canvas.Top="348" Text="MONI" TextSize="5" />
       <r:RetroKnob x:Name="MoniKnob" Canvas.Left="290.5" Canvas.Top="354.5" Width="15" Height="15" Value="5" />
-      <r:RetroLabel Canvas.Left="328" Canvas.Top="348" Text="DELAY" TextSize="5" />
+      <r:RetroLabel x:Name="TxLabelDelay" Canvas.Left="328" Canvas.Top="348" Text="DELAY" TextSize="5" />
       <r:RetroKnob x:Name="VoxDelayKnob" Canvas.Left="320.5" Canvas.Top="354.5" Width="15" Height="15" Value="5" />
-      <r:RetroLabel Canvas.Left="358" Canvas.Top="348" Text="ANTI" TextSize="5" />
+      <r:RetroLabel x:Name="TxLabelAnti" Canvas.Left="358" Canvas.Top="348" Text="ANTI" TextSize="5" />
       <r:RetroKnob x:Name="AntiVoxKnob" Canvas.Left="350.5" Canvas.Top="354.5" Width="15" Height="15" Value="5" />
-      <r:RetroLabel Canvas.Left="388" Canvas.Top="348" Text="GAIN" TextSize="5" />
+      <r:RetroLabel x:Name="TxLabelGain" Canvas.Left="388" Canvas.Top="348" Text="GAIN" TextSize="5" />
       <r:RetroKnob x:Name="VoxGainKnob" Canvas.Left="380.5" Canvas.Top="354.5" Width="15" Height="15" Value="5" />
 
       <!-- ============ Main tuning knob ============ -->
@@ -195,7 +195,7 @@
                      Command="{Binding OpenSettingsCommand}" />
 
       <r:RetroLabel Canvas.Left="597" Canvas.Top="199" Text="RX" TextSize="5" />
-      <r:RetroLabel Canvas.Left="641" Canvas.Top="199" Text="TX" TextSize="5" />
+      <r:RetroLabel x:Name="TxLabelTx" Canvas.Left="641" Canvas.Top="199" Text="TX" TextSize="5" />
       <r:RetroLabel Canvas.Left="619" Canvas.Top="207" Text="A" TextSize="5" />
       <r:RetroButton x:Name="RxAKey" Canvas.Left="578" Canvas.Top="210" Width="38" Height="12" HasLed="True" Lit="True" />
       <r:RetroButton x:Name="TxAKey" Canvas.Left="622" Canvas.Top="210" Width="38" Height="12" HasLed="True" Lit="True" LedColor="#ff6a4a" />

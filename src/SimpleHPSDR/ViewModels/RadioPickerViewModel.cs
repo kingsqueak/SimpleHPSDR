@@ -117,6 +117,9 @@ public sealed partial class RadioPickerViewModel : ObservableObject
     [ObservableProperty] private bool _autoConnect;
     [ObservableProperty] private bool _firewallBlocked;
     [ObservableProperty] private bool _noRadios;
+    /// <summary>What stands in the way of a USB receiver being listed: SDRplay's service not
+    /// answering, or (with nothing found at all) its API not installed. Null otherwise.</summary>
+    [ObservableProperty] private string? _usbNote;
     private bool _firewallHelpShown;
 
     public ObservableCollection<RadioEntry> Radios { get; } = [];
@@ -183,6 +186,7 @@ public sealed partial class RadioPickerViewModel : ObservableObject
                 var n => $"Found {n} radios.",
             };
             blocked = await CheckFirewallAsync();
+            await CheckUsbAsync();
         }
         catch (Exception ex)
         {
@@ -198,6 +202,21 @@ public sealed partial class RadioPickerViewModel : ObservableObject
             _firewallHelpShown = true;
             await show();
         }
+    }
+
+    private async Task CheckUsbAsync()
+    {
+        UsbNote = null;
+        try
+        {
+            var usb = await _client.GetUsbDiscoveryAsync();
+            if (!usb.Enabled) return;
+            if (usb.Error is { Length: > 0 } error)
+                UsbNote = $"USB receivers: {error}";
+            else if (!usb.SdrPlayInstalled && Radios.Count == 0)
+                UsbNote = "For an SDRplay receiver (RSP) on USB, install SDRplay's API 3.15 or later from sdrplay.com/api, then Search again.";
+        }
+        catch (Exception) { }   // an engine without the route: nothing to say
     }
 
     // Windows drops the radio's packets until a rule names the engine. The
