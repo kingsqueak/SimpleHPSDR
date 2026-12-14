@@ -95,6 +95,9 @@ public sealed class Settings
     public double PanSplit { get; set; } = 0.5;
     /// <summary>B1 listens on the radio's Rx2 jack (its second ADC) instead of the main antenna.</summary>
     public bool SliceBOnRx2Jack { get; set; }
+    /// <summary>The bands (antenna band names: "160m", "Xvtr") where the RX antenna is the Rx2 jack:
+    /// A1 listens on the second ADC there instead of ANT1 to ANT3.</summary>
+    public List<string> RxOnRx2JackBands { get; set; } = [];
     /// <summary>Send the callsign in CW, mixed into voice transmissions, at least every interval.</summary>
     public bool CwIdAuto { get; set; }
 

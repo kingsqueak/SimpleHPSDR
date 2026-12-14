@@ -205,6 +205,22 @@ if (args.Contains("--diversity"))
     vm.HasRx2Jack = true;
     vm.Diversity.Show(new SimpleHPSDR.Contracts.DiversityConfig(true, 0.82, -137));
 }
+// --rx2: a two-input radio with the Rx2 jack as 20 m's RX antenna (A1 on the second ADC).
+// There is no engine client here, so the input change itself fails into the status line.
+if (args.Contains("--rx2"))
+{
+    var mt = typeof(MainViewModel);
+    var ants = (System.Collections.Generic.Dictionary<string, SimpleHPSDR.Contracts.AntennaBandDto>)
+        mt.GetField("_antennas", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(vm)!;
+    ants["20m"] = new SimpleHPSDR.Contracts.AntennaBandDto("20m", "Ant1", "Ant2", "None");
+    ((Task)mt.GetMethod("LoadAntennasAsync", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(vm, null)!).Wait(2000);
+    Dispatcher.UIThread.RunJobs();
+    vm.HasRx2Jack = true;
+    Console.WriteLine($"rx2: before  Ant='{vm.AntennaText}' RX='{vm.RxAntLabel}' choices={string.Join(",", vm.RxAntennas.Select(c => c.Label))} attOnJack={vm.AttOnRx2Jack}");
+    vm.RxAntennas.First(c => c.Label == "RX2").Select.Execute(null);
+    Dispatcher.UIThread.RunJobs();
+    Console.WriteLine($"rx2: RX2     Ant='{vm.AntennaText}' RX='{vm.RxAntLabel}' marked={string.Join(",", vm.RxAntennas.Where(c => c.IsSelected).Select(c => c.Label))} relay={string.Join(",", vm.RxRelayAntennas.Where(c => c.IsSelected).Select(c => c.Label))} attOnJack={vm.AttOnRx2Jack} bands={string.Join(",", vm.AppSettings.RxOnRx2JackBands)}");
+}
 void Notify(object o, string n) => o.GetType().GetMethod("OnPropertyChanged", BindingFlags.NonPublic | BindingFlags.Instance, [typeof(string)])!.Invoke(o, [n]);
 vm.SidePanel = args.Contains("--side");
 var main = new MainWindow { DataContext = vm };

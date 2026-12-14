@@ -33,7 +33,7 @@
           <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
             <TextBlock Text="Main input" Classes="label" FontSize="12" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-              <ItemsControl ItemsSource="{Binding Main.RxAntennas}" VerticalAlignment="Center">
+              <ItemsControl ItemsSource="{Binding Main.RxRelayAntennas}" VerticalAlignment="Center">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>

@@ -8,13 +8,15 @@ namespace SimpleHPSDR.ViewModels;
 /// antenna routing, the same setting as Configuration > Antennas.</summary>
 public sealed partial class MainViewModel
 {
-    /// <summary>One button for both: "ANT1", or "TX1 RX2" when they differ,
+    /// <summary>One button for both: "ANT1", or "TX1 RX2" when they differ
+    /// ("TX1 RX2 jack" when RX is the Rx2 jack, which is not ANT2),
     /// plus "A2:Rx2 jack" beside each on-slice listening on the Rx2 jack.</summary>
     public string AntennaText
     {
         get
         {
             string text = TxAntLabel == RxAntLabel ? TxAntLabel
+                : RxAntLabel == Rx2Label ? $"TX{TxAntLabel.Replace("ANT", "")} RX2 jack"
                 : $"TX{TxAntLabel.Replace("ANT", "")} RX{RxAntLabel.Replace("ANT", "")}";
             var jack = JackSlices();
             return jack.Count == 0 ? text
@@ -26,7 +28,8 @@ public sealed partial class MainViewModel
     partial void OnRxAntLabelChanged(string value) => NotifyAntennaText();
     partial void OnHasRx2JackChanged(bool value)
     {
-        NotifyAntennaText();
+        SyncRx2Choice();
+        ShowAntennasForBand();
         OnPropertyChanged(nameof(HasDiversity));
         CheckAttSource();   // WantsJack depends on the jack being there
     }
@@ -46,22 +49,56 @@ public sealed partial class MainViewModel
     // ---- Slice inputs: the main antenna (ADC0) or the Rx2 jack (ADC1) ----
     // Every slice hears the main antenna by default. On a Protocol 2 radio with
     // two ADCs the second one has its own jack (Rx2 on the back panel), and any
-    // slice past A1 can listen there instead, e.g. on a receive-only antenna.
+    // slice can listen there instead, e.g. on a receive-only antenna.
     // The engine forgets the choice on reconnect, so the app keeps it and puts
-    // it back whenever the engine's slice differs. Only B1's choice is saved:
-    // it is RX2's, the setting that predates per-slice inputs.
+    // it back whenever the engine's slice differs. A1's choice is the RX
+    // antenna menu's RX2, kept per band like ANT1 to ANT3 (the app keeps it:
+    // the engine's per-band table only knows the three relays). B1's is saved
+    // too: it is RX2's, the setting that predates per-slice inputs.
 
     /// <summary>The connected radio has an Rx2 jack the slices can use.</summary>
     [ObservableProperty]
     private bool _hasRx2Jack;
 
     /// <summary>Each slice's wanted input: false = main antenna, true = Rx2
-    /// jack. Slice 0 (A1) is always the main antenna.</summary>
+    /// jack. Slice 0 (A1) is not kept here: it follows its band's RX antenna.</summary>
     private readonly bool[] _wantsJack = new bool[MaxSlices];
 
     /// <summary>Slice i listens on the Rx2 jack (ADC1) rather than the main
     /// antenna. A slice on another slice's stream has no input of its own.</summary>
-    internal bool WantsJack(int i) => HasRx2Jack && i > 0 && i < MaxSlices && !SharesStream(i) && _wantsJack[i];
+    internal bool WantsJack(int i) => i == 0 ? A1OnRx2Jack
+        : HasRx2Jack && i > 0 && i < MaxSlices && !SharesStream(i) && _wantsJack[i];
+
+    // ---- RX2 in the RX antenna menu: A1 on the Rx2 jack, per band ----
+    private const string Rx2Port = "Rx2", Rx2Label = "RX2";
+
+    /// <summary>The antenna band name ("20m", "Xvtr") a frequency is in.</summary>
+    private static string? AntennaBandOf(long hz) =>
+        SimpleHPSDR.Band.Find(hz) is { } band ? band.Transverter ? "Xvtr" : band.Name + "m" : null;
+
+    private bool BandOnRx2Jack(string? band) =>
+        HasRx2Jack && band is not null && _settings.RxOnRx2JackBands.Contains(band);
+
+    /// <summary>A1's own band has the Rx2 jack as its RX antenna.</summary>
+    private bool A1OnRx2Jack => BandOnRx2Jack(AntennaBandOf(RxHz(0)));
+
+    /// <summary>The RX menu's RX2 entry, there only on a radio with the jack.</summary>
+    private void SyncRx2Choice()
+    {
+        var have = RxAntennas.FirstOrDefault(c => Equals(c.Value, Rx2Port));
+        if (HasRx2Jack && have is null && RxAntennas.Count > 0)
+            RxAntennas.Add(new Choice(Rx2Label, Rx2Port, c => _ = SetAntennaAsync(rx: (string)c.Value)));
+        else if (!HasRx2Jack && have is not null)
+            RxAntennas.Remove(have);
+    }
+
+    private void SetBandOnRx2Jack(string band, bool on)
+    {
+        var bands = _settings.RxOnRx2JackBands;
+        if (on == bands.Contains(band)) return;
+        if (on) bands.Add(band); else bands.Remove(band);
+        _settings.Save();
+    }
 
     /// <summary>Slice i's input button shows: the radio has the jack and the
     /// slice is on. A1 has no button; it is always the main antenna. Nor has
@@ -118,7 +155,7 @@ public sealed partial class MainViewModel
 
     /// <summary>ATT is acting on the Rx2 jack (ADC1). A slice on another
     /// slice's stream follows that slice's input.</summary>
-    public bool AttOnRx2Jack => StreamOf(ActiveRx) is > 0 and int input && WantsJack(input);
+    public bool AttOnRx2Jack => WantsJack(StreamOf(ActiveRx));
     private bool _attWasRx2;
 
     private void CheckAttSource()
@@ -180,17 +217,25 @@ public sealed partial class MainViewModel
     private void SyncSliceInputs()
     {
         if (!IsConnected || !HasRx2Jack || _sendingSliceInput) return;
-        for (int i = 1; i < MaxSlices; i++)
+        for (int i = 0; i < MaxSlices; i++)
         {
             if (!SliceOn(i) || SharesStream(i) || _slices[i] is not { } r) continue;
             byte want = WantsJack(i) ? (byte)1 : (byte)0;
             if (r.AdcSource == want) continue;
+            // The slice state is a second old at worst: don't repeat a send it hasn't caught up with
+            // (this runs on every tuning step).
+            if (_inputSent[i] == want && System.Diagnostics.Stopwatch.GetElapsedTime(_inputSentTicks[i]).TotalSeconds < 2) continue;
             _ = SendSliceInputAsync(i, want);
         }
     }
 
+    private readonly byte?[] _inputSent = new byte?[MaxSlices];
+    private readonly long[] _inputSentTicks = new long[MaxSlices];
+
     private async Task SendSliceInputAsync(int rx, byte adc)
     {
+        _inputSent[rx] = adc;
+        _inputSentTicks[rx] = System.Diagnostics.Stopwatch.GetTimestamp();
         _sendingSliceInput = true;
         try { await Try(() => _client!.SetReceiverAsync(rx, new ReceiverSetRequest(AdcSource: adc))); }
         finally { _sendingSliceInput = false; }
@@ -202,6 +247,8 @@ public sealed partial class MainViewModel
 
     public ObservableCollection<Choice> TxAntennas { get; } = [];
     public ObservableCollection<Choice> RxAntennas { get; } = [];
+    /// <summary>ANT1 to ANT3 only, for the Diversity window's main input (the Rx2 jack is its other input).</summary>
+    public ObservableCollection<Choice> RxRelayAntennas { get; } = [];
     [ObservableProperty] private string _txAntLabel = "—";
     [ObservableProperty] private string _rxAntLabel = "—";
     [ObservableProperty] private bool _antennaBoxesEnabled;
@@ -226,7 +273,9 @@ public sealed partial class MainViewModel
             {
                 TxAntennas.Add(new Choice(PortLabel(p), p, c => _ = SetAntennaAsync(tx: (string)c.Value)));
                 RxAntennas.Add(new Choice(PortLabel(p), p, c => _ = SetAntennaAsync(rx: (string)c.Value)));
+                RxRelayAntennas.Add(new Choice(PortLabel(p), p, c => _ = SetAntennaAsync(rx: (string)c.Value, relayOnly: true)));
             }
+        SyncRx2Choice();
         ShowAntennasForBand();
         await LoadRx2JackAsync();
         await LoadLnaAsync();
@@ -236,22 +285,39 @@ public sealed partial class MainViewModel
     private void ShowAntennasForBand()
     {
         // Transverter bands share the engine's one Xvtr antenna route.
-        _antennaBand = SimpleHPSDR.Band.Find(VfoHz) is { } band ? band.Transverter ? "Xvtr" : band.Name + "m" : null;
+        _antennaBand = AntennaBandOf(VfoHz);
+        // A band change can move A1 between the main antenna and the Rx2 jack.
+        SyncSliceInputs();
+        CheckAttSource();
         if (_antennaBand is null || !_antennas.TryGetValue(_antennaBand, out var a))
         {
             (TxAntLabel, RxAntLabel, AntennaBoxesEnabled) = ("—", "—", false);
             return;
         }
         AntennaBoxesEnabled = IsConnected || _antennas.Count > 0;
+        bool jack = BandOnRx2Jack(_antennaBand);
         TxAntLabel = PortLabel(a.TxAnt);
-        RxAntLabel = PortLabel(a.RxAnt);
+        RxAntLabel = jack ? Rx2Label : PortLabel(a.RxAnt);
         Mark(TxAntennas, a.TxAnt);
-        Mark(RxAntennas, a.RxAnt);
+        Mark(RxAntennas, jack ? Rx2Port : a.RxAnt);
+        Mark(RxRelayAntennas, a.RxAnt);
+        NotifyAntennaText();
     }
 
-    private async Task SetAntennaAsync(string? tx = null, string? rx = null)
+    /// <summary>Set this band's TX or RX antenna. RX2 is the Rx2 jack: the band's relay
+    /// choice stays as it was (the other slices still use it), and A1 moves to the second
+    /// input while it is on this band. relayOnly (the Diversity window) sets the relay
+    /// without taking the band off the Rx2 jack.</summary>
+    private async Task SetAntennaAsync(string? tx = null, string? rx = null, bool relayOnly = false)
     {
         if (!IsConnected || _antennaBand is not { } band || !_antennas.TryGetValue(band, out var a)) return;
+        if (rx == Rx2Port)
+        {
+            SetBandOnRx2Jack(band, true);
+            ShowAntennasForBand();
+            return;
+        }
+        if (rx is not null && !relayOnly) SetBandOnRx2Jack(band, false);
         var req = new AntennaSetRequest(band, tx ?? a.TxAnt, rx ?? a.RxAnt, a.RxAux);
         await Try(async () =>
         {

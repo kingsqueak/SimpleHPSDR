@@ -713,7 +713,7 @@
                                 ItemContainerTheme="{StaticResource ChoiceMenuItem}" />
                   </Button.Flyout>
                 </Button>
-                <Button Classes="seg ant" IsEnabled="{Binding AntennaBoxesEnabled}" ToolTip.Tip="RX antenna for this band">
+                <Button Classes="seg ant" IsEnabled="{Binding AntennaBoxesEnabled}" ToolTip.Tip="RX antenna for this band. RX2, on radios that have it, is the Rx2 jack on the back: A1 listens there while it is on this band.">
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="RX" FontSize="10" Opacity="0.7" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding RxAntLabel}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
