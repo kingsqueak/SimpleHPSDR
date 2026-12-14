@@ -163,8 +163,8 @@ public partial class RetroMainView
         };
 
         // ---- noise blanker, attenuator, preamp ----
-        Nb1Key.Click += (_, _) => Do(vm => ToggleNb(vm, NbMode.Nb1, "NB1"));
-        Nb2Key.Click += (_, _) => Do(vm => ToggleNb(vm, NbMode.Nb2, "NB2"));
+        Nb1Key.Click += (_, _) => Do(vm => ToggleNb(vm, Blanker.Nb1, "NB1"));
+        Nb2Key.Click += (_, _) => Do(vm => ToggleNb(vm, Blanker.Nb2, "NB2"));
         NbLevelKnob.Turned += (_, _) => Do(vm =>
         {
             // Clockwise blanks more: a lower threshold.
@@ -475,15 +475,15 @@ public partial class RetroMainView
         vm.AgcSpeedChoices.FirstOrDefault(c => c.Value is AgcMode m && m == speed)?.Select.Execute(null);
     }
 
-    private static void ToggleNb(MainViewModel vm, NbMode mode, string label)
+    private static void ToggleNb(MainViewModel vm, Blanker mode, string label)
     {
-        var want = vm.NbLabel == label ? NbMode.Off : mode;
-        vm.NoiseBlankers.FirstOrDefault(c => c.Value is NbMode m && m == want)?.Select.Execute(null);
+        var want = vm.NbLabel == label ? Blanker.Off : mode;
+        vm.NoiseBlankers.FirstOrDefault(c => c.Value is Blanker m && m == want)?.Select.Execute(null);
     }
 
-    // NB1 and NB2 share one threshold, the NB panel's only row.
-    private static NoiseParam? NbThreshold(MainViewModel vm) =>
-        vm.NbParams.Rows.Count > 0 ? vm.NbParams.Rows[0] : null;
+    // NB1 and NB2 share one threshold; the knob is that one, whichever
+    // blanker's popup is current (SNB's threshold is a different scale).
+    private static NoiseParam? NbThreshold(MainViewModel vm) => vm.NbThreshold;
 
     // ---- filter knobs --------------------------------------------------
     // The engine's edges are offsets from the carrier: both above it on an

@@ -344,10 +344,31 @@ Threshold, on the same right-click, is much like RF gain on an analogue radio. R
 
 ## Noise tools
 - NB is the noise blanker, for sharp pulses such as ignition or power-line noise. It works best on strong impulses, and too much can distort strong nearby signals.
+- SNB, the fourth choice on NB, is the spectral noise blanker. It works on the audio inside the passband rather than the whole received band, so it can catch clicks that NB1 and NB2 miss, such as weaker or closely spaced ones. One blanker is on at a time.
 - NR is noise reduction, for steady hiss. NR1 to NR4 and NNR are different methods, so try each. A little goes a long way: too much sounds watery.
 - ANF removes steady tones automatically, such as carriers and tuner-uppers.
 
-NB and NR have settings on a right-click.
+NB and NR have settings on a right-click. The popup shows the settings of the one that's on (or the last one used), so choose NB2 or SNB first to adjust it. Rest the pointer on a setting for a short explanation. Reset to defaults puts back everything the popup shows and leaves the other blankers' settings alone.
+
+## Noise blanker settings
+Both blankers watch for samples that stand far above the average level, and cut a short stretch out around each one. NB1 leaves silence in the gap. NB2 can fill it, which often sounds smoother. Each has its own timing settings; the threshold is one setting for both.
+- Threshold: how far above the average a sample must be to count as a pulse. Lower blanks more. Too low and strong signals are taken for noise and chopped, which sounds rough and can put splatter-like noise beside strong stations. Start at 20 and lower it until the pulses go.
+- Lead: how long before each pulse the blanking starts, 0.01 to 2 ms. A pulse has already begun by the time it is detected, so the blanker looks slightly ahead. Raise it if a tick remains at the start of each pulse.
+- Hang: how long the blanking continues after each pulse, 0.01 to 2 ms. Lead and Hang together are the nearest thing to a pulse width. Raise Hang for wider pulses, or ones that ring on, such as an electric fence or some power-line noise. Everything blanked is signal lost as well, so use the smallest value that works.
+- Slew: how quickly the signal fades into and out of each gap, 0.01 to 2 ms. A longer fade is smoother but lengthens the blanked stretch.
+- Averaging: how long the blanker averages the signal to find the level the threshold is measured from, 10 to 500 ms. Shorter follows fading faster. Longer is steadier when pulses come close together.
+- Fill gap with (NB2 only): Silence leaves a hole, as NB1 does. Sample before and Sample after hold the last good value from that side of the pulse. Average of both sides holds the mean of the two. Interpolation draws a straight line across the gap and is usually the least audible.
+
+The defaults are 0.05 ms for Lead, Hang and Slew, 50 ms for Averaging, and Silence. On a wide panadapter span the receiver samples faster, so short times resolve more finely; at the narrowest span 0.05 ms is only two samples.
+
+## SNB settings
+SNB looks at the receive audio inside the passband. It predicts each sample from the ones before it, and a click is something the prediction misses by far. The click's samples are then rebuilt from the signal on either side, rather than left silent. SNB works at 12,000 samples a second, so its times move in steps of about 0.08 ms.
+- Threshold: how far above the background a click must stand to be blanked (k2 in WDSP and Thetis, default 20). Lower blanks more. Too low and parts of the signal itself are rebuilt, which dulls speech and smears CW.
+- Background: how strong a sample may be and still count toward the background level, as a multiple of the median (k1, default 8). Lower keeps the clicks themselves out of the background, which helps in heavy noise; higher suits a band with only the odd click.
+- Lead and Hang: how much is blanked before and after each click, 0 to 1 ms (default 0.17 ms, two samples). Raise them if part of each click still gets through.
+- Bridge: clicks closer together than this are blanked as one, gap included, 0 to 2 ms (default 0.83 ms). Longer suits bursts of clicks; shorter keeps more of the signal between them.
+
+SNB is off in the digital modes along with the other noise tools.
 
 ## Manual notches
 ANF hunts for tones by itself, and a manual notch stays exactly where you put it, which takes a steady tone out more deeply. Right-click ANF, press Add on panadapter, then click the tone. The panel sets each notch's width (try 50 Hz for one carrier), and Remove or Clear all takes them away.

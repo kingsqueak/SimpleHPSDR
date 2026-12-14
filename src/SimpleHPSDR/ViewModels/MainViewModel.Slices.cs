@@ -264,7 +264,7 @@ public sealed partial class MainViewModel
             parts.Add(label);
         else
             parts.Add(FilterWidthLabel(r.FilterLowHz, r.FilterHighHz));
-        if (r.Nr?.NbMode is NbMode nb and not NbMode.Off) parts.Add("NB");
+        if (BlankerOf(r.Nr) is var nb and not Blanker.Off) parts.Add(nb == Blanker.Snb ? "SNB" : "NB");
         if (r.NrMode is NrMode nr and not NrMode.Off) parts.Add(NrShortLabel(nr));
         parts.Add(r.AutoAgcEnabled ? "AGC auto" : $"AGC {SpeedName(r.Agc?.Mode ?? AgcMode.Med).ToLowerInvariant()}");
         return string.Join(" · ", parts);

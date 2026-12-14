@@ -26,8 +26,12 @@ public sealed partial class NoiseParam : ObservableObject
     public double Step { get; init; } = 1;
     public string Format { get; init; } = "0";
     public string Unit { get; init; } = "";
+    /// <summary>Shown value per unit of Value (SNB's samples shown as ms).</summary>
+    public double Scale { get; init; } = 1;
     public bool IsToggle { get; init; }
     public string[]? Options { get; init; }
+    /// <summary>What the setting does, shown when the pointer rests on its row.</summary>
+    public string? Tip { get; init; }
 
     public bool IsOptions => Options is not null;
     public bool IsSlider => !IsToggle && !IsOptions;
@@ -41,7 +45,7 @@ public sealed partial class NoiseParam : ObservableObject
     [NotifyPropertyChangedFor(nameof(Option))]
     private double _value;
 
-    public string Text => $"{Value.ToString(Format)}{Unit}";
+    public string Text => $"{(Value * Scale).ToString(Format)}{Unit}";
     public bool On { get => Value != 0; set => Value = value ? 1 : 0; }
     public int Option { get => (int)Value; set { if (value >= 0 && value < (Options?.Length ?? int.MaxValue)) Value = value; } }
 

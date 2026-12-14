@@ -7,8 +7,32 @@ namespace SimpleHPSDR.ViewModels;
 /// applies the fields the operator touched, and sends it back. Defaults
 /// and ranges are the engine's (Thetis's). NR1 and NR3 have nothing to adjust:
 /// NR1's values are fixed in the engine and NR3 only takes a model file.</summary>
+/// <summary>The NB button's choices. NB1 and NB2 are the engine's NbMode;
+/// SNB is its own switch in the engine (SnbEnabled), offered here as a fourth
+/// choice so one blanker is on at a time. The numbers are stored in band
+/// memories (0 to 2 were NbMode before SNB was added), so they stay fixed.</summary>
+public enum Blanker : byte { Off, Nb1, Nb2, Snb }
+
 public sealed partial class MainViewModel
 {
+    /// <summary>Which blanker a noise block has on. If the engine has NB and
+    /// SNB both on (set from elsewhere), NB is shown.</summary>
+    internal static Blanker BlankerOf(NrConfig? nr) => nr switch
+    {
+        null => Blanker.Off,
+        { NbMode: NbMode.Nb1 } => Blanker.Nb1,
+        { NbMode: NbMode.Nb2 } => Blanker.Nb2,
+        { SnbEnabled: true } => Blanker.Snb,
+        _ => Blanker.Off,
+    };
+
+    /// <summary>A noise block with just this blanker on.</summary>
+    internal static NrConfig WithBlanker(NrConfig nr, Blanker b) => nr with
+    {
+        NbMode = b switch { Blanker.Nb1 => NbMode.Nb1, Blanker.Nb2 => NbMode.Nb2, _ => NbMode.Off },
+        SnbEnabled = b == Blanker.Snb,
+    };
+
     private Latest<int>? _noiseSender;
     private int _noiseSeq;
     private NoisePanel[] _noisePanels = [];
@@ -20,8 +44,11 @@ public sealed partial class MainViewModel
     public bool NrOn => NrLabel != "Off";
     private NoisePanel? _lastNrPanel;
 
-    /// <summary>Right-click on NB: its settings.</summary>
-    public NoisePanel NbParams => _nbPanel ??= BuildNbPanel();
+    /// <summary>Right-click on NB: the blanker that's on, or the last one with NB off.</summary>
+    public NoisePanel NbParams =>
+        NoiseBlankers.FirstOrDefault(c => c.IsSelected)?.Params ?? _lastNbPanel
+        ?? NoiseBlankers.First(c => Equals(c.Value, Blanker.Nb1)).Params!;
+    private NoisePanel? _lastNbPanel;
 
     /// <summary>Right-click on NR: the one that's on, or the last one with NR off.</summary>
     public NoisePanel NrParams =>
@@ -33,6 +60,14 @@ public sealed partial class MainViewModel
         foreach (var c in NoiseBlankers)
             c.PropertyChanged += (_, _) =>
             {
+                if (c is { IsSelected: true, Params: { } panel } && panel != _lastNbPanel)
+                {
+                    // The other blanker's settings take the popup's place (it can
+                    // be open on the touch layout): show what the engine has.
+                    _lastNbPanel = panel;
+                    OnPropertyChanged(nameof(NbParams));
+                    _ = LoadNoisePanelAsync(panel);
+                }
                 OnPropertyChanged(nameof(NbLabel));
                 OnPropertyChanged(nameof(NbOn));
             };
@@ -46,14 +81,107 @@ public sealed partial class MainViewModel
             };
     }
 
-    private NoisePanel BuildNbPanel() => Panel(new NoisePanel(
-        "Noise blanker", "NB1 and NB2 share the threshold. Lower blanks more.",
-        new NoiseParam
-        {
-            Label = "Threshold", Default = 20, Max = 100,
-            Read = n => n.NbThreshold, Write = (n, v) => n with { NbThreshold = v },
-        }));
-    private NoisePanel? _nbPanel;
+    // WDSP's blankers take slew, lead and hang up to 2 ms; the engine clamps too.
+    private const double NbTimeMinMs = 0.01, NbTimeMaxMs = 2, NbTimeDefaultMs = 0.05;
+
+    /// <summary>The threshold both blankers share: one row, in both panels, so a
+    /// change in one is the value the other shows and sends.</summary>
+    private NoiseParam NbThresholdRow => _nbThresholdRow ??= new NoiseParam
+    {
+        Label = "Threshold", Default = 20, Max = 100,
+        Tip = "How far a sample must stand above the average level to count as a noise pulse. "
+              + "Lower blanks more, and too low starts to chop strong signals. NB1 and NB2 share it.",
+        Read = n => n.NbThreshold, Write = (n, v) => n with { NbThreshold = v },
+    };
+    private NoiseParam? _nbThresholdRow;
+    /// <summary>NB1 and NB2's shared threshold, for the retro panel's NB LEVEL knob.</summary>
+    public NoiseParam NbThreshold => NbThresholdRow;
+
+    private static NoiseParam NbTime(string label, string tip,
+        Func<NrConfig, double?> read, Func<NrConfig, double, NrConfig> write) => new()
+    {
+        Label = label, Tip = tip,
+        Default = NbTimeDefaultMs, Min = NbTimeMinMs, Max = NbTimeMaxMs, Step = 0.01, Format = "0.00", Unit = " ms",
+        Read = n => read(n) ?? NbTimeDefaultMs, Write = (n, v) => write(n, Math.Round(v, 2)),
+    };
+
+    private static NoiseParam NbAverage(Func<NrConfig, double?> read, Func<NrConfig, double, NrConfig> write) => new()
+    {
+        Label = "Averaging", Default = 50, Min = 10, Max = 500, Step = 10, Unit = " ms",
+        Tip = "How long the blanker averages the signal to find the level the threshold is measured from. "
+              + "Shorter follows fading faster; longer is steadier when pulses come close together.",
+        Read = n => read(n) ?? 50, Write = (n, v) => write(n, Math.Round(v)),
+    };
+
+    private const string NbLeadTip =
+        "How long before each detected pulse the blanking starts. Raise it if a click still gets through at the front of each pulse.";
+    private const string NbHangTip =
+        "How long the blanking goes on after each pulse. Raise it for wider pulses or ones that ring; "
+        + "the more is blanked, the more of the signal goes with it.";
+    private const string NbSlewTip =
+        "How quickly the signal fades into and out of each blanked gap. Longer is smoother and makes the blanked stretch longer.";
+
+    private NoisePanel NoisePanelFor(Blanker mode) => mode switch
+    {
+        Blanker.Nb1 => Panel(new NoisePanel("NB1 (blanker)",
+            "NB1 cuts each pulse out and leaves silence in the gap. These are NB1's own settings; "
+            + "choose NB2 to see its settings. Rest the pointer on a setting for what it does.",
+            NbThresholdRow,
+            NbTime("Lead", NbLeadTip, n => n.Nb1LeadMs, (n, v) => n with { Nb1LeadMs = v }),
+            NbTime("Hang", NbHangTip, n => n.Nb1HangMs, (n, v) => n with { Nb1HangMs = v }),
+            NbTime("Slew", NbSlewTip, n => n.Nb1SlewMs, (n, v) => n with { Nb1SlewMs = v }),
+            NbAverage(n => n.Nb1BackTauMs, (n, v) => n with { Nb1BackTauMs = v }))),
+        Blanker.Nb2 => Panel(new NoisePanel("NB2 (blanker with fill)",
+            "NB2 cuts each pulse out and can fill the gap. These are NB2's own settings; "
+            + "choose NB1 to see its settings. Rest the pointer on a setting for what it does.",
+            NbThresholdRow,
+            new NoiseParam
+            {
+                Label = "Fill gap with", Default = 0,
+                Options = ["Silence", "Sample before", "Average of both sides", "Sample after", "Interpolation"],
+                Tip = "What NB2 puts where a pulse was. Silence leaves a hole, as NB1 does. Sample before and "
+                      + "Sample after hold the last good value from that side. Average of both sides holds the "
+                      + "mean of the two. Interpolation draws a line from one side to the other, usually the least audible.",
+                Read = n => n.Nb2Mode ?? 0, Write = (n, v) => n with { Nb2Mode = (int)v },
+            },
+            NbTime("Lead", NbLeadTip, n => n.Nb2LeadMs, (n, v) => n with { Nb2LeadMs = v }),
+            NbTime("Hang", NbHangTip, n => n.Nb2HangMs, (n, v) => n with { Nb2HangMs = v }),
+            NbTime("Slew", NbSlewTip, n => n.Nb2SlewMs, (n, v) => n with { Nb2SlewMs = v }),
+            NbAverage(n => n.Nb2BackTauMs, (n, v) => n with { Nb2BackTauMs = v }))),
+        Blanker.Snb => Panel(new NoisePanel("SNB (spectral blanker)",
+            "SNB works on the receive audio inside the passband. It finds clicks the signal around them "
+            + "doesn't predict and rebuilds those samples from that signal. Rest the pointer on a setting for what it does.",
+            new NoiseParam
+            {
+                Label = "Threshold", Default = 20, Min = 4, Max = 60,
+                Tip = "How far above the background a click must stand to be blanked (WDSP's k2). "
+                      + "Lower blanks more; too low starts to rebuild parts of the signal itself.",
+                Read = n => n.SnbK2 ?? 20, Write = (n, v) => n with { SnbK2 = Math.Round(v) },
+            },
+            new NoiseParam
+            {
+                Label = "Background", Default = 8, Min = 2, Max = 30, Step = 0.5, Format = "0.0",
+                Tip = "How strong a sample may be and still count toward the background level the threshold "
+                      + "is measured from, as a multiple of the median (WDSP's k1). Lower keeps clicks out of the "
+                      + "background, so more are caught in heavy noise.",
+                Read = n => n.SnbK1 ?? 8, Write = (n, v) => n with { SnbK1 = Math.Round(v, 1) },
+            },
+            SnbSamples("Lead", 2, 12, NbLeadTip, n => n.SnbPreSamples, (n, v) => n with { SnbPreSamples = v }),
+            SnbSamples("Hang", 2, 12, NbHangTip, n => n.SnbPostSamples, (n, v) => n with { SnbPostSamples = v }),
+            SnbSamples("Bridge", 10, 24,
+                "Clicks closer together than this are blanked as one, gap included. "
+                + "Longer suits bursts of clicks; shorter keeps more of the signal between them.",
+                n => n.SnbBridgeSamples, (n, v) => n with { SnbBridgeSamples = v }))),
+        _ => Panel(new NoisePanel("", "")),
+    };
+
+    /// <summary>An SNB time: whole samples at SNB's 12 kHz rate, shown in ms.</summary>
+    private static NoiseParam SnbSamples(string label, int def, int max, string tip,
+        Func<NrConfig, int?> read, Func<NrConfig, int, NrConfig> write) => new()
+    {
+        Label = label, Tip = tip, Default = def, Max = max, Scale = 1 / 12.0, Format = "0.00", Unit = " ms",
+        Read = n => read(n) ?? def, Write = (n, v) => write(n, (int)Math.Round(v)),
+    };
 
     private NoisePanel NoisePanelFor(NrMode mode) => mode switch
     {
@@ -225,7 +353,7 @@ public sealed partial class MainViewModel
     private void UpdateNoise(RxSettings view)
     {
         var nr = view.Nr;
-        Mark(NoiseBlankers, nr?.NbMode ?? NbMode.Off);
+        Mark(NoiseBlankers, BlankerOf(nr));
         Mark(NoiseReductions, nr?.NrMode ?? NrMode.Off);
         AnfOn = nr?.AnfEnabled ?? false;
     }

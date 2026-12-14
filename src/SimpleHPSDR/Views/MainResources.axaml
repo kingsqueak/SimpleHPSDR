@@ -24,7 +24,7 @@
       <ItemsControl ItemsSource="{Binding Rows}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:NoiseParam">
-            <Grid ColumnDefinitions="110,*,64" Margin="0,4">
+            <Grid ColumnDefinitions="110,*,64" Margin="0,4" Background="Transparent" ToolTip.Tip="{Binding Tip}">
               <TextBlock Text="{Binding Label}" Classes="label" FontSize="12" VerticalAlignment="Center" />
               <Slider Grid.Column="1" IsVisible="{Binding IsSlider}" Minimum="{Binding Min}" Maximum="{Binding Max}"
                       SmallChange="{Binding Step}" TickFrequency="{Binding Step}" IsSnapToTickEnabled="True"

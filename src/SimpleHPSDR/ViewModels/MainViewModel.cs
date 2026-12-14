@@ -672,8 +672,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (DrmNative.Available) Modes.Add(new Choice(DrmChoice, DrmChoice, c => _ = SelectDrmAsync()));
         foreach (var s in Steps)
             TuneSteps.Add(new Choice(s >= 1000 ? $"{s / 1000}k" : $"{s}", s, c => SelectStep((int)c.Value)));
-        foreach (var (label, mode) in new[] { ("Off", NbMode.Off), ("NB1", NbMode.Nb1), ("NB2", NbMode.Nb2) })
-            NoiseBlankers.Add(new Choice(label, mode, c => _ = SelectNbAsync((NbMode)c.Value)));
+        foreach (var (label, mode) in new[]
+                 { ("Off", Blanker.Off), ("NB1", Blanker.Nb1), ("NB2", Blanker.Nb2), ("SNB", Blanker.Snb) })
+            NoiseBlankers.Add(new Choice(label, mode, c => _ = SelectNbAsync((Blanker)c.Value))
+            {
+                Params = mode == Blanker.Off ? null : NoisePanelFor(mode),
+            });
         // Thetis numbering: NR1 LMS, NR2 Ephraim-Malah, NR3 RNNoise, NR4
         // libspecbleach; NNR is WDSP's neural reduction.
         foreach (var (label, mode) in new[]
@@ -906,8 +910,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         bool a1 = ActiveRx == 0;
         long hz = a1 ? VfoHz : _slices[0]?.VfoHz ?? VfoHz;
         var (nb, anf) = a1
-            ? (NoiseBlankers.FirstOrDefault(c => c.IsSelected)?.Value as NbMode?, AnfOn)
-            : (_slices[0]?.Nr?.NbMode, _slices[0]?.Nr?.AnfEnabled ?? AnfOn);
+            ? (NoiseBlankers.FirstOrDefault(c => c.IsSelected)?.Value as Blanker?, AnfOn)
+            : (_slices[0]?.Nr is { } n0 ? BlankerOf(n0) : null, _slices[0]?.Nr?.AnfEnabled ?? AnfOn);
         Status = "Restarting the engine…";
         if (!await StartEngineAgainAsync()) return;
         if (radio is null)
@@ -917,7 +921,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         if (!await ConnectAsync(radio)) return;
         TuneTo(hz);
-        await UpdateNrAsync(nr => nr with { NbMode = nb ?? nr.NbMode, AnfEnabled = anf });
+        await UpdateNrAsync(nr => (nb is { } b ? WithBlanker(nr, b) : nr) with { AnfEnabled = anf });
     }
 
     /// <summary>Stop the engine if it's running and start a new one. Whatever
@@ -1130,7 +1134,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             PreampOn = s.PreampOn;
             AutoAtt = s.AutoAttEnabled;
             var activeNr = RxSettingsOf(s, ActiveRx).Nr;
-            Mark(NoiseBlankers, activeNr?.NbMode ?? NbMode.Off);
+            Mark(NoiseBlankers, BlankerOf(activeNr));
             Mark(NoiseReductions, activeNr?.NrMode ?? NrMode.Off);
             AnfOn = activeNr?.AnfEnabled ?? false;
             AttOffsetDb = s.AttOffsetDb;
@@ -1576,10 +1580,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         else _attSender.Send((int)Math.Round(value));
     }
 
-    private Task SelectNbAsync(NbMode mode)
+    private Task SelectNbAsync(Blanker mode)
     {
         Mark(NoiseBlankers, mode);
-        return UpdateNrAsync(nr => nr with { NbMode = mode });
+        return UpdateNrAsync(nr => WithBlanker(nr, mode));
     }
 
     private Task SelectNrAsync(NrMode mode)
@@ -1604,7 +1608,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             var s = await _client!.GetStateAsync();
             var applied = RxSettingsOf(s, ActiveRx).Nr ?? new NrConfig();
-            Mark(NoiseBlankers, applied.NbMode);
+            Mark(NoiseBlankers, BlankerOf(applied));
             Mark(NoiseReductions, applied.NrMode);
             AnfOn = applied.AnfEnabled;
             NoteNrSent(ActiveRx, applied);

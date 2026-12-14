@@ -19,7 +19,7 @@ public sealed partial class MainViewModel
         if (!IsConnected || IsTransmitting) return;
         string band = BandOf(VfoHz);
         var nr = NoiseReductions.FirstOrDefault(c => c.IsSelected)?.Value as NrMode? ?? NrMode.Off;
-        var nb = NoiseBlankers.FirstOrDefault(c => c.IsSelected)?.Value as NbMode? ?? NbMode.Off;
+        var nb = NoiseBlankers.FirstOrDefault(c => c.IsSelected)?.Value as Blanker? ?? Blanker.Off;
         var (saveLow, saveHigh) = CwFilterToSaved(Mode, FilterLowHz, FilterHighHz);
         _settings.ModeMemories[MemoryKey(band, Mode)] = new ModeMemory(
             VfoHz, saveLow, saveHigh, AgcAuto, (int)_agcMode, AgcTopDb, AgcFixedGainDb,
@@ -80,8 +80,8 @@ public sealed partial class MainViewModel
         // (users, 0.10.6). The stored value stays in the record for old files.
         if ((NrMode)m.NrMode != NoiseReductions.FirstOrDefault(c => c.IsSelected)?.Value as NrMode?)
             await SelectNrAsync((NrMode)m.NrMode);
-        if ((NbMode)m.NbMode != NoiseBlankers.FirstOrDefault(c => c.IsSelected)?.Value as NbMode?)
-            await SelectNbAsync((NbMode)m.NbMode);
+        if ((Blanker)m.NbMode != NoiseBlankers.FirstOrDefault(c => c.IsSelected)?.Value as Blanker?)
+            await SelectNbAsync((Blanker)m.NbMode);
         await Try(async () =>
         {
             var mode = (AgcMode)m.AgcMode;
