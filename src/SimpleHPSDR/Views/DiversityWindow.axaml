@@ -1,0 +1,93 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SimpleHPSDR.ViewModels"
+        xmlns:c="using:SimpleHPSDR.Controls"
+        x:Class="SimpleHPSDR.Views.DiversityWindow"
+        x:DataType="vm:DiversityViewModel"
+        Icon="avares://SimpleHPSDR/Assets/icon.png"
+        Title="Diversity" Width="720" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="16" Spacing="12">
+    <Grid ColumnDefinitions="Auto,*">
+      <ToggleSwitch IsChecked="{Binding On}" OnContent="Diversity on" OffContent="Diversity off"
+                    ToolTip.Tip="Combine the radio's two receive inputs on RX1 (the A slices). The same switch as the Div button." />
+      <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="{DynamicResource WarnText}" FontSize="12"
+                 VerticalAlignment="Center" HorizontalAlignment="Right" TextWrapping="Wrap" />
+    </Grid>
+
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+      <!-- Phase and gain together -->
+      <StackPanel Spacing="6">
+        <c:DiversityPad Width="270" Height="270" Gain="{Binding Gain}" PhaseDeg="{Binding PhaseDeg}"
+                        ToolTip.Tip="Drag the dot: its angle is the phase, its distance from the centre is the gain (the solid ring is gain 1). Wheel: phase, a degree a click. Shift and wheel: gain, 0.01 a click." />
+        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+          <Button Classes="seg" Content="Flip 180°" Command="{Binding FlipCommand}"
+                  ToolTip.Tip="Turn the phase half a circle: a null becomes a peak, and a peak a null" />
+          <Button Classes="seg" Content="Reset" Command="{Binding ResetCommand}" ToolTip.Tip="Gain 1, phase 0" />
+        </StackPanel>
+      </StackPanel>
+
+      <StackPanel Grid.Column="1" Spacing="10">
+        <!-- The two inputs -->
+        <Border Classes="panel">
+          <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
+            <TextBlock Text="Main input" Classes="label" FontSize="12" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+              <ItemsControl ItemsSource="{Binding Main.RxAntennas}" VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:Choice">
+                    <Button Classes="seg" Classes.lit="{Binding IsSelected}" Content="{Binding Label}" Command="{Binding Select}"
+                            ToolTip.Tip="The receive antenna for this band, the same setting as the Ant button's RX" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+            <TextBlock Grid.Row="1" Text="Second input" Classes="label" FontSize="12" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="Rx2 jack, on the back of the radio" FontSize="12" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="2" Text="Reference" Classes="label" FontSize="12" VerticalAlignment="Center" />
+            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="14"
+                        ToolTip.Tip="The input left as it arrives. The other one is scaled by the gain and turned by the phase before the two are added.">
+              <RadioButton GroupName="divref" Content="Main" IsChecked="{Binding RefMain}" />
+              <RadioButton GroupName="divref" Content="Rx2 jack" IsChecked="{Binding RefJack}" />
+            </StackPanel>
+            <TextBlock Grid.Row="3" Text="Listen to" Classes="label" FontSize="12" VerticalAlignment="Center" />
+            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="14"
+                        ToolTip.Tip="Both is diversity. Main or Rx2 jack alone lets you compare the two antennas; a deep null needs the signal about as strong on both.">
+              <RadioButton GroupName="divout" Content="Both" IsChecked="{Binding ListenBoth}" />
+              <RadioButton GroupName="divout" Content="Main" IsChecked="{Binding ListenMain}" />
+              <RadioButton GroupName="divout" Content="Rx2 jack" IsChecked="{Binding ListenJack}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- Fine adjustment -->
+        <Grid ColumnDefinitions="52,*,76,54" RowDefinitions="Auto,Auto" RowSpacing="6" ColumnSpacing="8">
+          <TextBlock Text="Gain" Classes="label" FontSize="12" VerticalAlignment="Center" />
+          <Slider Grid.Column="1" Value="{Binding Gain}" Minimum="0" Maximum="5" SmallChange="0.01" LargeChange="0.1" TickFrequency="0.01" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+          <NumericUpDown Grid.Column="2" Value="{Binding Gain}" Minimum="0" Maximum="5" Increment="0.01" FormatString="0.00"
+                         ShowButtonSpinner="False" MinWidth="0" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="3" Text="{Binding GainText}" FontSize="12" VerticalAlignment="Center" />
+          <TextBlock Grid.Row="1" Text="Phase" Classes="label" FontSize="12" VerticalAlignment="Center" />
+          <Slider Grid.Row="1" Grid.Column="1" Value="{Binding PhaseDeg}" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+          <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding PhaseDeg}" Minimum="-180" Maximum="180" Increment="1" FormatString="0"
+                         ShowButtonSpinner="False" MinWidth="0" VerticalAlignment="Center" />
+          <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding PhaseText}" FontSize="12" VerticalAlignment="Center" />
+        </Grid>
+        <TextBlock Text="{Binding TurnedText}" Classes="label" FontSize="11" />
+
+        <!-- The active slice's signal, to null or peak by eye -->
+        <Grid ColumnDefinitions="52,*,Auto" ColumnSpacing="8">
+          <TextBlock Text="Signal" Classes="label" FontSize="12" VerticalAlignment="Center" />
+          <c:SMeterBar Grid.Column="1" Value="{Binding Main.SignalDbm}" Peak="{Binding Main.PeakDbm}" Height="8" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="2" Text="{Binding Main.SUnits}" FontFamily="{StaticResource MonoFont}" FontSize="12" MinWidth="52" VerticalAlignment="Center" />
+        </Grid>
+      </StackPanel>
+    </Grid>
+
+    <TextBlock TextWrapping="Wrap" Classes="label" FontSize="11"
+               Text="Needs an antenna on each input. Diversity acts on RX1 (the A slices). To null a noise or an interfering signal: tune to it, set the gain so it is equally strong on both inputs (compare Main and Rx2 jack), then turn the phase for the lowest reading and trim the gain. The null holds near that frequency; another band needs its own setting." />
+  </StackPanel>
+</Window>

@@ -17,7 +17,11 @@ public sealed partial class MainViewModel
     /// and the transmit controls are hidden.</summary>
     [ObservableProperty] private bool _isUsbRadio;
     public bool IsNotUsbRadio => !IsUsbRadio;
-    partial void OnIsUsbRadioChanged(bool value) => OnPropertyChanged(nameof(IsNotUsbRadio));
+    partial void OnIsUsbRadioChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsNotUsbRadio));
+        OnPropertyChanged(nameof(HasDiversity));
+    }
 
     [ObservableProperty] private string[] _usbAntennaChoices = [];
     [ObservableProperty] private string? _usbAntenna;

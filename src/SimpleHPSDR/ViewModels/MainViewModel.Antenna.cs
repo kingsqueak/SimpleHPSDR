@@ -27,6 +27,7 @@ public sealed partial class MainViewModel
     partial void OnHasRx2JackChanged(bool value)
     {
         NotifyAntennaText();
+        OnPropertyChanged(nameof(HasDiversity));
         CheckAttSource();   // WantsJack depends on the jack being there
     }
 

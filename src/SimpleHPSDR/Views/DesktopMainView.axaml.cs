@@ -166,6 +166,13 @@ public partial class DesktopMainView : UserControl
     // The B1 antenna button toggles B1 between the main antenna and the Rx2 jack.
     private void ToggleB1Input(object? sender, RoutedEventArgs e) => Vm?.ToggleSliceInput(MainViewModel.PanPrimary(1));
 
+    // Right-click (or a long press) on Div opens the diversity tool.
+    private void OnDiversityTool(object? sender, ContextRequestedEventArgs e)
+    {
+        (TopLevel.GetTopLevel(this) as MainWindow)?.OpenDiversity();
+        e.Handled = true;
+    }
+
     // Mem's popup closed: put the memories in frequency order.
     private void OnMemoriesClosed(object? sender, EventArgs e) => Vm?.SortMemories();
 

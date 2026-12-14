@@ -708,7 +708,7 @@
                 <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding DiversityPhase}" Minimum="-180" Maximum="180" Increment="1" FormatString="0" Width="140" HorizontalAlignment="Left" />
                 <TextBlock Grid.Row="3" Text="Output" Classes="label" FontSize="12" VerticalAlignment="Center" />
                 <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding DiversityOutputs}" SelectedIndex="{Binding DiversityOutputIndex}" Width="140" />
-                <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Text="Needs an antenna on each receive input." Classes="label" FontSize="11" />
+                <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Text="Needs an antenna on each receive input. The Div button beside Ant on the main window turns it on and off; right-click it for the phase and gain tool." TextWrapping="Wrap" Classes="label" FontSize="11" />
               </Grid>
             </Expander>
             <Expander Header="Transverters" HorizontalAlignment="Stretch">

@@ -686,6 +686,10 @@
         </StackPanel>
       </DockPanel>
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+        <!-- Diversity: click for on and off, right-click for the phase and gain tool -->
+        <ToggleButton Classes="seg more" Content="Div" IsChecked="{Binding Diversity.On}" IsVisible="{Binding HasDiversity}"
+                      ContextRequested="OnDiversityTool" VerticalAlignment="Center"
+                      ToolTip.Tip="Diversity: combine the main antenna and the Rx2 jack on RX1, to null noise or an interfering signal (blue = on). Right-click for the phase and gain tool." />
         <!-- Antennas for the current band: one button, lit when TX and RX differ -->
         <Button Classes="seg" Classes.lit="{Binding AntennasDiffer}" Padding="8,2" VerticalAlignment="Center"
                 IsEnabled="{Binding AntennaBoxesEnabled}" IsVisible="{Binding IsNotUsbRadio}" ToolTip.Tip="TX and RX antenna for this band">

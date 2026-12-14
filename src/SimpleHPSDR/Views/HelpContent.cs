@@ -395,7 +395,17 @@ Radios with two ADCs (ANAN-7000DLE, 8000DLE, G2 and similar) have two receive in
 - To move a slice to the Rx2 jack, click ANT on its small frequency display. The button reads Main or Rx2 jack, and clicking switches between them. B1 also has this button in the desktop's antenna area (B1 input in the touch drawer).
 - A2 and B2 can be moved too, except on radios with only two receivers (see above), where they hear whatever their panadapter's first slice hears and have no ANT button.
 - B1's choice is remembered between sessions. The other slices go back to the main antenna when you restart or change the slice layout.
-- Diversity (Config > Station) combines the two inputs by itself, so it needs no assignment. It needs an antenna on each input.
+- Diversity (the Div button beside Ant) combines the two inputs by itself, so it needs no assignment. It needs an antenna on each input.
+
+## Diversity
+On a radio with two receive inputs, diversity adds the main antenna and the Rx2 jack together on RX1 (the A slices). One of the two is scaled (gain) and turned (phase) first, so a signal or noise arriving from one direction can be made to cancel, or to add up.
+- Div, beside Ant on the desktop layouts, turns it on and off (blue = on). Right-click Div, or choose Tools > Diversity, for the phase and gain tool. The button only shows on radios that can do it.
+- In the tool, drag the dot on the circle: its angle is the phase and its distance from the centre is the gain (the solid ring is gain 1). The wheel turns the phase a degree a click; Shift and the wheel changes the gain by 0.01. The sliders and number boxes below do the same, and the gain box goes up to 5.
+- Main input is the receive antenna for this band (ANT1 to ANT3), the same setting as the Ant button. The second input is always the Rx2 jack.
+- Reference is the input left as it arrives; gain and phase act on the other one.
+- Listen to: Both is diversity. Main or Rx2 jack alone lets you compare the two antennas.
+- To null a noise: tune to it, compare Main and Rx2 jack and set the gain so it is about as strong on both, then turn the phase for the lowest reading on the Signal bar and trim the gain. Flip 180° turns a null into a peak.
+- The settings are kept between sessions. A null holds near the frequency it was made on; another band needs its own.
 - ATT and Pre follow the input, as described under The Rx2 jack.
 - PureSignal's feedback receivers are looked after by the app. There is nothing to assign for them.
 

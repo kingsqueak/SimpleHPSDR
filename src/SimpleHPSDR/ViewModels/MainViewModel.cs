@@ -1118,6 +1118,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             CanTransmit = s.TransmitAvailable;
             ApplyRigLinkState(s);
+            Diversity.Show(s.Diversity);
             SetVfoLocal(s.VfoHz);
             (FilterLowHz, FilterHighHz) = FreeDvEdges(s.Mode, s.VfoHz, s.FilterLowHz, s.FilterHighHz);
             AfGainDb = s.RxAfGainDb;
@@ -1700,6 +1701,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 AdcOverload = s.AdcOverloadWarning;
             }
             PollPureSignal(s);
+            Diversity.Show(s.Diversity);
             UpdateSlices(s);
             _ = SyncCwIdAsync();
             // The engine can change mode itself (it remembers a mode per

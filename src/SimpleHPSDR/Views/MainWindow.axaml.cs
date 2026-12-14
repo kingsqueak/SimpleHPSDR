@@ -110,9 +110,11 @@ public partial class MainWindow : Window
         wideband.Click += (_, _) => OpenWideband();
         var signal = new NativeMenuItem("Signal Analyser…");
         signal.Click += (_, _) => OpenSignalAnalyzer();
+        var diversity = new NativeMenuItem("Diversity…");
+        diversity.Click += (_, _) => OpenDiversity();
         NativeMenu.SetMenu(this, new NativeMenu
         {
-            new NativeMenuItem("Tools") { Menu = new NativeMenu { analyzer, signal, wideband } },
+            new NativeMenuItem("Tools") { Menu = new NativeMenu { analyzer, signal, wideband, diversity } },
             new NativeMenuItem("Help") { Menu = items },
         });
     }
@@ -170,6 +172,24 @@ public partial class MainWindow : Window
         _wideband = new WidebandWindow { DataContext = vm.NewWideband() };
         _wideband.Closed += (_, _) => _wideband = null;
         _wideband.Show(this);
+    }
+
+    // One diversity tool, beside this window. Its view model is the main one's,
+    // so the Div button and the tool always agree.
+    private DiversityWindow? _diversity;
+
+    public void OpenDiversity()
+    {
+        if (_diversity is not null) { _diversity.Activate(); return; }
+        if (Vm is not { } vm) return;
+        if (!vm.HasDiversity)
+        {
+            vm.Status = "Diversity needs a radio with two receive inputs (ANAN-7000DLE, 8000DLE, G2 and similar), connected.";
+            return;
+        }
+        _diversity = new DiversityWindow { DataContext = vm.Diversity };
+        _diversity.Closed += (_, _) => _diversity = null;
+        _diversity.Show(this);
     }
 
     // One signal analyser, in its own window; it only listens.
