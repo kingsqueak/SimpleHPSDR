@@ -158,6 +158,9 @@
                           ToolTip.Tip="B1's antenna input">
                     <StackPanel><TextBlock Text="B1 input" HorizontalAlignment="Center" /><TextBlock Text="{Binding B1InputLabel}" Classes="sub" /></StackPanel>
                   </Button>
+                  <ToggleButton Classes="seg t" Content="Div" IsChecked="{Binding Diversity.On}" IsVisible="{Binding HasDiversity}"
+                                ContextRequested="OnDiversityTool"
+                                ToolTip.Tip="Diversity: combine the main antenna and the Rx2 jack on RX1, to null noise or an interfering signal (blue = on). Hold it, or use Diversity under Station, for the phase and gain tool." />
                 </WrapPanel>
 
                 <TextBlock Text="DISPLAY" Classes="head" />
@@ -318,6 +321,8 @@
                   <Button Classes="seg t" Content="Analyser" Click="OnOpenAnalyzer" ToolTip.Tip="Antenna analyser: SWR across a band" />
                   <Button Classes="seg t" Content="Signal" Click="OnOpenSignalAnalyzer" ToolTip.Tip="Signal analyser: envelope, spectrum and advice for an SSB or AM signal, received or your own" />
                   <Button Classes="seg t" Content="Wideband" Click="OnOpenWideband" ToolTip.Tip="0 to 60 MHz from the radio's receiver, in its own window" />
+                  <Button Classes="seg t" Content="Diversity" Click="OnOpenDiversity" IsVisible="{Binding HasDiversity}"
+                          ToolTip.Tip="The diversity phase and gain tool, in its own window" />
                 </WrapPanel>
                 <TextBlock Text="ID TIMER" Classes="head" />
                 <WrapPanel ItemSpacing="6" LineSpacing="6">

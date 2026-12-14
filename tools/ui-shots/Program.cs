@@ -198,6 +198,13 @@ if (args.Contains("--usb"))
         SetProp(vm, "RigLinkText", "Rig: transmitting (keyed from here)");
     }
 }
+// --diversity: a radio with two receive inputs, diversity on, so the Div button
+// (desktop, touch drawer) and the retro panel's THRU/AUTO lamp show.
+if (args.Contains("--diversity"))
+{
+    vm.HasRx2Jack = true;
+    vm.Diversity.Show(new SimpleHPSDR.Contracts.DiversityConfig(true, 0.82, -137));
+}
 void Notify(object o, string n) => o.GetType().GetMethod("OnPropertyChanged", BindingFlags.NonPublic | BindingFlags.Instance, [typeof(string)])!.Invoke(o, [n]);
 vm.SidePanel = args.Contains("--side");
 var main = new MainWindow { DataContext = vm };

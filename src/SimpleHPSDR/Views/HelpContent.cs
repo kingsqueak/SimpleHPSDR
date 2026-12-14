@@ -162,7 +162,7 @@ SCOPE, a small key under the display, shows RX1's panadapter on a monitor standi
 - Turn a knob with the mouse wheel, by dragging up (clockwise) or down, or with the arrow keys once it has focus. Knobs that stand for a setting follow it: change the volume elsewhere and AF turns.
 - Click a key. A lit LED means that function is on.
 - The large knob tunes the slice in use by the tuning step; FINE makes it 1 Hz a click, and F.LOCK locks the frequency. M.CH/VFO.CH tunes in 10 kHz steps, and the 1 MHz keys jump a megahertz.
-- Controls the app has no counterpart for (the NOTCH knob, AF VBT, ANTI, CAR, PROCESSOR OUT, THRU/AUTO, SCAN, TF-SET, TF-W, M/S, TX M.CH and the SUB NB level) still turn and click; their tooltip says "not connected".
+- Controls the app has no counterpart for (the NOTCH knob, AF VBT, ANTI, CAR, PROCESSOR OUT, SCAN, TF-SET, TF-W, M/S, TX M.CH and the SUB NB level) still turn and click; their tooltip says "not connected".
 
 ## The display
 - The large frequency is the slice in use; the SUB row is the other of A and B. The annunciators show the mode, filter, RIT, XIT, split, lock, memory mode and so on.
@@ -400,6 +400,7 @@ Radios with two ADCs (ANAN-7000DLE, 8000DLE, G2 and similar) have two receive in
 ## Diversity
 On a radio with two receive inputs, diversity adds the main antenna and the Rx2 jack together on RX1 (the A slices). One of the two is scaled (gain) and turned (phase) first, so a signal or noise arriving from one direction can be made to cancel, or to add up.
 - Div, beside Ant on the desktop layouts, turns it on and off (blue = on). Right-click Div, or choose Tools > Diversity, for the phase and gain tool. The button only shows on radios that can do it.
+- Touch layout: Div is under Front end in the ☰ drawer; hold it, or tap Diversity under Station, for the tool. Retro layout: the THRU/AUTO key turns it on and off (its lamp is lit while on), and a right-click on it opens the tool.
 - In the tool, drag the dot on the circle: its angle is the phase and its distance from the centre is the gain (the solid ring is gain 1). The wheel turns the phase a degree a click; Shift and the wheel changes the gain by 0.01. The sliders and number boxes below do the same, and the gain box goes up to 5.
 - Main input is the receive antenna for this band (ANT1 to ANT3), the same setting as the Ant button. The second input is always the Rx2 jack.
 - Reference is the input left as it arrives; gain and phase act on the other one.

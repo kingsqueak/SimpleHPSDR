@@ -150,6 +150,17 @@ public partial class RetroMainView
         KeySpeedKnob.Turned += (_, _) => Do(vm => vm.CwWpm = (int)Math.Round(KeySpeedKnob.Value));
         AgcSwitch.Turned += (_, _) => Do(vm => SetAgc(vm, AgcSwitch.SelectedIndex));
         NotchKey.Click += (_, _) => Do(vm => vm.ToggleAnfCommand.Execute(null));
+        // THRU/AUTO is diversity: the nearest key to an antenna switch on this panel.
+        ThruAutoKey.Click += (_, _) => Do(vm =>
+        {
+            if (vm.HasDiversity) vm.Diversity.On = !vm.Diversity.On;
+            else vm.Status = "Diversity needs a radio with two receive inputs (ANAN-7000DLE, 8000DLE, G2 and similar).";
+        });
+        ThruAutoKey.ContextRequested += (_, e) =>
+        {
+            (Avalonia.Controls.TopLevel.GetTopLevel(this) as MainWindow)?.OpenDiversity();
+            e.Handled = true;
+        };
 
         // ---- noise blanker, attenuator, preamp ----
         Nb1Key.Click += (_, _) => Do(vm => ToggleNb(vm, NbMode.Nb1, "NB1"));
@@ -294,6 +305,7 @@ public partial class RetroMainView
         TxBKey.Lit = on && vm.TxRx == b;
         SubKey.Lit = SubLamp.Lit = on && vm.SliceOn(b);
         NotchKey.Lit = vm.AnfOn;
+        ThruAutoKey.Lit = on && vm.HasDiversity && vm.Diversity.On;
         Nb1Key.Lit = vm.NbLabel == "NB1";
         Nb2Key.Lit = vm.NbLabel == "NB2";
         AipKey.Lit = AipLamp.Lit = on && !(vm.PreampOn && !vm.AttOnRx2Jack);

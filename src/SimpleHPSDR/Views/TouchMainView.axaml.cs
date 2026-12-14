@@ -226,6 +226,19 @@ public partial class TouchMainView : UserControl
         (TopLevel.GetTopLevel(this) as MainWindow)?.OpenWideband();
     }
 
+    private void OnOpenDiversity(object? sender, RoutedEventArgs e)
+    {
+        Drawer.IsPaneOpen = false;
+        (TopLevel.GetTopLevel(this) as MainWindow)?.OpenDiversity();
+    }
+
+    // A long press (or right-click) on Div opens the diversity tool.
+    private void OnDiversityTool(object? sender, ContextRequestedEventArgs e)
+    {
+        OnOpenDiversity(sender, e);
+        e.Handled = true;
+    }
+
     private void OnFullScreen(object? sender, RoutedEventArgs e)
     {
         Drawer.IsPaneOpen = false;

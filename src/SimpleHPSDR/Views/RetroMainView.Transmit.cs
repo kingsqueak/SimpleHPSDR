@@ -151,7 +151,7 @@ public partial class RetroMainView
     // (a USB receiver, or the engine running receive only), keys, knobs, lamps and their labels.
     private Control[] TransmitOnly => _transmitOnly ??=
     [
-        SendKey, AtTuneKey, ThruAutoKey, VoiceKey, VoxKey, BreakInKey, MoniKey, ProcKey,
+        SendKey, AtTuneKey, VoiceKey, VoxKey, BreakInKey, MoniKey, ProcKey,
         ProcInKnob, ProcOutKnob, MicKnob, PwrKnob, MeterSwrKey, MeterAlcKey,
         CarKnob, MoniKnob, VoxDelayKnob, AntiVoxKnob, VoxGainKnob, TxAKey, TxBKey, TxMKey,
         OnAirLamp, AtTuneLamp,

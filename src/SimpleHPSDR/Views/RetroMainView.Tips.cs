@@ -56,7 +56,9 @@ public partial class RetroMainView
 
         // ---- lower left ----
         Tip(SendKey, "REC/SEND: transmit (MOX) on or off. While anything is on the air, it unkeys everything.");
-        NotWired(ThruAutoKey, "THRU/AUTO", "It switches the radio's antenna tuner, which SimpleHPSDR has no counterpart for.");
+        Tip(ThruAutoKey, "THRU/AUTO: diversity on or off, on a radio with two receive inputs: the main antenna and the Rx2 jack"
+            + " combined on RX1, to null noise or an interfering signal. Right-click (or hold) for the phase and gain tool."
+            + "\n(On the original radio this key is the antenna tuner's.)");
         Tip(AtTuneKey, "AT TUNE: the tune carrier on or off. While it is on, PWR sets the tune level.");
         Tip(AgcSwitch, "AGC (outer): OFF is fixed gain, AUTO is automatic AGC; FAST, MID and SLOW are manual at that speed.");
         Tip(KeySpeedKnob, "KEY SPEED (inner): CW keyer speed, 5 to 50 WPM.");

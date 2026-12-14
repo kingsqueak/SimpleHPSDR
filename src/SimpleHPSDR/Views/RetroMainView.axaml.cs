@@ -159,6 +159,7 @@ public partial class RetroMainView : UserControl
         vm.Display += OnDisplay;
         vm.DisplayReset += OnDisplayReset;
         vm.PropertyChanged += OnVmPropertyChanged;
+        vm.Diversity.PropertyChanged += OnVmPropertyChanged;
         SetKnobRanges();
         _nbLoadedRx = -1;
         _compLoaded = false;
@@ -175,6 +176,7 @@ public partial class RetroMainView : UserControl
         vm.Display -= OnDisplay;
         vm.DisplayReset -= OnDisplayReset;
         vm.PropertyChanged -= OnVmPropertyChanged;
+        vm.Diversity.PropertyChanged -= OnVmPropertyChanged;
         if (vm.FindSignalHz == FindSignalHz) vm.FindSignalHz = null;
     }
 
