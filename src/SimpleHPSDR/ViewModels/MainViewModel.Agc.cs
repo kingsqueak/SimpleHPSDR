@@ -82,11 +82,16 @@ public sealed partial class MainViewModel
     partial void OnCloseUpHighResChanged(bool value) { _settings.CloseUpHighRes = value; _settings.Save(); }
     partial void OnCloseUpDetailChanged(int value) { _settings.CloseUpDetail = value; _settings.Save(); }
 
+    /// <summary>The close-up draws the engine's fine spectrum: when the setting is on, and
+    /// always in CW, where the panadapter's bins (tens to hundreds of Hz at a wide span)
+    /// show a carrier that is on the pitch as off the dial line.</summary>
+    public bool CloseUpFine => CloseUpHighRes || ModeIsCw;
+
     /// <summary>One high-resolution close-up for the active receiver, or null (off,
     /// not connected, not ready, or an engine without it: then it waits a minute).</summary>
     internal async Task<(int RateHz, float[] Db)?> FetchCloseUpAsync()
     {
-        if (!CloseUpHighRes || !IsConnected || _client is not { } c || DateTime.UtcNow < _closeUpRetryAfter) return null;
+        if (!CloseUpFine || !IsConnected || _client is not { } c || DateTime.UtcNow < _closeUpRetryAfter) return null;
         try { return await c.GetCloseUpAsync(ActiveRx, CloseUpFftSize); }
         catch (StationException) { _closeUpRetryAfter = DateTime.UtcNow.AddMinutes(1); }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { }

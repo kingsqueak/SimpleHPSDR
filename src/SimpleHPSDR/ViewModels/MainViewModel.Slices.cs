@@ -477,15 +477,43 @@ public sealed partial class MainViewModel
     // In CW the engine moves the LO by the pitch, so a filter given as an audio
     // tone around the pitch is really centred on the dial. Without this the
     // shading sits a pitch away from what's heard.
-    private static int CwShift(RxMode? mode) => mode switch
+    private int CwShift(RxMode? mode) => mode switch
     {
-        RxMode.CWU => -CwDefaults.PitchHz,
-        RxMode.CWL => CwDefaults.PitchHz,
+        RxMode.CWU => -_cwPitch,
+        RxMode.CWL => _cwPitch,
         _ => 0,
     };
 
+    // The engine's CW pitch (StateDto.CwPitchHz). It follows the pitch control,
+    // which is the sidetone pitch: one setting for the tone you send and the
+    // tone a station on the dial comes out at.
+    private int _cwPitch = CwDefaults.PitchHz;
+
     /// <summary>The audio tone a signal on the dial comes out at; 0 outside CW.</summary>
-    public int CwPitchHz => ModeIsCw ? CwDefaults.PitchHz : 0;
+    public int CwPitchHz => ModeIsCw ? _cwPitch : 0;
+
+    // A CW filter is a band of audio around the pitch, so a saved one (a band
+    // and mode memory, a band stack entry) is only right at the pitch it was
+    // saved at. They are saved as they would be at 600 Hz, which is what files
+    // from before the pitch could be changed hold, and brought to the current
+    // pitch when recalled. Other modes pass through.
+    private (int Low, int High) CwFilterToSaved(RxMode mode, int low, int high) =>
+        MoveCwFilter(mode, low, high, CwDefaults.PitchHz - _cwPitch);
+
+    private (int Low, int High) CwFilterFromSaved(RxMode mode, int low, int high) =>
+        MoveCwFilter(mode, low, high, _cwPitch - CwDefaults.PitchHz);
+
+    /// <summary>Moves CW filter edges by a change of pitch, keeping the width. An edge
+    /// stops at 0, as the engine's do: a CW filter stays on one side of the carrier.</summary>
+    internal static (int Low, int High) MoveCwFilter(RxMode mode, int low, int high, int byHz)
+    {
+        if (byHz == 0 || mode is not (RxMode.CWU or RxMode.CWL)) return (low, high);
+        int lo = Math.Min(Math.Abs(low), Math.Abs(high)), hi = Math.Max(Math.Abs(low), Math.Abs(high));
+        int width = hi - lo;
+        lo = Math.Max(0, lo + byHz);
+        hi = Math.Max(hi + byHz, lo + Math.Min(width, 10));
+        return mode == RxMode.CWL ? (-hi, -lo) : (lo, hi);
+    }
 
     public IReadOnlyList<SliceMark> SliceMarks()
     {

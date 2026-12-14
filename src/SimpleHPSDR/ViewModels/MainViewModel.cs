@@ -1122,6 +1122,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ApplyRigLinkState(s);
             Diversity.Show(s.Diversity);
             SetVfoLocal(s.VfoHz);
+            _cwPitch = s.CwPitchHz > 0 ? s.CwPitchHz : CwDefaults.PitchHz;
+            _cwPitchFollowed = _cwPitch;
             (FilterLowHz, FilterHighHz) = FreeDvEdges(s.Mode, s.VfoHz, s.FilterLowHz, s.FilterHighHz);
             AfGainDb = s.RxAfGainDb;
             AttenDb = s.AttenDb;

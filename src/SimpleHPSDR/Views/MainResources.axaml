@@ -241,8 +241,9 @@
       <Slider Grid.Row="3" Grid.Column="1" Minimum="33" Maximum="66" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding CwWeight}"
               ToolTip.Tip="Dot and dash length against the gaps. 50 is normal." />
       <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding CwWeight}" VerticalAlignment="Center" Margin="8,0,0,0" />
-      <TextBlock Grid.Row="4" Text="Sidetone pitch" Classes="label" FontSize="12" VerticalAlignment="Center" />
-      <Slider Grid.Row="4" Grid.Column="1" Minimum="200" Maximum="1200" TickFrequency="10" IsSnapToTickEnabled="True" Value="{Binding CwSidetoneHz}" />
+      <TextBlock Grid.Row="4" Text="CW pitch" Classes="label" FontSize="12" VerticalAlignment="Center" />
+      <Slider Grid.Row="4" Grid.Column="1" Minimum="200" Maximum="1200" TickFrequency="10" IsSnapToTickEnabled="True" Value="{Binding CwSidetoneHz}"
+              ToolTip.Tip="The tone you listen at: your sidetone, and what a station on the dial comes out at. The filters follow it." />
       <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding CwSidetoneHz, StringFormat={}{0} Hz}" VerticalAlignment="Center" Margin="8,0,0,0" />
       <TextBlock Grid.Row="5" Text="Sidetone level" Classes="label" FontSize="12" VerticalAlignment="Center" />
       <Slider Grid.Row="5" Grid.Column="1" Minimum="-60" Maximum="0" Value="{Binding CwSidetoneDb}" />

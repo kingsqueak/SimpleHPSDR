@@ -95,11 +95,47 @@ public sealed partial class MainViewModel
     private void SendCwSettings()
     {
         if (_applyingCw || !_cwLoaded || !IsConnected) return;
-        _cwSender ??= new Latest<int>(_ => Try(() => _client!.SetCwSettingsAsync(new CwSettingsSetRequest(
-            Wpm: CwWpm, FarnsworthWpm: CwFarnsworthWpm, Macros: [.. CwMacros.Select(m => m.Text)],
-            SidetoneGainDb: CwSidetoneDb, SidetoneHz: CwSidetoneHz, KeyerMode: (CwKeyerMode)CwKeyerIndex,
-            BreakIn: CwBreakIn, HangMs: CwHangMs, Weight: CwWeight, PaddleReverse: CwPaddleReverse))));
+        _cwSender ??= new Latest<int>(async _ =>
+        {
+            int pitch = CwSidetoneHz;
+            await Try(() => _client!.SetCwSettingsAsync(new CwSettingsSetRequest(
+                Wpm: CwWpm, FarnsworthWpm: CwFarnsworthWpm, Macros: [.. CwMacros.Select(m => m.Text)],
+                SidetoneGainDb: CwSidetoneDb, SidetoneHz: pitch, KeyerMode: (CwKeyerMode)CwKeyerIndex,
+                BreakIn: CwBreakIn, HangMs: CwHangMs, Weight: CwWeight, PaddleReverse: CwPaddleReverse)));
+            if (pitch != _cwPitchFollowed) await Try(FollowCwPitchAsync);
+        });
         _cwSender.Send(++_cwSeq);
+    }
+
+    // The pitch the filters on screen were last read at.
+    private int _cwPitchFollowed = CwDefaults.PitchHz;
+
+    /// <summary>The engine moves the CW filters (and its preset table) with the pitch, and
+    /// the app only reads the engine's state when it asks: read it again, so the filter
+    /// edges, the slices and the filter buttons show where the filters are now.</summary>
+    private async Task FollowCwPitchAsync()
+    {
+        if (!IsConnected) return;
+        var s = await _client!.GetStateAsync();
+        _cwPitch = s.CwPitchHz > 0 ? s.CwPitchHz : CwDefaults.PitchHz;
+        _cwPitchFollowed = _cwPitch;
+        UpdateSlices(s);
+        var a = ActiveOf(s);
+        FilterLowHz = a.Low;
+        FilterHighHz = a.High;
+        if (ModeIsCw) await LoadFilterSlotsAsync(Mode, a.Preset);
+    }
+
+    private async void OnCwPitchChanged(int value)
+    {
+        // The dial line moves at once; the filters follow when the engine has moved them.
+        _cwPitch = Math.Clamp(value, 200, 1200);
+        if (!_applyingCw) { SendCwSettings(); return; }
+        // Changed somewhere else (another window or client). The engine announces the
+        // settings just before it applies them, so give it a moment.
+        if (!_cwLoaded || !IsConnected) return;
+        await Task.Delay(300);
+        await Try(FollowCwPitchAsync);
     }
 
     partial void OnCwWpmChanged(int value)
@@ -108,7 +144,7 @@ public sealed partial class MainViewModel
         SendCwSettings();
     }
     partial void OnCwKeyerIndexChanged(int value) => SendCwSettings();
-    partial void OnCwSidetoneHzChanged(int value) => SendCwSettings();
+    partial void OnCwSidetoneHzChanged(int value) => OnCwPitchChanged(value);
     partial void OnCwSidetoneDbChanged(double value) => SendCwSettings();
     partial void OnCwBreakInChanged(bool value) => SendCwSettings();
     partial void OnCwHangMsChanged(int value) => SendCwSettings();
@@ -170,23 +206,85 @@ public sealed partial class MainViewModel
     public Func<int, long, long, double, double?>? FindSignalHz { get; set; }
 
     /// <summary>CWT: tune so the strongest signal in or near the passband lands on the
-    /// CW pitch. In CW the dial is the received carrier, so that's tuning onto it.</summary>
+    /// CW pitch. In CW the dial is the received carrier, so that's tuning onto it.
+    /// The signal is measured on the engine's fine spectrum (1 to 4 Hz a bin) when
+    /// that is there; the panadapter's bins are tens of Hz wide at a wide span, which
+    /// left the station that far off the pitch.</summary>
     [RelayCommand]
-    private void CwTune()
+    private async Task CwTune()
     {
         if (!IsConnected) return;
         if (!ModeIsCw) { Status = "CWT works in CWU or CWL."; return; }
-        int shift = CwShift(Mode);
-        long lo = Math.Min(FilterLowHz + shift, -250), hi = Math.Max(FilterHighHz + shift, 250);
-        if (FindSignalHz?.Invoke(ActiveRx, VfoHz + lo, VfoHz + hi, 10) is not { } hz)
+        long? found = null;
+        if (await FetchCwFineSpectrumAsync() is { } fine
+            && CwSignalOffsetHz(fine.Db, fine.RateHz, Mode, _cwPitch, FilterLowHz, FilterHighHz, 10) is { } off)
+            found = VfoHz + (long)Math.Round(off);
+        if (found is null)
+        {
+            int shift = CwShift(Mode);
+            long lo = Math.Min(FilterLowHz + shift, -250), hi = Math.Max(FilterHighHz + shift, 250);
+            if (FindSignalHz?.Invoke(ActiveRx, VfoHz + lo, VfoHz + hi, 10) is { } hz) found = (long)Math.Round(hz);
+        }
+        if (found is not { } target)
         {
             Status = "CWT: no CW signal in or near the passband.";
             return;
         }
-        long delta = (long)Math.Round(hz) - VfoHz;
+        long delta = target - VfoHz;
         if (Math.Abs(delta) < 3) { Status = "CWT: already on the signal."; return; }
         TuneTo(VfoHz + delta);
         Status = $"CWT: moved {delta:+0;-0} Hz onto the signal.";
+    }
+
+    /// <summary>The engine's fine spectrum for CWT, whether or not the close-up is set to
+    /// show it. The engine starts it on the first request and has nothing for a second or
+    /// so, so this asks again for up to 2.5 s; after that CWT uses the panadapter.</summary>
+    private async Task<(int RateHz, float[] Db)?> FetchCwFineSpectrumAsync()
+    {
+        if (_client is not { } c) return null;
+        try
+        {
+            for (int i = 0; i < 10 && IsConnected; i++)
+            {
+                if (await c.GetCloseUpAsync(ActiveRx, 8192) is { } got) return got;
+                await Task.Delay(250);
+            }
+        }
+        catch (Exception e) when (e is SimpleHPSDR.Engine.StationException or HttpRequestException or TaskCanceledException) { }
+        return null;
+    }
+
+    /// <summary>How far the dial is from the strongest CW signal in or near the passband,
+    /// from the engine's close-up spectrum: bins low to high, the middle one 0 Hz of audio,
+    /// so a carrier on the dial is at +pitch in CWU and -pitch in CWL. Null when nothing
+    /// stands the given dB over the noise there.</summary>
+    internal static double? CwSignalOffsetHz(float[] db, int rateHz, RxMode mode, int pitchHz,
+        int filterLowHz, int filterHighHz, double minAboveNoiseDb)
+    {
+        int n = db.Length;
+        if (n < 16 || rateHz <= 0 || mode is not (RxMode.CWU or RxMode.CWL)) return null;
+        double hzPerBin = (double)rateHz / n;
+        int side = mode == RxMode.CWL ? -1 : 1;
+        // The passband, and at least 250 Hz either side of the pitch.
+        double lo = Math.Min(Math.Min(filterLowHz, filterHighHz), side * pitchHz - 250);
+        double hi = Math.Max(Math.Max(filterLowHz, filterHighHz), side * pitchHz + 250);
+        int a = Math.Clamp((int)Math.Ceiling(lo / hzPerBin + n / 2.0), 1, n - 2);
+        int b = Math.Clamp((int)Math.Floor(hi / hzPerBin + n / 2.0), 1, n - 2);
+        if (b - a < 4) return null;
+        int best = a;
+        for (int i = a; i <= b; i++) if (db[i] > db[best]) best = i;
+        // Noise: the median over 3 kHz around the window, which keyed carriers barely move.
+        int pad = (int)(1500 / hzPerBin);
+        int na = Math.Max(0, a - pad), nb = Math.Min(n - 1, b + pad);
+        var sorted = db[na..(nb + 1)];
+        Array.Sort(sorted);
+        if (db[best] < sorted[sorted.Length / 2] + minAboveNoiseDb) return null;
+        // Parabola through the peak and its neighbours, in dB.
+        double l = db[best - 1], c = db[best], r = db[best + 1];
+        double den = l - 2 * c + r;
+        double frac = den < 0 ? Math.Clamp(0.5 * (l - r) / den, -0.5, 0.5) : 0;
+        double audioHz = (best + frac - n / 2.0) * hzPerBin;
+        return audioHz - side * pitchHz;
     }
 
     partial void OnCwDecoderOnChanged(bool value)

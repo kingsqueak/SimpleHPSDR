@@ -351,8 +351,9 @@ public sealed partial class MainViewModel
 
     public Task SaveToBandStackAsync() => Try(async () =>
     {
+        var (low, high) = CwFilterToSaved(Mode, FilterLowHz, FilterHighHz);
         await _client!.AddBandStackAsync(BandKey, new BandStackAddRequest(
-            $"{VfoHz / 1e6:0.000000} {Mode}", VfoHz, Mode, FilterLowHz, FilterHighHz));
+            $"{VfoHz / 1e6:0.000000} {Mode}", VfoHz, Mode, low, high));
         Status = $"Saved {VfoHz / 1e6:0.000000} MHz {Mode}.";
     });
 
@@ -360,7 +361,11 @@ public sealed partial class MainViewModel
     {
         TuneTo(e.Hz);
         if (e.Mode != Mode) await ChangeModeAsync(e.Mode);
-        if (e is { FilterLowHz: { } low, FilterHighHz: { } high }) await ApplyFilterAsync(low, high);
+        if (e is { FilterLowHz: { } low, FilterHighHz: { } high })
+        {
+            (low, high) = CwFilterFromSaved(e.Mode, low, high);
+            await ApplyFilterAsync(low, high);
+        }
     });
 
     public Task RemoveBandStackAsync(BandStackEntryDto e) => Try(() => _client!.RemoveBandStackAsync(e.Band, e.Id));

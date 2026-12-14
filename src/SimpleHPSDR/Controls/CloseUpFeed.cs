@@ -24,7 +24,7 @@ public sealed class CloseUpFeed
 
     private async Task TickAsync()
     {
-        if (_busy || !_shown() || _vm() is not { CloseUpHighRes: true } vm) return;
+        if (_busy || !_shown() || _vm() is not { CloseUpFine: true } vm) return;
         _busy = true;
         try
         {

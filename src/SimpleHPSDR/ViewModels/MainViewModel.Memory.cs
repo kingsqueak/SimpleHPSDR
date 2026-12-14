@@ -20,8 +20,9 @@ public sealed partial class MainViewModel
         string band = BandOf(VfoHz);
         var nr = NoiseReductions.FirstOrDefault(c => c.IsSelected)?.Value as NrMode? ?? NrMode.Off;
         var nb = NoiseBlankers.FirstOrDefault(c => c.IsSelected)?.Value as NbMode? ?? NbMode.Off;
+        var (saveLow, saveHigh) = CwFilterToSaved(Mode, FilterLowHz, FilterHighHz);
         _settings.ModeMemories[MemoryKey(band, Mode)] = new ModeMemory(
-            VfoHz, FilterLowHz, FilterHighHz, AgcAuto, (int)_agcMode, AgcTopDb, AgcFixedGainDb,
+            VfoHz, saveLow, saveHigh, AgcAuto, (int)_agcMode, AgcTopDb, AgcFixedGainDb,
             DrivePct, TunePct, MicGainDb, (int)nr, (int)nb);
         _settings.BandLastMode[band] = (int)Mode;
         _settings.Save();
@@ -71,7 +72,8 @@ public sealed partial class MainViewModel
     private async Task RecallAsync(ModeMemory? m)
     {
         if (m is null || IsTransmitting) return;
-        await ApplyFilterAsync(m.FilterLowHz, m.FilterHighHz);
+        var (low, high) = CwFilterFromSaved(Mode, m.FilterLowHz, m.FilterHighHz);
+        await ApplyFilterAsync(low, high);
         DrivePct = m.DrivePct;
         TunePct = m.TunePct;
         // Mic gain is one setting for the station, not part of a band and mode

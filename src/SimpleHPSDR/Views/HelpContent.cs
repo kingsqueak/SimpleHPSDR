@@ -259,7 +259,7 @@ Right-click the mode button in AM, SAM or FM. AM has broadcast-style transmit se
 Choose CWL or CWU with the mode button, and a WPM button appears beside the filters.
 
 ## Your paddle or key
-Connect it to the radio. Right-click WPM to choose a straight key or iambic A or B, and to set the speed, weight, sidetone and paddle direction. The wheel over the WPM button changes speed at any time.
+Connect it to the radio. Right-click WPM to choose a straight key or iambic A or B, and to set the speed, weight, CW pitch, sidetone level and paddle direction. The wheel over the WPM button changes speed at any time.
 
 Break-in means keying transmits by itself, and the radio drops back to receive after the hang time. Lower hang times let you hear between words.
 
@@ -293,11 +293,13 @@ For safety, a key can't stay down for more than 3 seconds, it lifts if you click
 Press Decode in the CW window to show the active slice's CW as text. The box beside it picks the decoder. Engine is the radio engine's own: it prints each character at once and does well on a clean, steady signal with a narrow filter. DeepCW is a neural-network decoder that copies weak, fading and hand-sent CW far better, but prints about 2 to 4 seconds behind. DeepCW takes its audio from the TCI server, so turn that on in Config > CAT & TCI first. It isn't available on Intel Macs. With Words ticked, word spaces the decoder missed are put back (CQSSK1XMK1XM reads CQ SS K1XM K1XM); a run is only split when every piece is a known CW word, callsign, report or number.
 
 ## Tuning and filters
-In CW the frequency shown is the carrier of the signal, and the filter is centred on the dial. Click a signal on the panadapter, or tune until it lines up with the dial line, and you'll hear it at a 600 Hz tone.
+In CW the frequency shown is the carrier of the signal, and the filter is centred on the dial. Click a signal on the panadapter, or tune until it lines up with the dial line, and you'll hear it at the CW pitch.
 
-The close-up beside the filters is your tuning indicator. It spans 3 kHz in CW, and its dial line sits at the 600 Hz CW offset, not at 0. Tune so the signal's peak sits on that line, in the middle of the shaded filter, and you're on frequency.
+The close-up beside the filters is your tuning indicator. It spans 3 kHz in CW, and its dial line sits at the CW pitch, not at 0. Tune so the signal's peak sits on that line, in the middle of the shaded filter, and you're on frequency.
 
-Use a narrow filter, 200 to 500 Hz. The receive tone is fixed at 600 Hz, so leave the sidetone there if you want to match signals by ear.
+Use a narrow filter, 200 to 500 Hz.
+
+CW pitch, in the WPM button's right-click menu (the PITCH knob in the Retro view), sets the tone you like to listen at, from 200 to 1200 Hz; 600 is the usual. It is one setting for both directions: your sidetone plays at it, and a station on the dial comes out at it. So a station that sounds the same as your sidetone is on your frequency. Changing it doesn't move the dial or what you transmit; the filters stay centred on the new tone.
 """),
 
         ("Filters", """

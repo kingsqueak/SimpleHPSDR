@@ -686,6 +686,24 @@ def check_usb(port, fails):
     time.sleep(0.5)
     _, st = get_json(port, "api/state")
     expect("tune", st_code == 200 and (st or {}).get("vfoHz") == 7_100_000)
+    # The CW pitch, over the route the app's pitch control uses: the dial stays on the carrier,
+    # the LO and the filter follow the pitch.
+    request(port, "POST", "api/mode", {"mode": "CWU", "receiver": 0})
+    request(port, "POST", "api/vfo", {"hz": 7_100_000, "receiver": 0})
+    for pitch in (450, 800, 600):
+        st_code = request(port, "PUT", "api/cw/settings", {"sidetoneHz": pitch})[0]
+        time.sleep(0.3)
+        _, st = get_json(port, "api/state")
+        st = st or {}
+        centre = ((st.get("filterLowHz") or 0) + (st.get("filterHighHz") or 0)) // 2
+        expect(f"cwPitch{pitch}", st_code == 200 and st.get("cwPitchHz") == pitch
+               and st.get("vfoHz") == 7_100_000 and st.get("radioLoHz") == 7_100_000 - pitch
+               and centre == pitch,
+               str({k: st.get(k) for k in ("cwPitchHz", "vfoHz", "radioLoHz", "filterLowHz", "filterHighHz")}))
+    frames = check_stream(port, 2)
+    expect("framesInCw", frames.get("Display") and frames.get("AudioPcm"), str(frames))
+    request(port, "POST", "api/mode", {"mode": "USB", "receiver": 0})
+    request(port, "POST", "api/vfo", {"hz": 7_100_000, "receiver": 0})
     for rate, want in ((192000, 192000), (768000, 768000), (48000, 192000)):
         st_code = request(port, "POST", "api/sampleRate", {"rate": rate})[0]
         time.sleep(2.5)
