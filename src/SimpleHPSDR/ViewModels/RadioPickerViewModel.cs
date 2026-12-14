@@ -7,7 +7,8 @@ using SimpleHPSDR.Contracts;
 namespace SimpleHPSDR.ViewModels;
 
 /// <summary>How the engine reaches a radio: HPSDR Protocol 1 or 2 over the
-/// network, or a receiver on USB (SDRplay) that the engine opens itself.</summary>
+/// network, or a receiver the engine opens itself (SDRplay or RTL-SDR on USB, or an
+/// RTL-SDR on an rtl_tcp server, which counts as "USB" here: the same path in the engine).</summary>
 public enum RadioKind { P1, P2, Usb }
 
 /// <param name="Ip">The radio's address; for a USB receiver "usb:" and its serial,
@@ -15,7 +16,7 @@ public enum RadioKind { P1, P2, Usb }
 /// <param name="Ddcs">Protocol 2: the receivers (DDCs) the radio's discovery
 /// reply says it has, PureSignal's included; null when not known (typed IP).</param>
 /// <param name="Serial">USB: the receiver's serial number.</param>
-/// <param name="Family">USB: the kind of receiver ("SDRplay").</param>
+/// <param name="Family">USB: the kind of receiver ("SDRplay", "RTL-SDR", "rtl_tcp").</param>
 /// <param name="Antenna">USB: the antenna input to open it on; null for its first.</param>
 public sealed record RadioChoice(string Ip, RadioKind Kind, byte? BoardId, string? Mac, string Label, bool TakeOver = false,
     int? Ddcs = null, string? Serial = null, string? Family = null, string? Antenna = null)
@@ -57,15 +58,19 @@ public sealed class RadioEntry(RadioInfo info)
     public string Title => $"{Name}  ·  " + Kind switch
     {
         RadioKind.P2 => "Protocol 2",
+        RadioKind.Usb when RtlTcp => "on the network",
         RadioKind.Usb => $"{Detail("family") ?? "USB"} on USB",
         _ => "Protocol 1",
     };
+    /// <summary>An RTL-SDR served by rtl_tcp on another computer: its "serial" is the server's address.</summary>
+    public bool RtlTcp => Usb && Detail("family") == RtlTcpAddress.Family;
     public string Subtitle
     {
         get
         {
             if (Usb)
-                return $"serial {Serial}   receive only" + (Detail("connectedHere") == "true" ? "   connected here" : "");
+                return (RtlTcp ? $"{Serial}   receive only" : $"serial {Serial}   receive only")
+                    + (Detail("connectedHere") == "true" ? "   connected here" : "");
             var rx = Detail("numReceivers");
             return $"{Info.IpAddress}   firmware {Info.FirmwareVersion}" + (rx is null ? "" : $"   {rx} receivers");
         }
@@ -104,6 +109,8 @@ public sealed partial class RadioPickerViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowModel))]
     [NotifyPropertyChangedFor(nameof(ShowAntenna))]
     [NotifyPropertyChangedFor(nameof(AntennaChoices))]
+    [NotifyCanExecuteChangedFor(nameof(ForgetCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowForget))]
     private RadioEntry? _selected;
     /// <summary>USB: the antenna input chosen for the selected receiver.</summary>
     [ObservableProperty] private string? _antenna;
@@ -114,6 +121,12 @@ public sealed partial class RadioPickerViewModel : ObservableObject
     private string _manualIp = "";
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(AddressCommand))] private int _modelIndex = -1;
     [ObservableProperty] private bool _manualP2 = true;
+    /// <summary>The typed address is an rtl_tcp server (an RTL-SDR on another computer), "host" or "host:port".</summary>
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowModel))] [NotifyPropertyChangedFor(nameof(ModelChoices))]
+    [NotifyPropertyChangedFor(nameof(ManualPlaceholder))]
+    private bool _manualRtlTcp;
+    public string ManualPlaceholder => ManualRtlTcp ? "pi.local:1234" : "192.168.1.20";
     [ObservableProperty] private bool _autoConnect;
     [ObservableProperty] private bool _firewallBlocked;
     [ObservableProperty] private bool _noRadios;
@@ -125,10 +138,18 @@ public sealed partial class RadioPickerViewModel : ObservableObject
     public ObservableCollection<RadioEntry> Radios { get; } = [];
     public bool SelectedBusy => Selected is { Busy: true };
     public bool ShowTakeOver => Selected is { Busy: true, Usb: false };
-    public string BusyText => Selected is { Usb: true }
-        ? "Another program has this receiver open. Close it there (SDRplay's service lends a receiver to one program at a time), then Search again."
-        : "Another program is controlling this radio. Take over stops it there, including any transmission in progress.";
-    private bool Manual => System.Net.IPAddress.TryParse(ManualIp.Trim(), out _);
+    public string BusyText => Selected switch
+    {
+        { Usb: true, Title: var t } when t.Contains("SDRplay") =>
+            "Another program has this receiver open. Close it there (SDRplay's service lends a receiver to one program at a time), then Search again.",
+        { Usb: true } => "Another program has this receiver open. Close it there, then Search again.",
+        _ => "Another program is controlling this radio. Take over stops it there, including any transmission in progress.",
+    };
+    /// <summary>A typed address of an HPSDR radio (not an rtl_tcp server).</summary>
+    private bool Manual => !ManualRtlTcp && System.Net.IPAddress.TryParse(ManualIp.Trim(), out _);
+    private string? ManualRtlTcpAddress => ManualRtlTcp ? RtlTcpAddress.Normalize(ManualIp) : null;
+    /// <summary>A server listed from before can be forgotten (not the one connected now).</summary>
+    public bool ShowForget => Selected is { RtlTcp: true } s && !s.Busy;
     private const string OtherRadio = "Other radio";
 
     /// <summary>A typed address may be any radio, so it also offers "Other".</summary>
@@ -213,8 +234,11 @@ public sealed partial class RadioPickerViewModel : ObservableObject
             if (!usb.Enabled) return;
             if (usb.Error is { Length: > 0 } error)
                 UsbNote = $"USB receivers: {error}";
+            else if (usb.RtlError is { Length: > 0 } rtlError)
+                UsbNote = $"RTL-SDR: {rtlError}";
             else if (!usb.SdrPlayInstalled && Radios.Count == 0)
-                UsbNote = "For an SDRplay receiver (RSP) on USB, install SDRplay's API 3.15 or later from sdrplay.com/api, then Search again.";
+                UsbNote = "For an SDRplay receiver (RSP) on USB, install SDRplay's API 3.15 or later from sdrplay.com/api, then Search again."
+                    + (OperatingSystem.IsLinux() && !usb.RtlSdrInstalled ? " For an RTL-SDR, install the librtlsdr2 (or librtlsdr0) package." : "");
         }
         catch (Exception) { }   // an engine without the route: nothing to say
     }
@@ -264,7 +288,7 @@ public sealed partial class RadioPickerViewModel : ObservableObject
     }
 
     private bool CanConnect() =>
-        Selected is { Busy: false } || System.Net.IPAddress.TryParse(ManualIp.Trim(), out _);
+        Selected is { Busy: false } || Manual || ManualRtlTcpAddress is not null;
 
     /// <summary>Tell the engine which radio it is. False for "Other radio".</summary>
     private async Task<bool> SaveModelAsync()
@@ -280,7 +304,12 @@ public sealed partial class RadioPickerViewModel : ObservableObject
     {
         try
         {
-            if (Manual)
+            if (ManualRtlTcpAddress is { } address)
+            {
+                Done?.Invoke(new RadioChoice("usb:" + address, RadioKind.Usb, null, null, $"rtl_tcp {address}",
+                    Serial: address, Family: RtlTcpAddress.Family));
+            }
+            else if (Manual)
             {
                 bool orion = await SaveModelAsync();
                 Done?.Invoke(new RadioChoice(ManualIp.Trim(), ManualP2 ? RadioKind.P2 : RadioKind.P1, orion ? RadioModels.OrionBoardId : null, null, ManualIp.Trim()));
@@ -338,6 +367,65 @@ public sealed partial class RadioPickerViewModel : ObservableObject
         await RefreshAsync();
     }
 
+    private bool CanForget() => ShowForget;
+
+    /// <summary>Take an rtl_tcp server off the list, with the settings saved for it.</summary>
+    [RelayCommand(CanExecute = nameof(CanForget))]
+    private async Task ForgetAsync()
+    {
+        if (Selected is not { RtlTcp: true, Serial: { } serial }) return;
+        try
+        {
+            await _client.ForgetUsbReceiverAsync(serial, RtlTcpAddress.Family);
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            Status = $"Could not forget {serial}: {ex.Message}";
+        }
+    }
+
     [RelayCommand]
     private void Cancel() => Done?.Invoke(null);
+}
+
+/// <summary>An rtl_tcp server's address as the engine keeps it ("host:port", the host in small letters,
+/// port 1234 when not typed), so a server typed twice is one entry and auto-connect finds it in the list.</summary>
+public static class RtlTcpAddress
+{
+    public const string Family = "rtl_tcp";
+    public const int DefaultPort = 1234;
+
+    /// <summary>"host:port", or null when the text is not an address.</summary>
+    public static string? Normalize(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        string t = text.Trim();
+        foreach (string scheme in new[] { "rtl_tcp://", "rtltcp://", "tcp://" })
+            if (t.StartsWith(scheme, StringComparison.OrdinalIgnoreCase)) t = t[scheme.Length..];
+        t = t.TrimEnd('/');
+        string host;
+        int port = DefaultPort;
+        if (t.StartsWith('['))
+        {
+            int close = t.IndexOf(']');
+            if (close < 2) return null;
+            string rest = t[(close + 1)..];
+            if (rest.Length > 0 && (!rest.StartsWith(':') || !int.TryParse(rest[1..], out port))) return null;
+            host = "[" + t[1..close] + "]";
+        }
+        else
+        {
+            int colon = t.LastIndexOf(':');
+            if (colon >= 0 && t.IndexOf(':') == colon)
+            {
+                host = t[..colon];
+                if (!int.TryParse(t[(colon + 1)..], out port)) return null;
+            }
+            else if (colon >= 0) return null;
+            else host = t;
+        }
+        if (host.Length == 0 || port is < 1 or > 65535 || host.Any(char.IsWhiteSpace)) return null;
+        return $"{host.ToLowerInvariant()}:{port}";
+    }
 }

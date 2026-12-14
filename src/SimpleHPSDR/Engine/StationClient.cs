@@ -37,7 +37,9 @@ public sealed record UsbReceiverDto(
     bool HasIfGain, bool IfAuto, int IfGainReductionDb, int MinIfGainReductionDb, int MaxIfGainReductionDb,
     double GainDb, bool Overloaded, long OverloadCount,
     bool HasBiasT, string? BiasTAntenna, bool BiasT, bool HasFmNotch, bool FmNotch, double Ppm,
-    bool HasZeroIf, bool ZeroIf, long LostSamples);
+    bool HasZeroIf, bool ZeroIf, long LostSamples,
+    // An older engine sends none of these: an RSP's "LNA", no table of gains, no note.
+    string? GainName = null, double[]? GainStepsDb = null, string? Note = null);
 
 /// <summary>A change to the USB receiver: only the values given are sent.</summary>
 public sealed record UsbReceiverChange
@@ -134,7 +136,8 @@ public sealed record RigLinkChange
 }
 
 /// <summary>Whether the engine looks for USB receivers, and what stands in the way (GET api/radios/usb).</summary>
-public sealed record UsbDiscoveryDto(bool Enabled, bool SdrPlayInstalled, string? Error);
+public sealed record UsbDiscoveryDto(bool Enabled, bool SdrPlayInstalled, string? Error,
+    bool RtlSdrInstalled = false, string? RtlError = null);
 
 /// <summary>A connect attempt the engine refused, with its reason.</summary>
 public sealed record PaCalBandFailure(string Band, string Reason);
@@ -212,8 +215,8 @@ public sealed class StationClient : IDisposable
     public async Task<StateDto> GetStateAsync(CancellationToken ct = default) =>
         (await _http.GetFromJsonAsync<StateDto>("api/state", Json, ct))!;
 
-    /// <summary>Open a USB receiver (SDRplay) in the engine. <paramref name="antenna"/>
-    /// as the receiver names its input ("Antenna C"); null for its first.</summary>
+    /// <summary>Open a USB receiver (SDRplay, RTL-SDR, or an RTL-SDR on an rtl_tcp server, whose serial is its
+    /// address) in the engine. <paramref name="antenna"/> as the receiver names its input ("Antenna C"); null for its first.</summary>
     public Task ConnectUsbAsync(string serial, string? family, int sampleRate, string? antenna, CancellationToken ct) =>
         PostAsync("api/connect/usb", new { serial, sampleRate, family, antenna }, ct);
 
@@ -330,6 +333,9 @@ public sealed class StationClient : IDisposable
         (await _http.GetFromJsonAsync<HamlibInfoDto>(refresh ? "api/rig/hamlib?refresh=true" : "api/rig/hamlib", Json))!;
     public async Task<UsbDiscoveryDto> GetUsbDiscoveryAsync() =>
         (await _http.GetFromJsonAsync<UsbDiscoveryDto>("api/radios/usb", Json))!;
+    /// <summary>Forget a receiver and its saved settings (an rtl_tcp server is then no longer listed).</summary>
+    public Task ForgetUsbReceiverAsync(string serial, string? family) =>
+        PostAsync("api/radios/usb/forget", new { serial, family });
 
     public async Task<RecorderStatus> GetRecorderAsync() =>
         (await _http.GetFromJsonAsync<RecorderStatus>("api/recorder", Json))!;

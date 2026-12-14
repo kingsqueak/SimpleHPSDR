@@ -825,6 +825,41 @@ def check_usb(port, fails):
     rx = rx or {}
     expect("receiverSaved", rx.get("gainStep") == 2 and rx.get("antenna") == "Antenna B", str(rx)[:200])
     expect("disconnectUsb", request(port, "POST", "api/disconnect/usb", {}, timeout=20)[0] == 200)
+    # An RTL-SDR over rtl_tcp (step 9): the engine's own test server on this computer, listed beside the
+    # tone source. Older engines don't list it, and the checks are skipped. Receive only.
+    _, radios = get_json(port, "api/radios")
+    rtl = [x for x in (radios or []) if (x.get("details") or {}).get("family") == "rtl_tcp"
+           and "(test)" in str(x)]
+    if not rtl:
+        return r
+    address = rtl[0]["ipAddress"].removeprefix("usb:")
+    # 6 m, through the tuner (an R820T below 24 MHz is direct sampling).
+    request(port, "POST", "api/vfo", {"hz": 50_313_000, "receiver": 0})
+    status, data = request(port, "POST", "api/connect/usb",
+                           {"serial": address, "family": "rtl_tcp", "sampleRate": 192000}, timeout=20)
+    expect("rtlConnect", status == 200, f"answered {status}: {data[:200]!r}")
+    if status != 200:
+        return r
+    time.sleep(1)
+    _, st = get_json(port, "api/state")
+    st = st or {}
+    expect("rtlState", st.get("connectedProtocol") == "USB" and st.get("endpoint") == f"usb:{address}"
+           and st.get("sampleRate") == 192000 and st.get("transmitAvailable") is False,
+           str({k: st.get(k) for k in ("connectedProtocol", "endpoint", "sampleRate", "transmitAvailable")}))
+    frames = check_stream(port, 3)
+    expect("rtlFrames", frames.get("Display") and frames.get("AudioPcm"), str(frames))
+    _, rx = get_json(port, "api/usb/receiver")
+    rx = rx or {}
+    expect("rtlTuner", rx.get("family") == "rtl_tcp" and rx.get("gainName") == "Gain"
+           and "tuner" in (rx.get("note") or "") and (rx.get("maxGainStep") or 0) > 10, str(rx)[:200])
+    request(port, "POST", "api/vfo", {"hz": 7_074_000, "receiver": 0})
+    time.sleep(1)
+    _, rx = get_json(port, "api/usb/receiver")
+    rx = rx or {}
+    expect("rtlDirectSampling", "direct sampling" in (rx.get("note") or "") and rx.get("maxGainStep") == 0, str(rx)[:200])
+    frames = check_stream(port, 2)
+    expect("rtlFramesHf", frames.get("Display") and frames.get("AudioPcm"), str(frames))
+    expect("rtlDisconnect", request(port, "POST", "api/disconnect/usb", {}, timeout=20)[0] == 200)
     return r
 
 

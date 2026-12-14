@@ -74,11 +74,13 @@
         <ComboBox Grid.Column="1" ItemsSource="{Binding UsbAntennaChoices}" SelectedItem="{Binding UsbAntenna}"
                   HorizontalAlignment="Stretch" ToolTip.Tip="The receiver's socket your antenna feed is on. Remembered for this receiver." />
       </Grid>
+      <TextBlock Text="{Binding UsbFrontEndNote}" Classes="label" FontSize="11" TextWrapping="Wrap"
+                 IsVisible="{Binding UsbFrontEndNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <Grid ColumnDefinitions="64,*,118" ColumnSpacing="8">
-        <TextBlock Text="LNA" Classes="label" FontSize="12" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding UsbGainName}" Classes="label" FontSize="12" VerticalAlignment="Center" />
         <Slider Grid.Column="1" Minimum="0" Maximum="{Binding UsbLnaMax}" Value="{Binding UsbLnaStep}" VerticalAlignment="Center"
                 TickFrequency="1" IsSnapToTickEnabled="True"
-                ToolTip.Tip="The front end's attenuation step: left is the most gain. With Auto LNA on, the most gain the receiver may use." />
+                ToolTip.Tip="The front end's gain step: left is the most gain. With automatic gain on, the most gain the receiver may use." />
         <TextBlock Grid.Column="2" Text="{Binding UsbLnaText}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
       </Grid>
       <Grid ColumnDefinitions="64,*,118" ColumnSpacing="8" IsVisible="{Binding UsbHasIfGain}">
@@ -89,8 +91,8 @@
         <TextBlock Grid.Column="2" Text="{Binding UsbIfGainText}" FontSize="12" VerticalAlignment="Center" />
       </Grid>
       <WrapPanel ItemSpacing="6" LineSpacing="6">
-        <ToggleButton Classes="seg" Content="Auto LNA" IsChecked="{Binding UsbAutoLna}"
-                      ToolTip.Tip="The receiver steps its LNA down when it overloads and back up when it can (blue = on)" />
+        <ToggleButton Classes="seg" Content="{Binding UsbAutoGainName}" IsChecked="{Binding UsbAutoLna}"
+                      ToolTip.Tip="The receiver turns its front-end gain down when it overloads and back up when it can (blue = on)" />
         <ToggleButton Classes="seg" Content="Auto IF" IsChecked="{Binding UsbIfAuto}" IsVisible="{Binding UsbHasIfGain}"
                       ToolTip.Tip="The IF gain follows the level of the band (blue = on). Off holds it, so the noise floor on the display stays put." />
         <ToggleButton Classes="seg" Content="MW/FM notch" IsChecked="{Binding UsbFmNotch}" IsVisible="{Binding UsbHasFmNotch}"

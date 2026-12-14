@@ -1,4 +1,5 @@
 using System.Reflection;
+using SimpleHPSDR.Contracts;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -155,6 +156,36 @@ if (args.Contains("--usb"))
     SetProp(vm, "UsbOverload", true);
     SetProp(vm, "UsbGainText", "42 dB");
     SetProp(vm, "UsbStatusText", "RSPdx 2001068442 · total gain 42 dB");
+    // --rtl: an RTL-SDR Blog V3 instead, on 40 m by direct sampling first (no gain control), then on the tuner.
+    if (args.Contains("--rtl"))
+    {
+        SetProp(vm, "RadioLabel", "RTL-SDR Blog V3 00000001");
+        SetProp(vm, "UsbAntennaChoices", Array.Empty<string>());
+        SetProp(vm, "ShowUsbAntenna", false);
+        SetProp(vm, "UsbHasIfGain", false);
+        SetProp(vm, "UsbHasFmNotch", false);
+        SetProp(vm, "UsbHasZeroIf", false);
+        SetProp(vm, "UsbGainName", "Gain");
+        SetProp(vm, "UsbAutoGainName", "Auto gain");
+        SetProp(vm, "UsbLnaMax", 1.0);
+        SetProp(vm, "UsbLnaStep", 0.0);
+        SetProp(vm, "UsbLnaText", "none (direct sampling)");
+        SetProp(vm, "UsbFrontEndNote", "HF by direct sampling (Q branch): no gain control. Auto turns on the RTL's own AGC.");
+        SetProp(vm, "UsbBiasTText", "Bias T");
+        SetProp(vm, "UsbBiasTTip", "Puts DC on its antenna socket to power a preamp at the antenna. Only with one there: never on a socket wired to a transmitter's receive output or an antenna split, and never into a coax switch or a tuner that passes DC.");
+        SetProp(vm, "UsbGainText", "0 dB");
+        SetProp(vm, "UsbStatusText", "RTL-SDR Blog V3 00000001 · total gain 0 dB");
+        SetProp(vm, "UsbOverload", false);
+        if (args.Contains("--rtl-tuner"))
+        {
+            SetProp(vm, "UsbLnaMax", 28.0);
+            SetProp(vm, "UsbLnaStep", 0.0);
+            SetProp(vm, "UsbLnaText", "37.2 dB (auto, up to 49.6)");
+            SetProp(vm, "UsbFrontEndNote", "R820T tuner");
+            SetProp(vm, "UsbGainText", "37 dB");
+            SetProp(vm, "UsbStatusText", "RTL-SDR Blog V3 00000001 · total gain 37 dB");
+        }
+    }
     // A rig link beside it, with the rig transmitting: the display's mark, bias T locked.
     SetProp(vm, "UsbBiasT", false);
     SetProp(vm, "RigLinkActive", true);
@@ -396,6 +427,29 @@ if (args.Contains("--usb"))
     svm.RigStateText = "Connected";
     svm.RigDetailText = "FTDX-10 · 7.074000 MHz · USB-DATA";
     Make(sw, 1040, 901); Pump(); Make(sw, 1040, 900); Shot(sw, "settings-rig-flrig-1040x900");
+}
+// --rtl: the radio picker with RTL receivers listed, an rtl_tcp server chosen (Forget shown),
+// then the address box set for an rtl_tcp server.
+if (args.Contains("--rtl"))
+{
+    var pvm = new RadioPickerViewModel(new SimpleHPSDR.Engine.StationClient(new Uri("http://127.0.0.1:9")), autoConnect: false);
+    RadioInfo Usb(string family, string model, string serial) => new("", "usb:" + serial, model, "", false,
+        new Dictionary<string, string> { ["protocol"] = "USB", ["family"] = family, ["model"] = model, ["serial"] = serial, ["receiveOnly"] = "true" });
+    pvm.Radios.Add(new RadioEntry(new RadioInfo("00:1c:c0:a2:13:dd", "192.168.16.2", "OrionMkII", "2.2", false,
+        new Dictionary<string, string> { ["protocol"] = "P2", ["numReceivers"] = "4" })));
+    pvm.Radios.Add(new RadioEntry(Usb("SDRplay", "RSPdx", "2001068442")));
+    pvm.Radios.Add(new RadioEntry(Usb("RTL-SDR", "RTL-SDR Blog V4", "00000001")));
+    var tcp = new RadioEntry(Usb("rtl_tcp", "rtl_tcp server", "pi.local:1234"));
+    pvm.Radios.Add(tcp);
+    pvm.Selected = tcp;
+    pvm.Status = "Found 4 radios.";
+    var pick = Make(new RadioPickerWindow { DataContext = pvm }, 520, 520);
+    pick.Show();
+    Shot(pick, "picker-rtl-tcp-selected");
+    pvm.Selected = null;
+    pvm.ManualRtlTcp = true;
+    Shot(pick, "picker-rtl-tcp-typed");
+    pick.Close();
     svm.Loading = true;
     Make(sw, W, H);
 }

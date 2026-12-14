@@ -5,7 +5,7 @@ using SimpleHPSDR.Engine;
 namespace SimpleHPSDR.ViewModels;
 
 /// <summary>
-/// A USB receiver's own front end (SDRplay RSP), in place of the HPSDR attenuator and preamp:
+/// A USB receiver's own front end (SDRplay RSP, RTL-SDR), in place of the HPSDR attenuator and preamp:
 /// antenna socket, LNA step (automatic or by hand), IF gain, the MW/FM notch, the bias T, a
 /// frequency correction, zero IF, and an overload light. The engine saves each change for the
 /// receiver's serial number and puts it back at the next connect. Read once a second with the
@@ -27,6 +27,12 @@ public sealed partial class MainViewModel
     [ObservableProperty] private double _usbLnaStep;
     [ObservableProperty] private double _usbLnaMax = 1;
     [ObservableProperty] private string _usbLnaText = "";
+    /// <summary>What the front-end gain is called: "LNA" on an RSP, "Gain" on an RTL-SDR (its tuner's gain steps).</summary>
+    [ObservableProperty] private string _usbGainName = "LNA";
+    [ObservableProperty] private string _usbAutoGainName = "Auto LNA";
+    /// <summary>A line about the front end now (an RTL-SDR's tuner, or HF by direct sampling); empty for none.</summary>
+    [ObservableProperty] private string _usbFrontEndNote = "";
+    private double[] _usbGainStepsDb = [];
 
     [ObservableProperty] private bool _usbHasIfGain;
     [ObservableProperty] private bool _usbIfAuto;
@@ -152,9 +158,19 @@ public sealed partial class MainViewModel
             }
             // What the automatic loops move: always shown as it is now.
             if (settingsToo || UsbIfAuto) UsbIfGain = r.MaxIfGainReductionDb - r.IfGainReductionDb;
-            UsbLnaText = r.AutoGain
-                ? $"step {r.ActiveGainStep} (auto, from {Math.Min(r.GainStep, r.MaxGainStep)})"
-                : $"step {r.ActiveGainStep} of {r.MaxGainStep}";
+            UsbGainName = r.GainName ?? "LNA";
+            UsbAutoGainName = UsbGainName == "LNA" ? "Auto LNA" : "Auto gain";
+            UsbFrontEndNote = r.Note ?? "";
+            _usbGainStepsDb = r.GainStepsDb ?? [];
+            if (_usbGainStepsDb.Length > 0)
+                // An RTL-SDR's steps are its tuner's gains: say them in dB. While direct sampling there are none.
+                UsbLnaText = r.MaxGainStep == 0 ? "none (direct sampling)"
+                    : r.AutoGain ? $"{StepDb(r.ActiveGainStep):0.#} dB (auto, up to {StepDb(Math.Min(r.GainStep, r.MaxGainStep)):0.#})"
+                    : $"{StepDb(r.ActiveGainStep):0.#} dB";
+            else
+                UsbLnaText = r.AutoGain
+                    ? $"step {r.ActiveGainStep} (auto, from {Math.Min(r.GainStep, r.MaxGainStep)})"
+                    : $"step {r.ActiveGainStep} of {r.MaxGainStep}";
             UsbIfGainText = $"{r.MaxIfGainReductionDb - r.IfGainReductionDb} dB" + (r.IfAuto ? " (auto)" : "");
             _usbBiasTSocket = r.BiasTAntenna;
             string socket = r.BiasTAntenna ?? "its antenna socket";
@@ -171,6 +187,8 @@ public sealed partial class MainViewModel
         }
         finally { _applyingUsb = false; }
     }
+
+    private double StepDb(int step) => _usbGainStepsDb[Math.Clamp(step, 0, _usbGainStepsDb.Length - 1)];
 
     // ---- the operator's changes ---------------------------------------------------------------
 
