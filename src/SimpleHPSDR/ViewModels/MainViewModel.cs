@@ -597,6 +597,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             MeasuredTxPeak = MeasuredTxPeak,
             AppSettings = _settings,
+            HasRx2Jack = HasRx2Jack,
+            RxJackBandsChanged = ShowAntennasForBand,
             RestartEngine = RestartEngineAsync,
             OpenPsSetup = () => _ = OpenPsSetupAsync(),
             FollowRxFilterNow = () => FollowRxFilterAsync(),

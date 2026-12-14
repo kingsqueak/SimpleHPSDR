@@ -515,7 +515,7 @@
         <ScrollViewer>
           <StackPanel Spacing="10" Margin="0,12,0,0">
             <TextBlock TextWrapping="Wrap" Classes="label" FontSize="12"
-                       Text="Which antenna each band uses to transmit and receive. A change made while transmitting waits until you stop." />
+                       Text="Which antenna each band uses to transmit and receive. A change made while transmitting waits until you stop. Rx2, on radios that have it, is the Rx2 jack on the back: slice A1 listens there on that band." />
             <Grid ColumnDefinitions="110,120,120,*" Margin="12,0">
               <TextBlock Text="BAND" Classes="label" />
               <TextBlock Grid.Column="1" Text="TX ANTENNA" Classes="label" />
@@ -531,9 +531,9 @@
                       <ComboBox Grid.Column="1" ItemsSource="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).AntennaPorts}"
                                 SelectedItem="{Binding TxAnt}" Width="100"
                                 IsEnabled="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).HasTxRelays}" />
-                      <ComboBox Grid.Column="2" ItemsSource="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).AntennaPorts}"
-                                SelectedItem="{Binding RxAnt}" Width="100"
-                                IsEnabled="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).HasRxRelays}" />
+                      <ComboBox Grid.Column="2" ItemsSource="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RxAntennaChoices}"
+                                SelectedItem="{Binding RxChoice}" Width="100"
+                                IsEnabled="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).CanChooseRx}" />
                       <ComboBox Grid.Column="3" ItemsSource="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RxAuxInputs}"
                                 SelectedItem="{Binding RxAux}" Width="110"
                                 IsEnabled="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).HasRxAux}" />

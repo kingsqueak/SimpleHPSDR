@@ -380,7 +380,25 @@ try
 }
 catch (Exception e) { Console.WriteLine("guide: " + e.Message); }
 
-var svm = new SettingsViewModel(() => null!) { AppSettings = vm.AppSettings };
+var svm = new SettingsViewModel(() => null!) { AppSettings = vm.AppSettings, HasRx2Jack = args.Contains("--rx2"),
+    RxJackBandsChanged = () => typeof(MainViewModel).GetMethod("ShowAntennasForBand", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(vm, null) };
+if (args.Contains("--rx2"))
+{
+    // Config > Antennas with Rx2 as an RX choice: 20 m is on the jack from the menu pick above.
+    var st = typeof(SettingsViewModel);
+    var bands = new[] { "160m", "80m", "40m", "20m", "Xvtr" }.Select(b => new AntennaBandDto(b, "Ant1", "Ant2", "None")).ToList();
+    st.GetMethod("PopulateAntennas", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(svm, [new AntennaSettingsDto(true, true, bands)]);
+    Task Apply() => (Task)st.GetMethod("ApplyAntennasAsync", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(svm, null)!;
+    AntennaRow Row(string b) => svm.Antennas.First(r => r.Band == b);
+    Console.WriteLine($"rx2: config  choices={string.Join(",", svm.RxAntennaChoices)} 20m={Row("20m").RxChoice} 40m={Row("40m").RxChoice}");
+    Row("40m").RxChoice = "Rx2";
+    Apply().Wait(2000);
+    Console.WriteLine($"rx2: 40m on  40m={Row("40m").RxChoice} relay={Row("40m").RxAnt} bands={string.Join(",", vm.AppSettings.RxOnRx2JackBands)}");
+    Row("20m").RxChoice = "Ant2";
+    Apply().Wait(2000);
+    Dispatcher.UIThread.RunJobs();
+    Console.WriteLine($"rx2: 20m off 20m={Row("20m").RxChoice} bands={string.Join(",", vm.AppSettings.RxOnRx2JackBands)} mainRX='{vm.RxAntLabel}'");
+}
 if (args.Contains("--usb"))
 {
     // Config > Rig with a TS-590SG connected and transmitting.
