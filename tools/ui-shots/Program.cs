@@ -204,6 +204,11 @@ if (args.Contains("--diversity"))
 {
     vm.HasRx2Jack = true;
     vm.Diversity.Show(new SimpleHPSDR.Contracts.DiversityConfig(true, 0.82, -137));
+    vm.Diversity.ShowJackAtt(20);
+    var dw = new SimpleHPSDR.Views.DiversityWindow { DataContext = vm.Diversity };
+    dw.Show();
+    Shot(dw, "diversity-window");
+    dw.Close();
 }
 // --rx2: a two-input radio with the Rx2 jack as 20 m's RX antenna (A1 on the second ADC).
 // There is no engine client here, so the input change itself fails into the status line.

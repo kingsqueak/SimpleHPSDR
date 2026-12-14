@@ -428,6 +428,7 @@ On a radio with two receive inputs, diversity adds the main antenna and the Rx2 
 - In the tool, drag the dot on the circle: its angle is the phase and its distance from the centre is the gain (the solid ring is gain 1). The wheel turns the phase a degree a click; Shift and the wheel changes the gain by 0.01. The sliders and number boxes below do the same, and the gain box goes up to 5.
 - Main input is ANT1 to ANT3 for this band, the same setting as the Ant button's RX. The second input is always the Rx2 jack. (With RX2 chosen as the band's RX antenna, diversity still combines both inputs while it is on.)
 - Reference is the input left as it arrives; gain and phase act on the other one.
+- Rx2 jack ATT: the Rx2 jack's own attenuator, 0 to 31 dB. While diversity is on, the main window's ATT sets the main input only, so set the jack's here. A small or receive-only antenna usually wants 0 dB.
 - Listen to: Both is diversity. Main or Rx2 jack alone lets you compare the two antennas.
 - To null a noise: tune to it, compare Main and Rx2 jack and set the gain so it is about as strong on both, then turn the phase for the lowest reading on the Signal bar and trim the gain. Flip 180° turns a null into a peak.
 - The settings are kept between sessions. A null holds near the frequency it was made on; another band needs its own.

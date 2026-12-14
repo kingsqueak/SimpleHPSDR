@@ -30,7 +30,7 @@
       <StackPanel Grid.Column="1" Spacing="10">
         <!-- The two inputs -->
         <Border Classes="panel">
-          <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
+          <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
             <TextBlock Text="Main input" Classes="label" FontSize="12" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
               <ItemsControl ItemsSource="{Binding Main.RxRelayAntennas}" VerticalAlignment="Center">
@@ -47,14 +47,20 @@
             </StackPanel>
             <TextBlock Grid.Row="1" Text="Second input" Classes="label" FontSize="12" VerticalAlignment="Center" />
             <TextBlock Grid.Row="1" Grid.Column="1" Text="Rx2 jack, on the back of the radio" FontSize="12" VerticalAlignment="Center" />
-            <TextBlock Grid.Row="2" Text="Reference" Classes="label" FontSize="12" VerticalAlignment="Center" />
-            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="14"
+            <TextBlock Grid.Row="2" Text="Rx2 jack ATT" Classes="label" FontSize="12" VerticalAlignment="Center" />
+            <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,84" ColumnSpacing="8"
+                  ToolTip.Tip="The Rx2 jack's own attenuator, 0 to 31 dB. The main window's ATT sets the main input while diversity is on, so this is where the jack's is set. A small or receive-only antenna usually wants 0 dB.">
+              <Slider Value="{Binding JackAttenDb}" Minimum="0" Maximum="31" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding JackAttText}" FontSize="12" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Grid.Row="3" Text="Reference" Classes="label" FontSize="12" VerticalAlignment="Center" />
+            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="14"
                         ToolTip.Tip="The input left as it arrives. The other one is scaled by the gain and turned by the phase before the two are added.">
               <RadioButton GroupName="divref" Content="Main" IsChecked="{Binding RefMain}" />
               <RadioButton GroupName="divref" Content="Rx2 jack" IsChecked="{Binding RefJack}" />
             </StackPanel>
-            <TextBlock Grid.Row="3" Text="Listen to" Classes="label" FontSize="12" VerticalAlignment="Center" />
-            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="14"
+            <TextBlock Grid.Row="4" Text="Listen to" Classes="label" FontSize="12" VerticalAlignment="Center" />
+            <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="14"
                         ToolTip.Tip="Both is diversity. Main or Rx2 jack alone lets you compare the two antennas; a deep null needs the signal about as strong on both.">
               <RadioButton GroupName="divout" Content="Both" IsChecked="{Binding ListenBoth}" />
               <RadioButton GroupName="divout" Content="Main" IsChecked="{Binding ListenMain}" />

@@ -62,6 +62,16 @@ public sealed partial class DiversityViewModel : ObservableObject
 
     [ObservableProperty] private string _status = "";
 
+    /// <summary>The Rx2 jack's own attenuator (the second ADC's), 0 to 31 dB.
+    /// The main window's ATT only reaches it while a slice listens on the
+    /// jack with diversity off, so the window has its own control.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(JackAttText))]
+    private int _jackAttenDb;
+
+    public string JackAttText => JackAttenDb == 0 ? "0 dB (none)" : $"{JackAttenDb} dB";
+    private bool _showingJackAtt, _sendingJackAtt, _jackAttDirty;
+
     public bool RefMain { get => Reference == 0; set { if (value) Reference = 0; } }
     public bool RefJack { get => Reference == 1; set { if (value) Reference = 1; } }
     public bool ListenBoth { get => Listen == 0; set { if (value) Listen = 0; } }
@@ -147,6 +157,57 @@ public sealed partial class DiversityViewModel : ObservableObject
             }
         }
         finally { _sending = false; }
+    }
+
+    partial void OnJackAttenDbChanged(int value)
+    {
+        if (_showingJackAtt) return;
+        _jackAttDirty = true;
+        if (!_sendingJackAtt) _ = SendJackAttAsync();
+    }
+
+    /// <summary>Show the jack's attenuator without sending it back.</summary>
+    public void ShowJackAtt(int db)
+    {
+        if (_sendingJackAtt || _jackAttDirty) return;
+        _showingJackAtt = true;
+        try { JackAttenDb = Math.Clamp(db, 0, 31); }
+        finally { _showingJackAtt = false; }
+    }
+
+    /// <summary>Read the jack's attenuator from the engine: when the window
+    /// opens or comes to the front.</summary>
+    public async Task RefreshJackAttAsync()
+    {
+        if (_client() is not { } client) return;
+        try { ShowJackAtt((await client.GetG2OptionsAsync()).Rx1AttenuatorDb); }
+        catch (Exception) { }
+    }
+
+    private async Task SendJackAttAsync()
+    {
+        _sendingJackAtt = true;
+        try
+        {
+            while (_jackAttDirty)
+            {
+                _jackAttDirty = false;
+                if (_client() is not { } client)
+                {
+                    Status = "Connect to a radio first.";
+                    return;
+                }
+                int db = Math.Clamp(JackAttenDb, 0, 31);
+                try
+                {
+                    await client.SetG2OptionsAsync(adc1AttenDb: db);
+                    Main?.JackAttSetFromDiversity();
+                    Status = "";
+                }
+                catch (Exception e) { Status = e.Message; }
+            }
+        }
+        finally { _sendingJackAtt = false; }
     }
 
     /// <summary>Turn the phase half a circle: a null becomes a peak, and back.</summary>

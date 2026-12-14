@@ -1576,7 +1576,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(PreLabel));
         OnPropertyChanged(nameof(RfText));
         if (_applyingState || !IsConnected) return;
-        if (AttOnRx2Jack) _att1Sender.Send((int)Math.Round(value));
+        if (AttOnRx2Jack)
+        {
+            _att1Sender.Send((int)Math.Round(value));
+            _diversity?.ShowJackAtt((int)Math.Round(value));
+        }
         else _attSender.Send((int)Math.Round(value));
     }
 

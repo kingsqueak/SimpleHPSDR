@@ -6,5 +6,10 @@ namespace SimpleHPSDR.Views;
 /// window; its view model lives in the main one, so closing it changes nothing.</summary>
 public partial class DiversityWindow : Window
 {
-    public DiversityWindow() => InitializeComponent();
+    public DiversityWindow()
+    {
+        InitializeComponent();
+        // The Rx2 jack's attenuator can be changed from the main window too.
+        Activated += (_, _) => _ = (DataContext as ViewModels.DiversityViewModel)?.RefreshJackAttAsync();
+    }
 }
