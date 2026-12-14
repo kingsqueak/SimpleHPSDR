@@ -71,6 +71,7 @@ Nearly everything on a front panel is here under a different name. This is where
 - Preamp and attenuator: RFG.
 - IF width or filter: the filter buttons, or drag the edges in the close-up.
 - Noise blanker: NB. Noise reduction: NR. Notch: ANF, with manual notches on its right-click.
+- CW audio peak filter: APF, shown in CW, with width, gain and tune on its right-click.
 - Second receiver: RX2. Second frequency on RX1's panadapter: slice A2.
 - Split: put RX2 (or a second slice) on the transmit frequency and transmit on it.
 - RIT and XIT: the same names, beside the frequency.
@@ -347,6 +348,7 @@ Threshold, on the same right-click, is much like RF gain on an analogue radio. R
 - SNB, the fourth choice on NB, is the spectral noise blanker. It works on the audio inside the passband rather than the whole received band, so it can catch clicks that NB1 and NB2 miss, such as weaker or closely spaced ones. One blanker is on at a time.
 - NR is noise reduction, for steady hiss. NR1 to NR4 and NNR are different methods, so try each. A little goes a long way: too much sounds watery.
 - ANF removes steady tones automatically, such as carriers and tuner-uppers.
+- APF is the audio peak filter for CW. The button appears in CWU and CWL. It puts a narrow peak in the receive audio at your CW pitch, so the station you are tuned to stands out from the noise and from its neighbours. Right-click it (⚙ APF on the touch layout) for Width, Gain and Tune. It follows the CW pitch, and each receiver has its own.
 
 NB and NR have settings on a right-click. The popup shows the settings of the one that's on (or the last one used), so choose NB2 or SNB first to adjust it. Rest the pointer on a setting for a short explanation. Reset to defaults puts back everything the popup shows and leaves the other blankers' settings alone.
 

@@ -462,6 +462,11 @@ public partial class DesktopMainView : UserControl
         if (Vm is { } vm) _ = vm.LoadNoisePanelAsync(vm.NbParams);
     }
 
+    private void OnApfParamsOpening(object? sender, EventArgs e)
+    {
+        if (Vm is { } vm) _ = vm.LoadNoisePanelAsync(vm.ApfParams);
+    }
+
     private void OnNrParamsOpening(object? sender, EventArgs e)
     {
         if (Vm is { } vm) _ = vm.LoadNoisePanelAsync(vm.NrParams);

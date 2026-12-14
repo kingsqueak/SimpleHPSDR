@@ -82,8 +82,17 @@
                     </Button.Flyout>
                   </Button>
                   <Button Classes="seg t" Classes.lit="{Binding RxLevelerOn}" Content="RX Lev" Command="{Binding ToggleRxLevelerCommand}" />
+                  <Button Classes="seg t" Classes.lit="{Binding ApfOn}" Content="APF" Command="{Binding ToggleApfCommand}"
+                          IsVisible="{Binding ModeIsCw}" ToolTip.Tip="CW audio peak filter" />
                 </WrapPanel>
                 <WrapPanel ItemSpacing="6" LineSpacing="6">
+                  <Button Classes="seg t" Content="⚙ APF" IsVisible="{Binding ModeIsCw}">
+                    <Button.Flyout>
+                      <Flyout Placement="RightEdgeAlignedTop" Opening="OnApfParamsOpening">
+                        <ContentControl Content="{Binding ApfParams}" ContentTemplate="{StaticResource NoisePanelView}" />
+                      </Flyout>
+                    </Button.Flyout>
+                  </Button>
                   <Button Classes="seg t" Content="⚙ Notches">
                     <Button.Flyout>
                       <Flyout Placement="RightEdgeAlignedTop">

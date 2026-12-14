@@ -55,6 +55,35 @@ public sealed partial class MainViewModel
         NoiseReductions.FirstOrDefault(c => c.IsSelected)?.Params ?? _lastNrPanel
         ?? NoiseReductions.First(c => Equals(c.Value, NrMode.Emnr)).Params!;
 
+    /// <summary>Right-click on APF: the CW audio peak filter's settings. Its
+    /// centre is the CW pitch plus Tune, so it follows the pitch control.</summary>
+    public NoisePanel ApfParams => _apfPanel ??= Panel(new NoisePanel("APF (CW audio peak filter)",
+        "A narrow peak in the receive audio at your CW pitch, to lift one signal out of the noise or away "
+        + "from its neighbours. It works in CWU and CWL only and follows the CW pitch. "
+        + "Rest the pointer on a setting for what it does.",
+        new NoiseParam
+        {
+            Label = "Width", Default = 100, Min = 10, Max = 300, Step = 5, Unit = " Hz",
+            Tip = "How wide the peak is, about 3 dB down at the edges. Narrow digs a weak signal out but rings "
+                  + "on fast keying and needs careful tuning; 50 to 100 Hz suits most signals.",
+            Read = n => n.ApfWidthHz ?? 100, Write = (n, v) => n with { ApfWidthHz = Math.Round(v) },
+        },
+        new NoiseParam
+        {
+            Label = "Gain", Default = 6, Max = 18, Unit = " dB",
+            Tip = "How much louder a signal at the centre of the peak is made. Signals away from the peak "
+                  + "are cut whatever this is set to.",
+            Read = n => n.ApfGainDb ?? 6, Write = (n, v) => n with { ApfGainDb = Math.Round(v) },
+        },
+        new NoiseParam
+        {
+            Label = "Tune", Default = 0, Min = -250, Max = 250, Step = 5, Unit = " Hz",
+            Tip = "Moves the peak above or below the CW pitch, for a station that is a little off frequency "
+                  + "when you don't want to retune. 0 puts it on the pitch.",
+            Read = n => n.ApfTuneHz ?? 0, Write = (n, v) => n with { ApfTuneHz = Math.Round(v) },
+        }));
+    private NoisePanel? _apfPanel;
+
     private void WireNoiseButtons()
     {
         foreach (var c in NoiseBlankers)
@@ -356,6 +385,7 @@ public sealed partial class MainViewModel
         Mark(NoiseBlankers, BlankerOf(nr));
         Mark(NoiseReductions, nr?.NrMode ?? NrMode.Off);
         AnfOn = nr?.AnfEnabled ?? false;
+        ApfOn = nr?.ApfEnabled ?? false;
     }
 
     /// <summary>Remember a noise-block change this side just sent, so the

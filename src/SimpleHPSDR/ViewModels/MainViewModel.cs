@@ -1137,6 +1137,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Mark(NoiseBlankers, BlankerOf(activeNr));
             Mark(NoiseReductions, activeNr?.NrMode ?? NrMode.Off);
             AnfOn = activeNr?.AnfEnabled ?? false;
+            ApfOn = activeNr?.ApfEnabled ?? false;
             AttOffsetDb = s.AttOffsetDb;
             AdcOverload = s.AdcOverloadWarning;
             if (!DrmActive) Muted = s.Rx1Muted;
@@ -1615,9 +1616,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Mark(NoiseBlankers, BlankerOf(applied));
             Mark(NoiseReductions, applied.NrMode);
             AnfOn = applied.AnfEnabled;
+            ApfOn = applied.ApfEnabled ?? false;
             NoteNrSent(ActiveRx, applied);
         });
     }
+
+    [RelayCommand]
+    private Task ToggleApfAsync() => UpdateNrAsync(nr => nr with { ApfEnabled = !ApfOn });
 
     [RelayCommand]
     private Task ToggleAnfAsync() => UpdateNrAsync(nr => nr with { AnfEnabled = !AnfOn });

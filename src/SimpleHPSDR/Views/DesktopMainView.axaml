@@ -488,6 +488,15 @@
                 </Flyout>
               </Button.ContextFlyout>
             </Button>
+            <Button Classes="seg more" Classes.lit="{Binding ApfOn}" Content="APF" Command="{Binding ToggleApfCommand}"
+                    IsVisible="{Binding ModeIsCw}"
+                    ToolTip.Tip="CW audio peak filter: a narrow peak at your CW pitch. Right-click for width, gain and tune.">
+              <Button.ContextFlyout>
+                <Flyout Placement="BottomEdgeAlignedLeft" Opening="OnApfParamsOpening">
+                  <ContentControl Content="{Binding ApfParams}" ContentTemplate="{StaticResource NoisePanelView}" />
+                </Flyout>
+              </Button.ContextFlyout>
+            </Button>
             <Button Classes="seg more" Classes.lit="{Binding SquelchOn}" Padding="8,2" MinWidth="40" VerticalAlignment="Center"
                     Command="{Binding ToggleSquelchCommand}" ToolTip.Tip="Squelch: click on or off, right-click for the level (blue = on). One setting, shared by both receivers.">
               <StackPanel Spacing="-1">

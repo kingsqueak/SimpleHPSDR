@@ -179,6 +179,8 @@ public sealed partial class MainViewModel
     // ---- notches --------------------------------------------------------
 
     [ObservableProperty] private bool _anfOn;
+    /// <summary>The CW audio peak filter is on for the active receiver (it only runs in CW).</summary>
+    [ObservableProperty] private bool _apfOn;
 
     /// <summary>A failure in a window's own handler, for the status line.</summary>
     public void ShowProblem(string message) => Status = message;
