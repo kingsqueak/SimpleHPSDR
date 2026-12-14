@@ -170,7 +170,7 @@ if (args.Contains("--usb"))
         SetProp(vm, "UsbLnaMax", 1.0);
         SetProp(vm, "UsbLnaStep", 0.0);
         SetProp(vm, "UsbLnaText", "none (direct sampling)");
-        SetProp(vm, "UsbFrontEndNote", "HF by direct sampling (Q branch): no gain control. Auto turns on the RTL's own AGC.");
+        SetProp(vm, "UsbFrontEndNote", "HF by direct sampling (Q branch): no gain control.");
         SetProp(vm, "UsbBiasTText", "Bias T");
         SetProp(vm, "UsbBiasTTip", "Puts DC on its antenna socket to power a preamp at the antenna. Only with one there: never on a socket wired to a transmitter's receive output or an antenna split, and never into a coax switch or a tuner that passes DC.");
         SetProp(vm, "UsbGainText", "0 dB");
