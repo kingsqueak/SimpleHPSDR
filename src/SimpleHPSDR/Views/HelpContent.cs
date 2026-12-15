@@ -9,7 +9,7 @@ public static class HelpContent
     public static readonly (string Title, string Body)[] Topics =
     [
         ("Getting started", """
-SimpleHPSDR runs an OpenHPSDR radio from your computer. The radio connects over your network; the app shows the band and holds the controls, and an engine inside the app does the signal processing.
+SimpleHPSDR runs an OpenHPSDR radio from your computer. The radio connects over your network; the app shows the band and holds the controls, and an engine inside the app does the signal processing. It can also receive with an SDRplay or RTL-SDR receiver on USB, alone or as the panadapter for a conventional transceiver.
 
 ## First start
 The very first start takes around 8 minutes or more while the signal processing is tuned to your computer. A window shows progress. Leave the app open until it finishes. This only happens again after some updates. A Raspberry Pi skips this: its package brings the tuning ready-made.
@@ -23,6 +23,8 @@ The strip along the top of the spectrum follows the plan: green where it lets yo
 The radio picker opens next. Pick your radio and press Connect. Several radios report the same ID, so choose yours under Radio model if asked: it sets the S-meter calibration and the power amplifier and PureSignal defaults. Tick "Connect to this radio automatically next time" to skip this.
 
 Brick SDRs (Brick2 and Brick3) are recognised and named in the list.
+
+An SDRplay RSP or an RTL-SDR dongle plugged into this computer is listed too, as a receiver on USB. It receives only; see "USB receivers and your own rig".
 
 If no radio appears, check that it's on and on the same network, or type its address under "Or by address". Network help lists what a firewall has to allow.
 
@@ -58,6 +60,88 @@ The guide lists non-digital stations from the EiBi shortwave schedule (eibispace
 While SWL is on, a box at the bottom of the waterfall shows the station EiBi lists on your tuned frequency, within 1 kHz: its name, language, target area, site and end time. Any others sharing the frequency are named under it. This works however you tune, not only from the guide, and the box goes away when nothing is listed there.
 
 The box and the guide show what's scheduled, not what's identified from the signal, so what you're hearing may be a different station. Voice utility stations in the list usually need USB rather than SAM.
+"""),
+
+        ("USB receivers and your own rig", """
+SimpleHPSDR can also run from a receiver on a USB port: an SDRplay RSP or an RTL-SDR dongle. These receive only. On their own they make SimpleHPSDR a general receiver. Beside a conventional transceiver they give it a panadapter: the receiver shows the band, the rig transmits, and the two tune together (see "Beside a transceiver" below).
+
+## What you need
+- SDRplay RSP (RSP1, RSP1A, RSP1B, RSP2, RSPduo, RSPdx and the like): install SDRplay's API, version 3.15 or later, from sdrplay.com/api. It isn't part of SimpleHPSDR. The API runs a service, and the service lends a receiver to one program at a time, so close SDRuno, SDRconnect or anything else using it.
+- RTL-SDR dongle: nothing to install on a Mac or on Windows; the library comes with SimpleHPSDR. On Windows the dongle needs the WinUSB driver, set once with Zadig, as for any RTL-SDR program. On Linux install your distribution's librtlsdr package (librtlsdr2 or librtlsdr0 on Debian, Ubuntu and Raspberry Pi OS, rtl-sdr on Fedora and Arch). The package brings the rule that lets you open the dongle without being root; unplug the dongle and plug it back in after installing. If it is still refused, the kernel's TV driver (dvb_usb_rtl28xxu) has taken it: blacklist that driver, as the RTL-SDR guides for your distribution describe. Debian 12's librtlsdr0 is too old to know the RTL-SDR Blog V4.
+- An RTL-SDR on another computer: run rtl_tcp there (rtl_tcp -a that-computer's-address). In the radio picker, type the address, tick rtl_tcp beside the address box and connect. Port 1234 is used when you leave it out. The server is listed from then on, marked "on the network"; Forget takes it off the list with its saved settings.
+
+Developed and tested with an RSPdx, an RSP1 and a Nooelec NESDR SMArt v5. Other RSP models, the RTL-SDR Blog V3 and V4, and Windows and Linux are new ground: reports are welcome.
+
+## Connecting
+Open the radio picker (click the radio's name, or Radio… in the touch drawer). Receivers on USB are listed with the network radios, named with "receive only". Pick one and press Connect. A receiver with more than one antenna socket asks which your feed is on; that is remembered for each receiver. Take over, Firmware… and Network… don't apply to a USB receiver.
+
+If the list is empty, the picker says what a USB receiver needs: SDRplay's API, or on Linux the librtlsdr package. It also warns when SDRplay's service isn't answering. If it says another program has the receiver open, close it there and press Search again.
+
+If the receiver is unplugged while in use, SimpleHPSDR waits a few seconds for it to come back, then disconnects and shows a banner. Plug it in and choose it again.
+
+## What's different with a receiver
+- The transmit controls are hidden, in every layout: MOX, TUNE, VOX, PS, Mon, the TX levels, Amp, the voice keyer and the power, SWR and ALC meters. REC stays.
+- Span offers 192, 384, 768 and 1536 kHz.
+- RFG and the Ant button give way to an RF button, which shows the receiver's total gain, with an OVL light beside it. In the touch layout the same controls are at the top of Front end in the ☰ drawer. On the retro panel the ATT switch steps the gain.
+- RX2 works, inside RX1's span: it listens to the same stretch of band the receiver is already taking in. There is no A2 or B2.
+- The wideband view and diversity need an OpenHPSDR radio.
+- The S-meter allows for the receiver's gain, so it holds still when the gain changes. It is set to read close to a typical transceiver's meter, not to a laboratory standard; Config > Calibration trims it.
+
+## The RF button: SDRplay
+- Antenna: the socket your feed is on.
+- LNA: the front end's gain step. Left is the most gain. Auto LNA turns it down when the receiver overloads and back up when it can; the slider is then the most gain it may use.
+- IF gain, and Auto IF: Auto IF follows the level of the band, slowly, so static crashes don't move it. The noise floor on the display moves when it changes the gain; turn Auto IF off to hold the floor still and set IF gain yourself.
+- MW/FM notch: the receiver's filters for the AM and FM broadcast bands, for a strong local station.
+- Zero IF: an alternative to the usual low IF. Low IF has no spike in the middle of the display. Changing it restarts the receiver, with a second or two of silence.
+- Ppm: corrects the receiver's frequency error. Zero-beat a standard such as WWV and adjust.
+- Bias T: puts DC on the coax for a masthead preamp. The panel names the socket it feeds. Never turn it on with anything but such a preamp on that socket: DC into a rig's output, a splitter or a grounded antenna can do damage. It is locked off while a rig link is set up.
+- OVL lights while the receiver's converter is overloaded. Use less gain, or leave Auto LNA on.
+
+## The RF button: RTL-SDR
+- Gain: the tuner's gain step, shown in dB. Left is the most gain. With Auto gain on, the gain is cut at once when the dongle overloads, is kept down for half a minute, and otherwise follows the band slowly; the slider is the most it may use.
+- Below 24 MHz, a dongle without an upconverter (the RTL-SDR Blog V3, Nooelec's and most others) receives by direct sampling on its Q branch. The panel says so. There is no gain control in that mode, and no filtering in the dongle: a strong local AM broadcast station can overload it, and a band-pass or broadcast-reject filter in the feed is the cure. Sensitivity is modest; on the lower HF bands with a full-size antenna it does well.
+- An RTL-SDR Blog V4 has an upconverter for HF and keeps its gain control there.
+- Ppm, and Bias T on dongles that have it (the same warning applies).
+- The dongle always runs at 1536 kHz; narrower spans are made from that in software.
+
+## Beside a transceiver
+A receiver and a rig need to share the antenna, and the receiver must never see the rig's transmit power. Ways that work:
+- The rig's own receive output. Many rigs have one meant for exactly this: an RX antenna out, a panadapter or IF output, or a drive output switched to receive-only use (the TS-590's DRV connector, for one). The rig disconnects it on transmit.
+- A transmit/receive switch made for SDRs (such as an MFJ-1708 type), which grounds the receiver's feed whenever the rig is keyed.
+- A separate receive antenna, well away from the transmit antenna. With high power or close antennas the receiver still needs protecting.
+Never put a receiver on a plain T-piece or splitter with a transmitter. A few watts will destroy its front end.
+
+## The rig link
+Config > Rig connects SimpleHPSDR to the rig, so the two stay on the same frequency and mode. Tick Rig link and choose the kind:
+- Kenwood (serial CAT): the rig's USB or COM port and its speed, which must match the rig's menu (TS-590SG menu 68, TS-590S menu 62). Assert RTS is on to start with, as a TS-590 sends nothing without it; turn it off only if your rig's menus use RTS for PTT.
+- TCI server: for a rig run by a program with a TCI server, such as 590Ctrl, or an SDR transceiver's own. Give the host and port. 590Ctrl and SimpleHPSDR's own TCI server both default to port 40001, so on one computer move one of them.
+- Hamlib: any rig (rigctld, started here): for Icom, Yaesu, Elecraft and every other rig Hamlib knows. Type to search the model list, then give the serial port and speed. Options takes extra Hamlib settings such as civaddr=0x94 for an Icom. SimpleHPSDR starts rigctld only while the link is in use and stops it afterwards. Hamlib itself isn't included: brew install hamlib on a Mac, the libhamlib-utils package on Debian, Ubuntu and Raspberry Pi OS (hamlib on Fedora and Arch), or Hamlib's Windows download. The page says which Hamlib it found; Look again searches after you install it.
+- rigctld already running: the host and port (4532) of a rigctld you run yourself, on this or another computer.
+- flrig: the host and port (12345) of a running flrig. Start the rig's connection in flrig first.
+
+Only one program can have a rig's serial port. Close any other program using it, or reach the rig through that program (TCI, rigctld or flrig).
+
+The link runs only while a USB receiver is connected. With an OpenHPSDR radio the port is left alone, so your usual rig program can have it. The line near the bottom of the page shows the state: connected, with the rig's model, frequency and mode; or not answering, switched off, or what is wrong with the port. A lost link comes back by itself.
+
+## Tuning with a rig link
+- Tune in the app (click the display, the wheel, typing, band and mode buttons) and the rig follows. The two ticks under Follow on the Rig page turn each direction off.
+- Turn the rig's knob, or change band or mode at the rig, and the app follows. The display stands still and the dial line moves across it, as with CTUN on. The VFO lock doesn't stop the rig's knob.
+- When the link starts, the app goes to where the rig is.
+- The rig's data modes (USB-DATA, FSK and the like) are DIGU and DIGL here. SAM here leaves the rig in AM.
+- CW offset is for a rig whose CW dial sits a pitch away from the app's. Most agree as they are: leave it at 0 unless the same signal reads differently on the two.
+- RIT at the rig isn't followed, and a rig on a memory channel can't be tuned from the app.
+- In split, the app stays on the rig's receive frequency.
+
+## When the rig transmits
+The app knows when the rig is keyed, however you key it. While it transmits, the receiver's audio is muted (untick "Mute the receiver while the rig transmits" to hear it), its automatic gain is held so it isn't left deaf afterwards, and RIG TRANSMITTING shows at the top of the panadapter. Nothing is sent to the rig during an over; tuning you do in the app meanwhile is sent when it ends. Programs using the audio from SimpleHPSDR's TCI server still get it during an over.
+
+## Keying the rig from here
+As it comes, SimpleHPSDR never keys the rig. To allow it, tick "Key the rig from here" under Transmit on the Rig page, with an antenna or dummy load on the rig. Then:
+- Once the rig is connected and answering, MOX appears in its usual place. It puts the rig in transmit and takes it out again. In SSB the rig's microphone is live; with the rig in a data mode its USB or rear audio input is used. In CW it only puts the rig in transmit: the carrier is the rig's own key or keyer.
+- Programs using SimpleHPSDR's CAT or TCI server (WSJT-X, fldigi, a logger) can key the rig through it.
+- TUNE, VOX, the voice keyer and PureSignal stay hidden, and the recorder and the CW window can't key the rig. No audio or CW goes from SimpleHPSDR to the rig; a digital program plays to the rig's own sound device.
+- The time-out, 10 to 600 seconds, ends an over that runs too long. The over also ends if the rig stops answering, the receiver is disconnected, a Rig setting changes or the app closes.
+- Set the rig's own time-out timer as well. If this computer or the app stops dead while the rig is keyed over a serial link, nothing is left to unkey it but the rig.
 """),
 
         ("Coming from a traditional radio", """
@@ -901,12 +985,20 @@ Logging, digital and contest programs can control the radio through Config > CAT
 
 Turn on the server you need and note the port. Network changes need Apply now; the radio reconnects in a few seconds.
 
+With a USB receiver and a rig link (see "USB receivers and your own rig"), these programs tune your rig through SimpleHPSDR, and can key it once "Key the rig from here" is ticked in Config > Rig.
+
 "This computer only" keeps TCI private. Choose Network only if another computer needs it. The running TCI status shows under the panadapter, beside CPU.
 """),
 
         ("Troubleshooting", """
 ## No radio found
 Check the radio is on and on this network, and try its address under "Or by address". The radio picker's Network help button lists what a firewall must allow. On Windows, answer yes when asked about StationEngine. On a Mac, allow the Local Network prompt.
+
+## An SDRplay or RTL-SDR receiver isn't listed
+An RSP needs SDRplay's API installed and its service running, and no other program using the receiver. An RTL-SDR on Linux needs the librtlsdr package; on Windows, the WinUSB driver from Zadig. See "USB receivers and your own rig".
+
+## The rig doesn't follow, or the app doesn't follow the rig
+Config > Rig shows the link's state and what is wrong. The usual causes: another program has the rig's serial port, the speed doesn't match the rig's menu, or no USB receiver is connected (the link only runs with one).
 
 ## "Getting ready for first use" won't finish
 It's slow, not stuck: around 8 minutes on a fast computer and longer on an older one. If you quit, it carries on from where it stopped next time (on Windows it starts again).

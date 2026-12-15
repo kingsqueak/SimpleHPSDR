@@ -40,6 +40,9 @@ Not affiliated with or endorsed by the Zeus SDR project.
 - **Band strip:** along the top of the spectrum, from your band plan: green where
   your licence lets you transmit, red where it doesn't, grey for broadcast bands,
   CB and WWV.
+- **USB receivers:** an SDRplay RSP or an RTL-SDR dongle works as a receiver,
+  alone or as the panadapter for a conventional transceiver, tuned together
+  with it over CAT, TCI, Hamlib or flrig (Config > Rig).
 - **Filter close-up:** 0 to 6000 Hz of received audio with draggable filter edges.
 - **Two receivers, four slices:** RX1 and RX2 beside the frequency, each with
   its own panadapter and two slices (A1 and A2 on RX1, B1 and B2 on RX2; on
@@ -100,6 +103,46 @@ Most controls have more behind a right-click. See **Help** in the menu.
 <img src="docs/mini.png" alt="The mini window" width="485">
 
 ## What's New
+
+### 0.20.0
+
+- **USB receivers: SDRplay RSP and RTL-SDR.** A receiver on a USB port is
+  listed in the radio picker beside the network radios and runs the same
+  panadapter, waterfall, filters and noise tools, receive only. An RSP needs
+  SDRplay's API 3.15 or later (sdrplay.com/api); an RTL-SDR needs nothing more
+  on a Mac or Windows (Zadig's WinUSB driver on Windows), and the librtlsdr
+  package on Linux. An RTL-SDR on another computer connects through rtl_tcp.
+  The RF button holds the receiver's gain, antenna socket, notch, ppm and
+  bias T. Developed on an RSPdx, an RSP1 and a Nooelec NESDR SMArt v5, on a
+  Mac. **Testers wanted** for other RSP models, the RTL-SDR Blog V3 and V4,
+  and Windows and Linux.
+- **A panadapter for a conventional transceiver.** Config > Rig links a USB
+  receiver to your rig, so the two tune together: click the display and the
+  rig follows, turn the rig's knob and the display follows, band and mode both
+  ways. The receiver mutes while the rig transmits. Links: Kenwood serial CAT,
+  a TCI server (590Ctrl and others), Hamlib (any rig rigctld knows; the app
+  starts rigctld for you), a rigctld already running, and flrig. Tested on a
+  TS-590SG; **reports on other rigs are welcome.** Protect the receiver from
+  your transmitter: see Help > USB receivers and your own rig.
+- **Key the rig from the app (off until you tick it).** With "Key the rig
+  from here" in Config > Rig, MOX and programs using the app's CAT or TCI
+  server key the rig through the link, with a time-out.
+- **Diversity tool.** On radios with two receive inputs, a Div button beside
+  Ant turns diversity on and off, and its right-click (or Tools > Diversity)
+  opens a phase and gain tool: drag a dot on a circle to null a noise. It has
+  its own attenuator for the Rx2 jack. Also in the touch and retro layouts.
+- **RX2 as an RX antenna.** The Rx2 jack is a choice in the Ant button's RX
+  menu and in Config > Antennas, remembered for each band, so a receive-only
+  antenna can serve 160 and 80 m alone.
+- **APF.** A CW audio peak filter button, shown in CW, with width, gain and
+  tune on its right-click. It follows the CW pitch.
+- **One CW pitch.** A single CW pitch setting now sets the receive tone, the
+  centre of the CW filters and the sidetone together.
+- **Noise blankers.** SNB, the spectral noise blanker, is a fourth choice on
+  NB. NB1, NB2 and SNB have their timing settings in the NB popup (lead, hang,
+  slew, averaging, NB2's gap fill), with a reset to defaults.
+- **Fix.** The small "more" marks no longer stay drawn for buttons that are
+  hidden.
 
 ### 0.19.0
 
