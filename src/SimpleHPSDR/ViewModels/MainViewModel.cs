@@ -1385,6 +1385,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ModeHasNoOptions));
         Mark(Modes, mode);
         OnPropertyChanged(nameof(ModeLabel));
+        NoteBypassed();
         FollowFreeDvMode(mode);
 
         await LoadFilterSlotsAsync(mode, presetName);

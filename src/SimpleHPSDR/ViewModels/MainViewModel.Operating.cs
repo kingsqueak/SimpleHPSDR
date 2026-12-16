@@ -62,7 +62,7 @@ public sealed partial class MainViewModel
         _squelchFloor = double.IsNaN(_squelchFloor) ? floor
             : floor > _squelchFloor ? Math.Min(floor, _squelchFloor + FloorRiseDb)
             : Math.Max(floor, _squelchFloor - FloorFallDb);
-        SquelchMark = !SquelchOn ? double.NaN
+        SquelchMark = !SquelchLit ? double.NaN
             : SquelchAdaptive ? _squelchFloor + AdaptiveMarginDb
             : SMeterBar.MinDbm + SquelchLevel / 100 * (SMeterBar.MaxDbm - SMeterBar.MinDbm);
     }
@@ -159,7 +159,14 @@ public sealed partial class MainViewModel
     }
 
     partial void OnSquelchLevelChanged(double value) => SendSquelch();
-    partial void OnSquelchAdaptiveChanged(bool value) => SendSquelch();
+    partial void OnSquelchAdaptiveChanged(bool value)
+    {
+        SendSquelch();
+        NoteBypassed();
+    }
+    partial void OnSquelchOnChanged(bool value) => NoteBypassed();
+    partial void OnAnfOnChanged(bool value) => NoteBypassed();
+    partial void OnRxLevelerOnChanged(bool value) => NoteBypassed();
 
     private void SendSquelch()
     {

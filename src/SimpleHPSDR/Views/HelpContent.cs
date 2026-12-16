@@ -334,7 +334,7 @@ Click the mode button to choose.
 - AM: full-carrier broadcast and amateur AM.
 - SAM: synchronous AM. It locks to the carrier, which holds up better when a signal fades.
 - FM: narrow FM, usually 10 m and up.
-- DIGL and DIGU: for digital modes. DIGU is the usual choice for FT8 and similar. Audio passes straight through in both directions: SimpleStudio, the mic expander, transmit EQ, compressor, CESSB, CFC, leveler and phase rotator stand aside, as do receive noise reduction, blankers, notches, squelch and the receive EQ. Their buttons keep your settings for other modes.
+- DIGL and DIGU: for digital modes. DIGU is the usual choice for FT8 and similar. Audio passes straight through in both directions: SimpleStudio, the mic expander, transmit EQ, compressor, CESSB, CFC, leveler and phase rotator stand aside, as do receive noise reduction, blankers, notches, squelch, RX Lev and the receive EQ. Their buttons keep your settings for other modes. NB, NR, ANF, SQL, RX Lev and the AF EQ button are dimmed instead of lit while they are on but left out (on the Retro panel, the NB and NOTCH lamps are dim).
 
 ## AM and FM options
 Right-click the mode button in AM, SAM or FM. AM has broadcast-style transmit settings. FM has narrow deviation, CTCSS tones, reverse and the 1750 Hz tone burst.
@@ -411,8 +411,8 @@ Config > Filters sets how steep the filters are, as a number of filter taps: Sof
 - Pan, the slider under the slices' sliders, puts the receivers in different ears on stereo speakers or headphones. In the middle all are in both ears. With RX2 on, it sets RX1's slices (A1, A2) against RX2's (B1, B2): slide it left and RX1 moves to the left ear and RX2 to the right, all the way for a full split; slide it right for the other way round. With RX2 off it sets A1 against A2 the same way. It works on this computer's sound output, not on the radio's own speaker or headphone jack.
 - Mute silences the receiver.
 - REC and the voice keyer: see Recording and the voice keyer.
-- SQL is the squelch. Click for on or off, and right-click for the level. Adaptive follows the band noise, so you don't have to reset it.
-- RX Lev brings weak stations up to a steady listening level. Right-click it for its settings. Auto uses the engine's own values. Custom lets you set the target level, the most boost it may add, how fast it comes up (attack), how fast it backs down (release), and how long it holds before backing down (hang).
+- SQL is the squelch. Click for on or off, and right-click for the level. Adaptive follows the band noise, so you don't have to reset it. It goes by slice A1's mode: with A1 in DIGU or DIGL it is off for every slice.
+- RX Lev brings weak stations up to a steady listening level. Right-click it for its settings. Auto uses the engine's own values. Custom lets you set the target level, the most boost it may add, how fast it comes up (attack), how fast it backs down (release), and how long it holds before backing down (hang). Like adaptive squelch, it is off while slice A1 is in DIGU or DIGL.
 
 ## Receive EQ
 The AF button beside the volume slider is the receive EQ. Click it for on or off (blue = on). Right-click it (long press on touch) for ten sliders from 60 Hz to 5 kHz, ±20 dB, that shape what you hear on every slice: cut the low end to make a weak SSB signal clearer, or lift the treble on a muffled station. Flat puts them all back to 0 dB. The EQ stays out of DIGU and DIGL so decoding programs get plain audio, and it's remembered between sessions.

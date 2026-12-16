@@ -42,6 +42,74 @@ public sealed partial class MainViewModel
     public bool NbOn => NbLabel != "Off";
     public string NrLabel => NoiseReductions.FirstOrDefault(c => c.IsSelected)?.Label ?? "Off";
     public bool NrOn => NrLabel != "Off";
+
+    // The engine leaves NB, NR, ANF and the squelch out in the digital modes, so
+    // a decoder gets plain audio. A button that is on there is dimmed, not lit.
+    private bool NoiseToolsBypassed => Mode is RxMode.DIGU or RxMode.DIGL or RxMode.FreeDv;
+
+    // What runs on the mixed audio of all slices (the adaptive squelch and RX Lev)
+    // goes by A1's mode instead, and FreeDV doesn't switch it off.
+    private bool MixBypassed =>
+        (ActiveRx == 0 ? Mode : _slices[0]?.Mode ?? Mode) is RxMode.DIGU or RxMode.DIGL;
+
+    public bool NbBypassed => NbOn && NoiseToolsBypassed;
+    public bool NbLit => NbOn && !NbBypassed;
+    public string NbTip => NbBypassed
+        ? $"{NbLabel} is chosen but not working: noise blankers are off in {ModeLabel}. It comes back in other modes."
+        : "Noise blanker for impulse noise. Right-click for its settings.";
+
+    public bool NrBypassed => NrOn && NoiseToolsBypassed;
+    public bool NrLit => NrOn && !NrBypassed;
+    public string NrTip => NrBypassed
+        ? $"{NrLabel} is chosen but not working: noise reduction is off in {ModeLabel}. It comes back in other modes."
+        : "Noise reduction. Right-click for its settings.";
+
+    public bool AnfBypassed => AnfOn && NoiseToolsBypassed;
+    public bool AnfLit => AnfOn && !AnfBypassed;
+    public string AnfTip => AnfBypassed
+        ? $"ANF is on but not working: the notches are off in {ModeLabel}. It comes back in other modes."
+        : "Automatic notch filter, for steady tones. Right-click for manual notches.";
+
+    /// <summary>The fixed squelch runs on each slice and goes by that slice's mode.
+    /// The adaptive one is a single gate on the mixed audio, which the engine
+    /// switches by A1's mode: off in DIGU and DIGL, but not in FreeDV. In FM the
+    /// slice has FM's own squelch either way.</summary>
+    public bool SquelchBypassed => SquelchOn && (SquelchAdaptive && Mode != RxMode.FM
+        ? MixBypassed
+        : NoiseToolsBypassed);
+    public bool SquelchLit => SquelchOn && !SquelchBypassed;
+    public string SquelchTip => !SquelchBypassed
+        ? "Squelch: click on or off, right-click for the level (blue = on). One setting, shared by both receivers."
+        : NoiseToolsBypassed
+            ? $"Squelch is on but not working: it is off in {ModeLabel}. It comes back in other modes."
+            : "Squelch is on but not working: adaptive squelch goes by slice A1, which is in a digital mode.";
+
+    public bool RxLevelerBypassed => RxLevelerOn && MixBypassed;
+    public bool RxLevelerLit => RxLevelerOn && !RxLevelerBypassed;
+    public string RxLevelerTip => !RxLevelerBypassed
+        ? "RX leveler: brings weak stations up to a steady listening level (blue = on). Right-click for its settings. One setting, shared by both receivers."
+        : "RX Lev is on but not working: it goes by slice A1, which is in a digital mode. It comes back in other modes.";
+
+    /// <summary>The receive EQ runs on each slice, so it goes by the slice's own mode.</summary>
+    public bool RxEqBypassed => RxEqOn && NoiseToolsBypassed;
+    public bool RxEqLit => RxEqOn && !RxEqBypassed;
+    public string RxEqTip => !RxEqBypassed
+        ? "AF: click to turn the receive EQ on or off (blue = on). Right-click to shape it. One curve, shared by both receivers."
+        : $"The receive EQ is on but not working: it is off in {ModeLabel}. It comes back in other modes.";
+
+    /// <summary>A setting or a mode changed: redraw the buttons above.</summary>
+    private void NoteBypassed()
+    {
+        foreach (var name in BypassProperties) OnPropertyChanged(name);
+    }
+
+    private static readonly string[] BypassProperties =
+    [
+        nameof(NbBypassed), nameof(NbLit), nameof(NbTip), nameof(NrBypassed), nameof(NrLit), nameof(NrTip),
+        nameof(AnfBypassed), nameof(AnfLit), nameof(AnfTip), nameof(SquelchBypassed), nameof(SquelchLit), nameof(SquelchTip),
+        nameof(RxLevelerBypassed), nameof(RxLevelerLit), nameof(RxLevelerTip), nameof(RxEqBypassed), nameof(RxEqLit), nameof(RxEqTip),
+    ];
+
     private NoisePanel? _lastNrPanel;
 
     /// <summary>Right-click on NB: the blanker that's on, or the last one with NB off.</summary>
@@ -99,6 +167,7 @@ public sealed partial class MainViewModel
                 }
                 OnPropertyChanged(nameof(NbLabel));
                 OnPropertyChanged(nameof(NbOn));
+                NoteBypassed();
             };
         foreach (var c in NoiseReductions)
             c.PropertyChanged += (_, _) =>
@@ -106,6 +175,7 @@ public sealed partial class MainViewModel
                 if (c is { IsSelected: true, Params: { } panel }) _lastNrPanel = panel;
                 OnPropertyChanged(nameof(NrLabel));
                 OnPropertyChanged(nameof(NrOn));
+                NoteBypassed();
                 OnPropertyChanged(nameof(NrParams));
             };
     }

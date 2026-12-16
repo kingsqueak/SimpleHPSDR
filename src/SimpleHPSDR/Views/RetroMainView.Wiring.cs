@@ -305,9 +305,11 @@ public partial class RetroMainView
         TxBKey.Lit = on && vm.TxRx == b;
         SubKey.Lit = SubLamp.Lit = on && vm.SliceOn(b);
         NotchKey.Lit = vm.AnfOn;
+        NotchKey.LedColor = vm.AnfBypassed ? RetroPaint.LedDim : RetroPaint.LedGreen;
         ThruAutoKey.Lit = on && vm.HasDiversity && vm.Diversity.On;
         Nb1Key.Lit = vm.NbLabel == "NB1";
         Nb2Key.Lit = vm.NbLabel == "NB2";
+        Nb1Key.LedColor = Nb2Key.LedColor = vm.NbBypassed ? RetroPaint.LedDim : RetroPaint.LedGreen;
         AipKey.Lit = AipLamp.Lit = on && !(vm.PreampOn && !vm.AttOnRx2Jack);
 
         // The knobs and switches.

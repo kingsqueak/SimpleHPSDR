@@ -164,6 +164,9 @@
     <Setter Property="Foreground" Value="White" />
   </Style>
 
+  <!-- Chosen, but not working in this mode (the noise tools in the digital modes). -->
+  <Style Selector="Button.seg.bypassed"><Setter Property="Opacity" Value="0.55" /></Style>
+
   <!-- Corner mark: this button has more on right-click (long press on a touch screen).
        It's an adorner, drawn in the window's adorner layer, so it has to be told to hide with its button. -->
   <Style Selector="Button.more, ToggleButton.more">

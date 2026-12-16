@@ -23,7 +23,7 @@ public sealed partial class RxEqBand(MainViewModel owner, double hz, double gain
 /// <summary>
 /// Receive EQ: ten points through the engine's RX EQ, the same on RX1 and RX2,
 /// kept by the engine. Click AF to turn it on or off, right-click (long press)
-/// for the sliders. The engine leaves it out in DIGU/DIGL.
+/// for the sliders. The engine leaves it out in DIGU, DIGL and FreeDV.
 /// </summary>
 public sealed partial class MainViewModel
 {
@@ -38,8 +38,6 @@ public sealed partial class MainViewModel
     private bool _applyingRxEq;
     // A poll that left before a change could bring back the old curve.
     private DateTime _rxEqChangedUtc;
-
-    public string RxEqTip => "AF: click to turn the receive EQ on or off (blue = on). Right-click to shape it. One curve, shared by both receivers.";
 
     private void UpdateRxEq(StateDto s)
     {
@@ -70,7 +68,11 @@ public sealed partial class MainViewModel
         }
     }
 
-    partial void OnRxEqOnChanged(bool value) => SendRxEq();
+    partial void OnRxEqOnChanged(bool value)
+    {
+        SendRxEq();
+        NoteBypassed();
+    }
 
     [RelayCommand]
     private void ToggleRxEq() => RxEqOn = !RxEqOn;

@@ -448,8 +448,8 @@
                       ToolTip.Tip="Fixed receive gain while AGC is off" />
               <TextBlock Text="{Binding AgcFixedText}" Width="44" VerticalAlignment="Center" FontSize="12" />
             </StackPanel>
-            <Button Classes="seg more" Classes.lit="{Binding NbOn}" Padding="8,2" MinWidth="52"
-                    VerticalAlignment="Center" ToolTip.Tip="Noise blanker for impulse noise. Right-click for its settings.">
+            <Button Classes="seg more" Classes.lit="{Binding NbLit}" Classes.bypassed="{Binding NbBypassed}" Padding="8,2" MinWidth="52"
+                    VerticalAlignment="Center" ToolTip.Tip="{Binding NbTip}">
               <StackPanel Spacing="-1">
                 <TextBlock Text="NB" FontSize="12" HorizontalAlignment="Center" />
                 <TextBlock Text="{Binding NbLabel}" Classes="val" HorizontalAlignment="Center" />
@@ -464,8 +464,8 @@
                 </Flyout>
               </Button.ContextFlyout>
             </Button>
-            <Button Classes="seg more" Classes.lit="{Binding NrOn}" Padding="8,2" MinWidth="52"
-                    VerticalAlignment="Center" ToolTip.Tip="Noise reduction. Right-click for its settings.">
+            <Button Classes="seg more" Classes.lit="{Binding NrLit}" Classes.bypassed="{Binding NrBypassed}" Padding="8,2" MinWidth="52"
+                    VerticalAlignment="Center" ToolTip.Tip="{Binding NrTip}">
               <StackPanel Spacing="-1">
                 <TextBlock Text="NR" FontSize="12" HorizontalAlignment="Center" />
                 <TextBlock Text="{Binding NrLabel}" Classes="val" HorizontalAlignment="Center" />
@@ -480,8 +480,8 @@
                 </Flyout>
               </Button.ContextFlyout>
             </Button>
-            <Button Classes="seg more" Classes.lit="{Binding AnfOn}" Content="ANF" Command="{Binding ToggleAnfCommand}"
-                    ToolTip.Tip="Automatic notch filter, for steady tones. Right-click for manual notches.">
+            <Button Classes="seg more" Classes.lit="{Binding AnfLit}" Classes.bypassed="{Binding AnfBypassed}" Content="ANF" Command="{Binding ToggleAnfCommand}"
+                    ToolTip.Tip="{Binding AnfTip}">
               <Button.ContextFlyout>
                 <Flyout Placement="BottomEdgeAlignedLeft">
                   <ContentControl Content="{Binding}" ContentTemplate="{StaticResource NotchesPanel}" />
@@ -497,8 +497,8 @@
                 </Flyout>
               </Button.ContextFlyout>
             </Button>
-            <Button Classes="seg more" Classes.lit="{Binding SquelchOn}" Padding="8,2" MinWidth="40" VerticalAlignment="Center"
-                    Command="{Binding ToggleSquelchCommand}" ToolTip.Tip="Squelch: click on or off, right-click for the level (blue = on). One setting, shared by both receivers.">
+            <Button Classes="seg more" Classes.lit="{Binding SquelchLit}" Classes.bypassed="{Binding SquelchBypassed}" Padding="8,2" MinWidth="40" VerticalAlignment="Center"
+                    Command="{Binding ToggleSquelchCommand}" ToolTip.Tip="{Binding SquelchTip}">
               <StackPanel Spacing="-1">
                 <TextBlock Text="SQL" FontSize="12" HorizontalAlignment="Center" />
                 <TextBlock Text="{Binding SquelchText}" Classes="val" HorizontalAlignment="Center" />
@@ -519,9 +519,9 @@
                 </Flyout>
               </Button.ContextFlyout>
             </Button>
-            <Button Name="RxLevButton" Classes="seg more" Classes.lit="{Binding RxLevelerOn}" Content="RX Lev" Command="{Binding ToggleRxLevelerCommand}"
+            <Button Name="RxLevButton" Classes="seg more" Classes.lit="{Binding RxLevelerLit}" Classes.bypassed="{Binding RxLevelerBypassed}" Content="RX Lev" Command="{Binding ToggleRxLevelerCommand}"
                     VerticalAlignment="Center"
-                    ToolTip.Tip="RX leveler: brings weak stations up to a steady listening level (blue = on). Right-click for its settings. One setting, shared by both receivers.">
+                    ToolTip.Tip="{Binding RxLevelerTip}">
               <Button.ContextFlyout>
                 <Flyout Placement="BottomEdgeAlignedLeft" Opening="OnRxLevelerOpening">
                   <ContentControl Content="{Binding}" ContentTemplate="{StaticResource RxLevelerPanel}" />
@@ -800,7 +800,7 @@
         <!-- The volume: AF EQ and Mute at the ends, the sliders between them
              (in the side panel they stretch to the panel's width). -->
         <DockPanel Name="AudioBlock" VerticalAlignment="Center">
-          <Button DockPanel.Dock="Left" Margin="0,0,8,0" Classes="seg more" Classes.lit="{Binding RxEqOn}" Padding="8,2" MinWidth="40" VerticalAlignment="Center"
+          <Button DockPanel.Dock="Left" Margin="0,0,8,0" Classes="seg more" Classes.lit="{Binding RxEqLit}" Classes.bypassed="{Binding RxEqBypassed}" Padding="8,2" MinWidth="40" VerticalAlignment="Center"
                   Command="{Binding ToggleRxEqCommand}" ToolTip.Tip="{Binding RxEqTip}">
             <StackPanel Spacing="-1">
               <TextBlock Text="AF" FontSize="12" HorizontalAlignment="Center" />

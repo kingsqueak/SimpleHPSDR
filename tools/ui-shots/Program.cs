@@ -261,6 +261,33 @@ if (args.Contains("--hide-tx"))
     Pump();
     report.AppendLine($"PROBE corner marks: {before} with TX shown, {hidden} with TX hidden, {Marks()} shown again");
 }
+// --digital: NB1, NR2, ANF, squelch, RX Lev and the receive EQ on in USB (lit), the digital modes (dimmed,
+// the engine leaves them out) and USB again.
+if (args.Contains("--digital"))
+{
+    Make(main, 1200, 760);
+    foreach (var c in vm.NoiseBlankers) c.IsSelected = Equals(c.Value, Blanker.Nb1);
+    foreach (var c in vm.NoiseReductions) c.IsSelected = Equals(c.Value, NrMode.Emnr);
+    SetProp(vm, "AnfOn", true);
+    SetProp(vm, "SquelchOn", true);
+    SetProp(vm, "RxLevelerOn", true);
+    SetProp(vm, "RxEqOn", true);
+    var setMode = typeof(MainViewModel).GetMethod("SetModeLocalAsync", BindingFlags.NonPublic | BindingFlags.Instance)!;
+    void Probe(string what) => report.AppendLine($"PROBE {what}: lit/bypassed NB {vm.NbLit}/{vm.NbBypassed}, NR {vm.NrLit}/{vm.NrBypassed}, "
+        + $"ANF {vm.AnfLit}/{vm.AnfBypassed}, SQL {vm.SquelchLit}/{vm.SquelchBypassed}, "
+        + $"RX Lev {vm.RxLevelerLit}/{vm.RxLevelerBypassed}, EQ {vm.RxEqLit}/{vm.RxEqBypassed}");
+    foreach (var (mode, name) in new[] { (RxMode.USB, "usb"), (RxMode.DIGU, "digu"), (RxMode.DIGL, "digl"), (RxMode.FreeDv, "freedv"), (RxMode.USB, "usb-again") })
+    {
+        _ = setMode.Invoke(vm, [mode, null]);
+        Shot(main, mainPrefix + "noise-" + name);
+        foreach (bool adaptive in new[] { true, false })
+        {
+            SetProp(vm, "SquelchAdaptive", adaptive);
+            Probe($"{mode}, {(adaptive ? "adaptive" : "fixed")} squelch");
+        }
+        SetProp(vm, "SquelchAdaptive", true);
+    }
+}
 // --retro: the panel alone too, with its SCOPE key off (and back on after).
 if (main.FindDescendantOfType<RetroMainView>() is { } retro)
 {

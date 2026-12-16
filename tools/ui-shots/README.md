@@ -20,3 +20,5 @@ Compare two runs (the desktop layout must not change):
 The station guide differs by a few pixels between runs (its clock).
 `--touch` / `--desktop` / `--retro` / `SIMPLEHPSDR_LAYOUT` work as in the app.
 With `--retro` the main window is also drawn with the panel's SCOPE key off.
+`--digital` draws the main window with NB1, NR2, ANF, squelch, RX Lev and
+the receive EQ on in USB, DIGU, DIGL, FreeDV and USB again.

@@ -16,6 +16,8 @@ internal static class RetroPaint
     public static readonly IBrush KeyTextBrush = new SolidColorBrush(Color.Parse("#eceef0"));
     public static readonly IBrush FocusBrush = new SolidColorBrush(Color.Parse("#7fc4ff"));
     public static readonly Color LedGreen = Color.Parse("#6bf582");
+    /// <summary>Chosen, but not working in this mode.</summary>
+    public static readonly Color LedDim = Color.Parse("#2f6b3b");
     public static readonly Color LedOff = Color.Parse("#18221a");
 
     // The panel lettering: the app's Inter, semi-bold, drawn a little narrow

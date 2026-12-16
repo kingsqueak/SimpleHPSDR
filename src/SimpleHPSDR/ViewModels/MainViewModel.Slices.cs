@@ -615,6 +615,7 @@ public sealed partial class MainViewModel
         // Mode, and while it's being switched VfoHz can still be the other's.
         if (TxRx != ActiveRx) FollowTxSliceForPs();
         NoteStudioBypass();
+        NoteBypassed();
         SyncSliceInputs();
         CheckAttSource();
         CheckOutOfSpan();
