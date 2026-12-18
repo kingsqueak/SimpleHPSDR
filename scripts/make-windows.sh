@@ -25,8 +25,15 @@ scripts/build-drm.sh "$rid" "$app"   # the optional DRM decoder
 
 echo "== engine ($rid)"
 engine_version=$(scripts/engine-version.sh)
+# The simplersp driver for RSPs (MinGW's gcc); NO_SIMPLERSP=1 leaves it out, and so does a box that isn't Windows.
+simplersp=true
+[ -z "${NO_SIMPLERSP:-}" ] && [ -d /c/Windows/System32 ] || simplersp=false
+[ "$simplersp" = false ] || sh external/station-engine/native/simplersp/build.sh
 dotnet publish external/station-engine/StationEngine/StationEngine.csproj -c Release -r "$rid" -p:Version="$engine_version" \
-  --self-contained true -o "$app/engine"
+  -p:IncludeSimpleRsp="$simplersp" --self-contained true -o "$app/engine"
+if [ "$simplersp" = true ] && [ -d /c/Windows/System32 ] && [ ! -f "$app/engine/simplersp.dll" ]; then
+  echo "simplersp.dll is missing from the program folder" >&2; exit 1
+fi
 # Drop other platforms' native libraries.
 for d in "$app/engine/runtimes/"*; do
   [ "$(basename "$d")" = "$rid" ] || rm -rf "$d"

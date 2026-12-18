@@ -137,7 +137,8 @@ public sealed record RigLinkChange
 
 /// <summary>Whether the engine looks for USB receivers, and what stands in the way (GET api/radios/usb).</summary>
 public sealed record UsbDiscoveryDto(bool Enabled, bool SdrPlayInstalled, string? Error,
-    bool RtlSdrInstalled = false, string? RtlError = null);
+    bool RtlSdrInstalled = false, string? RtlError = null,
+    string? RspDriver = null, string[]? RspDriverChoices = null);
 
 /// <summary>A connect attempt the engine refused, with its reason.</summary>
 public sealed record PaCalBandFailure(string Band, string Reason);
@@ -333,6 +334,9 @@ public sealed class StationClient : IDisposable
         (await _http.GetFromJsonAsync<HamlibInfoDto>(refresh ? "api/rig/hamlib?refresh=true" : "api/rig/hamlib", Json))!;
     public async Task<UsbDiscoveryDto> GetUsbDiscoveryAsync() =>
         (await _http.GetFromJsonAsync<UsbDiscoveryDto>("api/radios/usb", Json))!;
+    /// <summary>Choose the RSP driver, "simplersp" or "sdrplay". The engine keeps it and refuses while an RSP is connected.</summary>
+    public Task<UsbDiscoveryDto> SetRspDriverAsync(string driver) =>
+        PostForAsync<UsbDiscoveryDto>("api/radios/usb/driver", new { driver });
     /// <summary>Forget a receiver and its saved settings (an rtl_tcp server is then no longer listed).</summary>
     public Task ForgetUsbReceiverAsync(string serial, string? family) =>
         PostAsync("api/radios/usb/forget", new { serial, family });

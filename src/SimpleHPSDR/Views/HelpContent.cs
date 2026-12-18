@@ -66,7 +66,8 @@ The box and the guide show what's scheduled, not what's identified from the sign
 SimpleHPSDR can also run from a receiver on a USB port: an SDRplay RSP or an RTL-SDR dongle. These receive only. On their own they make SimpleHPSDR a general receiver. Beside a conventional transceiver they give it a panadapter: the receiver shows the band, the rig transmits, and the two tune together (see "Beside a transceiver" below).
 
 ## What you need
-- SDRplay RSP (RSP1, RSP1A, RSP1B, RSP2, RSPduo, RSPdx and the like): install SDRplay's API, version 3.15 or later, from sdrplay.com/api. It isn't part of SimpleHPSDR. The API runs a service, and the service lends a receiver to one program at a time, so close SDRuno, SDRconnect or anything else using it.
+- SDRplay RSP (RSP1, RSP1A, RSP1B, RSP2, RSPduo, RSPdx and the like): nothing to install on a Mac or on Linux, where simplersp, an optimized driver that comes with SimpleHPSDR, is used. On Windows install SDRplay's API, version 3.15 or later, from sdrplay.com/api; it isn't part of SimpleHPSDR. Only one program at a time can use a receiver, so close SDRuno, SDRconnect or anything else using it. On Linux, plug the RSP in again after installing SimpleHPSDR.
+- RSP driver, in the radio picker, chooses between simplersp and the SDRplay API, for every RSP. The change takes effect at once and is remembered. The S-meter can read differently with each. On Windows simplersp needs the WinUSB driver for the RSP, set with Zadig, and the SDRplay API can't use the RSP while it has that driver; this has not been tried.
 - RTL-SDR dongle: nothing to install on a Mac or on Windows; the library comes with SimpleHPSDR. On Windows the dongle needs the WinUSB driver, set once with Zadig, as for any RTL-SDR program. On Linux install your distribution's librtlsdr package (librtlsdr2 or librtlsdr0 on Debian, Ubuntu and Raspberry Pi OS, rtl-sdr on Fedora and Arch). The package brings the rule that lets you open the dongle without being root; unplug the dongle and plug it back in after installing. If it is still refused, the kernel's TV driver (dvb_usb_rtl28xxu) has taken it: blacklist that driver, as the RTL-SDR guides for your distribution describe. Debian 12's librtlsdr0 is too old to know the RTL-SDR Blog V4.
 - An RTL-SDR on another computer: run rtl_tcp there (rtl_tcp -a that-computer's-address). In the radio picker, type the address, tick rtl_tcp beside the address box and connect. Port 1234 is used when you leave it out. The server is listed from then on, marked "on the network"; Forget takes it off the list with its saved settings.
 
@@ -75,7 +76,7 @@ Developed and tested with an RSPdx, an RSP1 and a Nooelec NESDR SMArt v5. Other 
 ## Connecting
 Open the radio picker (click the radio's name, or Radio… in the touch drawer). Receivers on USB are listed with the network radios, named with "receive only". Pick one and press Connect. A receiver with more than one antenna socket asks which your feed is on; that is remembered for each receiver. Take over, Firmware… and Network… don't apply to a USB receiver.
 
-If the list is empty, the picker says what a USB receiver needs: SDRplay's API, or on Linux the librtlsdr package. It also warns when SDRplay's service isn't answering. If it says another program has the receiver open, close it there and press Search again.
+If the list is empty, the picker says what a USB receiver needs: SDRplay's API when that is the RSP driver, or on Linux the librtlsdr package. It also warns when the RSP driver isn't answering. If it says another program has the receiver open, close it there and press Search again.
 
 If the receiver is unplugged while in use, SimpleHPSDR waits a few seconds for it to come back, then disconnects and shows a banner. Plug it in and choose it again.
 
@@ -995,7 +996,7 @@ With a USB receiver and a rig link (see "USB receivers and your own rig"), these
 Check the radio is on and on this network, and try its address under "Or by address". The radio picker's Network help button lists what a firewall must allow. On Windows, answer yes when asked about StationEngine. On a Mac, allow the Local Network prompt.
 
 ## An SDRplay or RTL-SDR receiver isn't listed
-An RSP needs SDRplay's API installed and its service running, and no other program using the receiver. An RTL-SDR on Linux needs the librtlsdr package; on Windows, the WinUSB driver from Zadig. See "USB receivers and your own rig".
+An RSP must not be in use by another program. With SDRplay API as the RSP driver in the radio picker, the API must be installed and its service running; with simplersp nothing is needed on a Mac or Linux. An RTL-SDR on Linux needs the librtlsdr package; on Windows, the WinUSB driver from Zadig. See "USB receivers and your own rig".
 
 ## The rig doesn't follow, or the app doesn't follow the rig
 Config > Rig shows the link's state and what is wrong. The usual causes: another program has the rig's serial port, the speed doesn't match the rig's menu, or no USB receiver is connected (the link only runs with one).

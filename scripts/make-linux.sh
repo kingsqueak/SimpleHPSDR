@@ -27,8 +27,29 @@ dotnet publish src/SimpleHPSDR/SimpleHPSDR.csproj -c Release -r "$RID" --self-co
 rm -f "$APP/onnxruntime.dll" "$APP/onnxruntime_providers_shared.dll"
 scripts/build-drm.sh "$RID" "$APP"   # the optional DRM decoder
 engine_version=$(scripts/engine-version.sh)
+# The simplersp driver for RSPs; NO_SIMPLERSP=1 leaves it out, and RSPs then need SDRplay's API.
+SIMPLERSP=true
+[ -n "${NO_SIMPLERSP:-}" ] && SIMPLERSP=false
+DRIVER=external/station-engine/native/simplersp
+if [ "$SIMPLERSP" = true ] && [ -n "${NATIVE_DOCKER_IMAGE:-}" ]; then
+  # Built in an older Linux (CI: Debian 12), so that it needs no newer glibc than the systems the package is for.
+  mkdir -p "$DRIVER/out"
+  docker run --rm -v "$PWD:/src" -w /src "$NATIVE_DOCKER_IMAGE" sh -c "
+    apt-get update -qq && apt-get install -y -qq --no-install-recommends gcc g++ libc6-dev libusb-1.0-0-dev pkg-config > /dev/null &&
+    sh $DRIVER/build.sh > /dev/null && chown -R $(id -u):$(id -g) $DRIVER/out"
+elif [ "$SIMPLERSP" = true ]; then
+  sh "$DRIVER/build.sh" > /dev/null
+fi
 dotnet publish external/station-engine/StationEngine/StationEngine.csproj -c Release -r "$RID" -p:Version="$engine_version" \
-    --self-contained true -o "$APP/engine"
+    -p:IncludeSimpleRsp="$SIMPLERSP" --self-contained true -o "$APP/engine"
+if [ "$SIMPLERSP" = true ]; then
+  [ -f "$APP/engine/libsimplersp.so" ] || { echo "libsimplersp.so is missing from the package" >&2; exit 1; }
+  # Whoever is at the computer may use an RSP without SDRplay's software, which has a rule of its own.
+  mkdir -p "$STAGE/usr/lib/udev/rules.d"
+  echo 'SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1df7", TAG+="uaccess"' \
+      > "$STAGE/usr/lib/udev/rules.d/60-simplehpsdr-rsp.rules"
+  chmod 0644 "$STAGE/usr/lib/udev/rules.d/60-simplehpsdr-rsp.rules"
+fi
 # Drop other platforms' native libraries.
 for d in "$APP/engine/runtimes/"*; do
   [ "$(basename "$d")" = "$RID" ] || rm -rf "$d"
@@ -76,7 +97,14 @@ Copyright: 2025-2026 Douglas J. Cerrato (KB2UKA), Christian Suarez (N9WAR) and c
 License: GPL-2+
  On Debian systems, the full text of the GNU General Public License
  version 2 can be found in /usr/share/common-licenses/GPL-2.
+
+Files: usr/lib/simplehpsdr/engine/libsimplersp.so
+Copyright: simplersp (https://github.com/kingsqueak/simplersp) and libmirisdr: their authors, named in simplersp-NOTICE
+License: GPL-2+
+ On Debian systems, the full text of the GNU General Public License
+ version 2 can be found in /usr/share/common-licenses/GPL-2.
 EOF
+install -m 0644 external/station-engine/THIRD-PARTY-LICENSES/simplersp-NOTICE "$STAGE/usr/share/doc/simplehpsdr/"
 
 # Anything a bundled native library can't find on this system.
 find "$APP/engine/runtimes" -name '*.so*' -exec ldd {} \; 2>/dev/null | grep 'not found' | sort -u || true
@@ -89,7 +117,7 @@ Section: hamradio
 Priority: optional
 Architecture: ${ARCH}
 Installed-Size: ${SIZE}
-Depends: libc6, libstdc++6, libgcc-s1, zlib1g, libssl3t64 | libssl3, libasound2t64 | libasound2, libx11-6, libice6, libsm6, libfontconfig1, libgomp1
+Depends: libc6, libstdc++6, libgcc-s1, zlib1g, libssl3t64 | libssl3, libasound2t64 | libasound2, libx11-6, libice6, libsm6, libfontconfig1, libgomp1, libusb-1.0-0
 Recommends: pulseaudio-utils | pipewire-bin | alsa-utils, librtlsdr2 | librtlsdr0
 Suggests: libhamlib-utils
 Maintainer: KC2RGW Chris <2788495+kingsqueak@users.noreply.github.com>
@@ -109,10 +137,10 @@ if command -v fpm > /dev/null; then
         --maintainer "KC2RGW Chris <2788495+kingsqueak@users.noreply.github.com>" \
         --description "Clean, simple interface for OpenHPSDR radios" "$@" usr
   }
-  fpm_common -t rpm -p "dist/simplehpsdr-${VERSION}-1.${LINUX_ARCH}.rpm" \
+  fpm_common -t rpm --rpm-tag 'Requires: libusb-1.0.so.0()(64bit)' -p "dist/simplehpsdr-${VERSION}-1.${LINUX_ARCH}.rpm" \
       -d glibc -d libstdc++ -d libgcc -d zlib -d openssl-libs -d alsa-lib -d libX11 -d libICE -d libSM \
       -d fontconfig -d libgomp
   fpm_common -t pacman -p "dist/simplehpsdr-${VERSION}-1-${LINUX_ARCH}.pkg.tar.zst" \
-      -d glibc -d gcc-libs -d zlib -d openssl -d alsa-lib -d libx11 -d libice -d libsm -d fontconfig
+      -d glibc -d gcc-libs -d zlib -d openssl -d alsa-lib -d libx11 -d libice -d libsm -d fontconfig -d libusb
 fi
 ls -la dist/

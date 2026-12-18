@@ -4,9 +4,9 @@
         Icon="avares://SimpleHPSDR/Assets/icon.png"
         x:Class="SimpleHPSDR.Views.RadioPickerWindow"
         x:DataType="vm:RadioPickerViewModel"
-        Title="Choose a radio" Width="520" Height="520" CanResize="False"
+        Title="Choose a radio" Width="520" Height="560" CanResize="False"
         WindowStartupLocation="CenterOwner">
-  <Grid RowDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" Margin="18" RowSpacing="12">
+  <Grid RowDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" Margin="18" RowSpacing="12">
     <Grid ColumnDefinitions="*,Auto">
       <StackPanel Spacing="2">
         <TextBlock Text="Choose a radio" FontSize="18" FontWeight="SemiBold" />
@@ -72,9 +72,15 @@
                 ToolTip.Tip="The receiver's socket your antenna feed is on. It is remembered for this receiver." />
     </StackPanel>
 
-    <CheckBox Grid.Row="5" Content="Connect to this radio automatically next time" IsChecked="{Binding AutoConnect}" />
+    <StackPanel Grid.Row="5" Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowRspDriver}">
+      <TextBlock Text="RSP driver" Classes="label" FontSize="12" VerticalAlignment="Center" />
+      <ComboBox ItemsSource="{Binding RspDrivers}" SelectedItem="{Binding RspDriver}" Width="180" IsEnabled="{Binding !Searching}"
+                ToolTip.Tip="What works the SDRplay RSP receivers. SDRplay API: SDRplay's own software, installed separately. simplersp: an optimized driver that comes with the app. Changing it looks for the radios again." />
+    </StackPanel>
 
-    <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Left" Spacing="8">
+    <CheckBox Grid.Row="6" Content="Connect to this radio automatically next time" IsChecked="{Binding AutoConnect}" />
+
+    <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Left" Spacing="8">
       <Button Classes="flat" Content="Firmware…" Command="{Binding FirmwareCommand}"
               ToolTip.Tip="Write new firmware to this radio (Protocol 2)" />
       <Button Classes="flat" Content="Network…" Command="{Binding AddressCommand}" IsVisible="{Binding !ShowForget}"
@@ -82,7 +88,7 @@
       <Button Classes="flat" Content="Forget" Command="{Binding ForgetCommand}" IsVisible="{Binding ShowForget}"
               ToolTip.Tip="Take this rtl_tcp server off the list, with the settings saved for it" />
     </StackPanel>
-    <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+    <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button Classes="flat" Content="Cancel" Command="{Binding CancelCommand}" />
       <Button Classes="flat" Content="Take over" Command="{Binding TakeOverCommand}" IsVisible="{Binding ShowTakeOver}" />
       <Button Classes="flat accent" Content="Connect" Command="{Binding ConnectCommand}" IsDefault="True" />

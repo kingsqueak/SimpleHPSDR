@@ -31,8 +31,13 @@ rm -f "$app/Contents/MacOS/onnxruntime.dll" "$app/Contents/MacOS/onnxruntime_pro
 
 echo "== engine ($rid)"
 engine_version=$(scripts/engine-version.sh)
+# The simplersp driver for RSPs; NO_SIMPLERSP=1 leaves it out, and RSPs then need SDRplay's API.
+simplersp=true
+[ -n "${NO_SIMPLERSP:-}" ] && simplersp=false
+[ "$simplersp" = false ] || sh external/station-engine/native/simplersp/build.sh > /dev/null
 dotnet publish external/station-engine/StationEngine/StationEngine.csproj -c Release -r "$rid" -p:Version="$engine_version" \
-  --self-contained true -o "$app/Contents/Resources/engine"
+  -p:IncludeSimpleRsp="$simplersp" --self-contained true -o "$app/Contents/Resources/engine"
+[ "$simplersp" = false ] || [ -f "$app/Contents/Resources/engine/libsimplersp.dylib" ] || { echo "libsimplersp.dylib is missing from the app" >&2; exit 1; }
 # Drop other platforms' native libraries.
 for d in "$app/Contents/Resources/engine/runtimes/"*; do
   [ "$(basename "$d")" = "$rid" ] || rm -rf "$d"

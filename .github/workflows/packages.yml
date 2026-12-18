@@ -49,6 +49,8 @@ jobs:
         # The DRM decoder is built in Debian 12 so it runs on older glibc.
         env:
           DRM_DOCKER_IMAGE: rust:1.89-bookworm
+          # So is the simplersp driver for RSPs.
+          NATIVE_DOCKER_IMAGE: debian:12
         run: ./scripts/make-linux.sh
       - uses: actions/upload-artifact@v4
         with:
@@ -164,9 +166,13 @@ jobs:
           $setup = (Get-Item artifacts/*-setup.exe).FullName
           Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=desktopicon' -Wait
           $dir = "$env:LOCALAPPDATA\Programs\SimpleHPSDR"
-          foreach ($f in 'SimpleHPSDR.exe', 'engine\StationEngine.exe', 'unins000.exe') {
+          foreach ($f in 'SimpleHPSDR.exe', 'engine\StationEngine.exe', 'engine\simplersp.dll', 'unins000.exe') {
             if (-not (Test-Path "$dir\$f")) { throw "installer left out $f" }
           }
+          # simplersp loads, with every function it needs from Windows.
+          Add-Type -Namespace Rsp -Name Native -MemberDefinition ('[DllImport(@"' + "$dir\engine\simplersp.dll" + '", CallingConvention = CallingConvention.Cdecl)] public static extern int sdrplay_api_ApiVersion(out float version);')
+          [single]$api = 0; $err = [Rsp.Native]::sdrplay_api_ApiVersion([ref]$api)
+          Write-Host "simplersp: API $api (answer $err)"
           if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\SimpleHPSDR.lnk")) { throw 'no Start menu entry' }
           Write-Host "installed in $dir"
       - name: Start it

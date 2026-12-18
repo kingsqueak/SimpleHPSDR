@@ -516,7 +516,9 @@ if (args.Contains("--rtl"))
     pvm.Radios.Add(tcp);
     pvm.Selected = tcp;
     pvm.Status = "Found 4 radios.";
-    var pick = Make(new RadioPickerWindow { DataContext = pvm }, 520, 520);
+    pvm.RspDrivers = ["SDRplay API", "simplersp"];
+    pvm.RspDriver = "simplersp";
+    var pick = Make(new RadioPickerWindow { DataContext = pvm }, 520, 560);
     pick.Show();
     Shot(pick, "picker-rtl-tcp-selected");
     pvm.Selected = null;

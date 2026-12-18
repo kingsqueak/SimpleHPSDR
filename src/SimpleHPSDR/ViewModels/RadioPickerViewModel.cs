@@ -135,13 +135,51 @@ public sealed partial class RadioPickerViewModel : ObservableObject
     [ObservableProperty] private string? _usbNote;
     private bool _firewallHelpShown;
 
+    /// <summary>The RSP drivers to choose from; the row is hidden when there is only one, or the engine doesn't say.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowRspDriver))] private string[] _rspDrivers = [];
+    /// <summary>The chosen driver's name in the list. A change goes to the engine, then looks for the radios again.</summary>
+    [ObservableProperty] private string? _rspDriver;
+    public bool ShowRspDriver => RspDrivers.Length > 1;
+    private bool _showingDriver;        // what the engine says is being shown, not a choice
+
+    private static string DriverName(string id) => id switch { "sdrplay" => "SDRplay API", _ => id };
+    private static string DriverId(string name) => name == "SDRplay API" ? "sdrplay" : name;
+
+    private void ShowDriver(UsbDiscoveryDto usb)
+    {
+        _showingDriver = true;
+        try
+        {
+            string[] names = [.. (usb.RspDriverChoices ?? []).Select(DriverName)];
+            if (!names.SequenceEqual(RspDrivers)) RspDrivers = names;
+            RspDriver = usb.RspDriver is { } id ? DriverName(id) : null;
+        }
+        finally { _showingDriver = false; }
+    }
+
+    partial void OnRspDriverChanged(string? oldValue, string? newValue)
+    {
+        if (!_showingDriver && newValue is not null && oldValue is not null) _ = ChangeRspDriverAsync(newValue);
+    }
+
+    private async Task ChangeRspDriverAsync(string name)
+    {
+        Searching = true;
+        Status = "Changing the RSP driver…";
+        string? refused = null;
+        try { await _client.SetRspDriverAsync(DriverId(name)); }
+        catch (Exception ex) { refused = ex.Message; }
+        await RefreshAsync();
+        if (refused is not null) UsbNote = $"The RSP driver wasn't changed: {refused}";
+    }
+
     public ObservableCollection<RadioEntry> Radios { get; } = [];
     public bool SelectedBusy => Selected is { Busy: true };
     public bool ShowTakeOver => Selected is { Busy: true, Usb: false };
     public string BusyText => Selected switch
     {
         { Usb: true, Title: var t } when t.Contains("SDRplay") =>
-            "Another program has this receiver open. Close it there (SDRplay's service lends a receiver to one program at a time), then Search again.",
+            "Another program has this receiver open. Close it there (only one program at a time can use it), then Search again.",
         { Usb: true } => "Another program has this receiver open. Close it there, then Search again.",
         _ => "Another program is controlling this radio. Take over stops it there, including any transmission in progress.",
     };
@@ -232,12 +270,14 @@ public sealed partial class RadioPickerViewModel : ObservableObject
         {
             var usb = await _client.GetUsbDiscoveryAsync();
             if (!usb.Enabled) return;
+            ShowDriver(usb);
             if (usb.Error is { Length: > 0 } error)
                 UsbNote = $"USB receivers: {error}";
             else if (usb.RtlError is { Length: > 0 } rtlError)
                 UsbNote = $"RTL-SDR: {rtlError}";
             else if (!usb.SdrPlayInstalled && Radios.Count == 0)
-                UsbNote = "For an SDRplay receiver (RSP) on USB, install SDRplay's API 3.15 or later from sdrplay.com/api, then Search again."
+                UsbNote = "For an SDRplay receiver (RSP) on USB, install SDRplay's API 3.15 or later from sdrplay.com/api, then Search again"
+                    + (ShowRspDriver ? ", or choose simplersp as the RSP driver." : ".")
                     + (OperatingSystem.IsLinux() && !usb.RtlSdrInstalled ? " For an RTL-SDR, install the librtlsdr2 (or librtlsdr0) package." : "");
         }
         catch (Exception) { }   // an engine without the route: nothing to say
