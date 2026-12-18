@@ -1166,7 +1166,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Text of the blue Band button: the band the VFO is in, or
     /// "GEN" (general coverage) outside the ham bands.</summary>
     public string BandLabel => Bands.FirstOrDefault(c => c.IsSelected) is { } b
-        ? ((Band)b.Value).Transverter ? b.Label : $"{b.Label} m" : "GEN";
+        ? ((Band)b.Value).Transverter || b.Label.EndsWith("cm") ? b.Label : $"{b.Label} m" : "GEN";
 
     /// <summary>Text of the blue Mode button.</summary>
     public string ModeLabel => LabelOf(Mode);
@@ -1180,7 +1180,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Status = "VFO is locked.";
             return;
         }
-        if (!SimpleHPSDR.Band.Tunable(hz)) hz = Math.Clamp(hz, SimpleHPSDR.Band.MinHfHz, SimpleHPSDR.Band.MaxHfHz);
+        if (!SimpleHPSDR.Band.Tunable(hz)) hz = Math.Clamp(hz, SimpleHPSDR.Band.MinHfHz, SimpleHPSDR.Band.MaxHz);
         hz = KeepInsideSpan(hz);
         SetVfoLocal(hz);
         if (SimpleHPSDR.Band.Find(hz) is { } band) _settings.BandMemory[band.Name] = hz;
@@ -1253,14 +1253,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>A typed frequency in Hz: kHz ("14074", "7074.5") or MHz ("14.074",
-    /// and "144.2" on a transverter band). Out of range says so in the status line.</summary>
+    /// and "144.2" on a transverter band or a receiver that tunes there). Out of range says so in the status line.</summary>
     private bool TryTypedHz(string typed, out long hz)
     {
         hz = 0;
         var text = typed.Trim().Replace(',', '.');
         if (!double.TryParse(text, System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out var v)
-            || SimpleHPSDR.Band.FromTyped(v) is not { } got) return false;
+            || SimpleHPSDR.Band.FromTyped(v, point: text.Contains('.')) is not { } got) return false;
         if (!SimpleHPSDR.Band.Tunable(got)) { Status = SimpleHPSDR.Band.RangeHint; return false; }
         hz = got;
         return true;

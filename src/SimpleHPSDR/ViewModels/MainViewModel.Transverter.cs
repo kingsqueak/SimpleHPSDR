@@ -21,8 +21,28 @@ public sealed partial class MainViewModel
     {
         for (int i = Bands.Count - 1; i >= 0; i--)
             if (Bands[i].Value is Band { Transverter: true }) Bands.RemoveAt(i);
-        foreach (var b in SimpleHPSDR.Band.SetTransverters(t))
+        SimpleHPSDR.Band.SetTransverters(t);
+        ShowReceiverBands();
+        foreach (var b in SimpleHPSDR.Band.Transverters)
             Bands.Add(new Choice(b.Label, b, c => _ = SelectBandAsync((Band)c.Value)));
+        SetVfoLocal(VfoHz);
+    }
+
+    /// <summary>The VHF and UHF band buttons, after 6 m, on a USB receiver that tunes there.</summary>
+    private void ShowReceiverBands()
+    {
+        for (int i = Bands.Count - 1; i >= 0; i--)
+            if (Bands[i].Value is Band b && SimpleHPSDR.Band.Vhf.Contains(b)) Bands.RemoveAt(i);
+        int at = SimpleHPSDR.Band.All.Length;
+        foreach (var b in SimpleHPSDR.Band.Receiver)
+            Bands.Insert(at++, new Choice(b.Name, b, c => _ = SelectBandAsync((Band)c.Value)));
+    }
+
+    // The connected radio's limit, 0 for an HPSDR radio or none.
+    private void SetReceiverMaxHz(long hz)
+    {
+        if (!SimpleHPSDR.Band.SetMaxHz(hz)) return;
+        ShowReceiverBands();
         SetVfoLocal(VfoHz);
     }
 }

@@ -83,6 +83,10 @@ If the receiver is unplugged while in use, SimpleHPSDR waits a few seconds for i
 ## What's different with a receiver
 - The transmit controls are hidden, in every layout: MOX, TUNE, VOX, PS, Mon, the TX levels, Amp, the voice keyer and the power, SWR and ALC meters. REC stays.
 - Span offers 192, 384, 768 and 1536 kHz.
+- The dial goes as high as the receiver does: 2 GHz on an RSP, 1766 MHz on an RTL-SDR. The Band menu gets 2 m, 1.25 m, 70 cm, 33 cm and 23 cm. Anywhere else, type the frequency with a decimal point: 162.4 or 446.0 is MHz, while 1010 is still kHz. FM is narrow, for two-way radio and weather stations; broadcast stations on FM sound distorted.
+- On disconnecting above 60 MHz the dial goes back to where it last was on HF.
+- With a rig link, the receiver goes only where your rig can follow: if the rig refuses a frequency, the dial returns to the rig's. Turn the link off to listen on VHF.
+- A transverter band in Config > Station works ahead of a receiver too. Outside its range the receiver is tuned directly.
 - RFG and the Ant button give way to an RF button, which shows the receiver's total gain, with an OVL light beside it. In the touch layout the same controls are at the top of Front end in the ☰ drawer. On the retro panel the ATT switch steps the gain.
 - RX2 works, inside RX1's span: it listens to the same stretch of band the receiver is already taking in. There is no A2 or B2.
 - The wideband view and diversity need an OpenHPSDR radio.

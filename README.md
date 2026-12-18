@@ -104,6 +104,14 @@ Most controls have more behind a right-click. See **Help** in the menu.
 
 ## What's New
 
+### 0.22.0
+
+- **VHF and UHF on USB receivers.** The dial goes as high as the receiver
+  does: 2 GHz on an RSP, 1766 MHz on an RTL-SDR. The Band menu gets 2 m,
+  1.25 m, 70 cm, 33 cm and 23 cm, and a frequency typed with a decimal point
+  is MHz (162.4, 446.0). FM is narrow only. The S-meter isn't calibrated
+  above HF. OpenHPSDR radios still stop at 60 MHz.
+
 ### 0.21.0
 
 - **simplersp, a driver for SDRplay RSPs that comes with the app.** An

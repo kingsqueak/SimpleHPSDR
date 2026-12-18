@@ -86,6 +86,7 @@ public sealed partial class MainViewModel
         IsUsbRadio = radio.Usb;
         _usbOverloads = -1;
         UsbOverload = false;
+        if (!radio.Usb) SetReceiverMaxHz(0);
         if (!radio.Usb || _client is null) return;
         try { ApplyUsbStatus(await _client.GetUsbReceiverAsync(), settingsToo: true); }
         catch (Exception) { }
@@ -120,6 +121,7 @@ public sealed partial class MainViewModel
         IsUsbRadio = false;
         UsbOverload = false;
         _usbPending = null;
+        SetReceiverMaxHz(0);
     }
 
     private async Task PollUsbReceiverAsync()
@@ -137,6 +139,7 @@ public sealed partial class MainViewModel
     private void ApplyUsbStatus(UsbReceiverDto r, bool settingsToo)
     {
         if (!r.Connected) return;
+        SetReceiverMaxHz(r.MaxFrequencyHz);
         _applyingUsb = true;
         try
         {

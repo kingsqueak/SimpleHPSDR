@@ -39,7 +39,9 @@ public sealed record UsbReceiverDto(
     bool HasBiasT, string? BiasTAntenna, bool BiasT, bool HasFmNotch, bool FmNotch, double Ppm,
     bool HasZeroIf, bool ZeroIf, long LostSamples,
     // An older engine sends none of these: an RSP's "LNA", no table of gains, no note.
-    string? GainName = null, double[]? GainStepsDb = null, string? Note = null);
+    string? GainName = null, double[]? GainStepsDb = null, string? Note = null,
+    // 0 from an older engine: the HPSDR radios' 60 MHz.
+    long MaxFrequencyHz = 0);
 
 /// <summary>A change to the USB receiver: only the values given are sent.</summary>
 public sealed record UsbReceiverChange

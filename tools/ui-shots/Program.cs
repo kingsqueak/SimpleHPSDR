@@ -156,6 +156,20 @@ if (args.Contains("--usb"))
     SetProp(vm, "UsbOverload", true);
     SetProp(vm, "UsbGainText", "42 dB");
     SetProp(vm, "UsbStatusText", "RSPdx 2001068442 · total gain 42 dB");
+    // --vhf: the receiver's limit is known, so its VHF and UHF bands are in the Band menu; on 70 cm.
+    if (args.Contains("--vhf"))
+    {
+        typeof(MainViewModel).GetMethod("SetReceiverMaxHz", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, [2_000_000_000L]);
+        typeof(MainViewModel).GetMethod("SetVfoLocal", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, [446_000_000L]);
+        string Typed(string t)
+        {
+            object?[] a = [t, 0L];
+            return (bool)typeof(MainViewModel).GetMethod("TryTypedHz", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, a)! ? $"{a[1]}" : "refused";
+        }
+        Console.WriteLine($"bands: {string.Join(" ", vm.Bands.Select(b => b.Label))}; on {vm.BandLabel}");
+        foreach (var t in new[] { "14.074", "14074", "7074.5", "1010", "146.52", "162.4", "446.0", "1296.1", "2400.1", "50" })
+            Console.WriteLine($"typed {t}: {Typed(t)}");
+    }
     // --rtl: an RTL-SDR Blog V3 instead, on 40 m by direct sampling first (no gain control), then on the tuner.
     if (args.Contains("--rtl"))
     {
