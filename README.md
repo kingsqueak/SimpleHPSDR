@@ -104,6 +104,14 @@ Most controls have more behind a right-click. See **Help** in the menu.
 
 ## What's New
 
+### 0.21.0
+
+- **simplersp, a driver for SDRplay RSPs that comes with the app.** An
+  optimized driver, so an RSP needs nothing installed on a Mac or on Linux,
+  where it is now the default. Windows keeps SDRplay's API. The RSP driver
+  choice is in the radio picker, takes effect at once and is remembered.
+- In digital modes the receive tools the engine leaves out are dimmed.
+
 ### 0.20.0
 
 - **USB receivers: SDRplay RSP and RTL-SDR.** A receiver on a USB port is
