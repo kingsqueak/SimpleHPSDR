@@ -98,7 +98,12 @@ ditto "$app" "$stage/SimpleHPSDR.app"
 ln -s /Applications "$stage/Applications"
 dmg="artifacts/SimpleHPSDR-$version-$arch.dmg"
 rm -f "$dmg"
-hdiutil create -volname "SimpleHPSDR $version" -srcfolder "$stage" -format UDZO -ov "$dmg" >/dev/null
+# On GitHub's Macs this fails now and then with "Resource busy", so it gets a few tries.
+for try in 1 2 3 4 5; do
+  hdiutil create -volname "SimpleHPSDR $version" -srcfolder "$stage" -format UDZO -ov "$dmg" >/dev/null && break
+  [ "$try" -lt 5 ] || { echo "hdiutil failed $try times" >&2; exit 1; }
+  sleep 10
+done
 rm -rf "$stage"
 du -sh "$app" "$dmg"
 echo "dmg -> $dmg"
