@@ -11,7 +11,7 @@ This radio has a TCI server so any loggers or digital mode software you choose
 should integrate well. I have no intentions to integrate non radio functions into
 this project.
 
-![SimpleHPSDR on 40 m with PureSignal on](docs/main.png)
+![SimpleHPSDR on 40 m](docs/main.png)
 
 The same controls can sit in a panel at the side instead, which gives the
 panadapter the window's full height. The view button under the panadapter
