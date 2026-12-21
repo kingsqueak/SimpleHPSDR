@@ -195,8 +195,9 @@ public partial class DesktopMainView : UserControl
         RadioText.MaxWidth = narrow ? 96 : double.PositiveInfinity;
         StatusText.MaxWidth = narrow ? 230 : 300;
         // The side panel sets the meter's width; below, a narrow window narrows it.
-        SignalPanel.Width = _side ? double.NaN : Math.Clamp(width - 800, 236, 300);
-        SignalLabel.IsVisible = _side || SignalPanel.Width >= 290;
+        // (24 of it is the button that opens the extra meters.)
+        SignalPanel.Width = _side ? double.NaN : Math.Clamp(width - 776, 260, 324);
+        SignalLabel.IsVisible = _side || SignalPanel.Width >= 320;
     }
 
     // The tuning steps, and whether a panadapter click snaps to the step.
@@ -295,6 +296,15 @@ public partial class DesktopMainView : UserControl
         if (sender is not MenuFlyout { Items: [MenuItem below, MenuItem atSide, ..] }) return;
         below.IsChecked = !_side;
         atSide.IsChecked = _side;
+    }
+
+    // The extra meters: a row under the top row, or two columns under the
+    // main meters in the side panel.
+    private void PlaceMeters()
+    {
+        bool open = Vm is { MetersExpanded: true };
+        MeterStrip.IsVisible = open && !_side;
+        SideMeters.IsVisible = open && _side;
     }
 
     private static void Move(Control piece, Panel to, int index = -1)
@@ -401,6 +411,7 @@ public partial class DesktopMainView : UserControl
         }
         TopHost.IsVisible = BottomPanel.IsVisible = !side;
         SideRail.IsVisible = side;
+        PlaceMeters();
 
         Grid.SetColumn(TuneToggle, side ? 1 : 0);
         // The volume sliders: a fixed width below, the panel's width at the side.
@@ -508,6 +519,7 @@ public partial class DesktopMainView : UserControl
         vm.DisplayReset += OnDisplayReset;
         vm.PropertyChanged += OnVmPropertyChanged;
         Arrange(vm.SidePanel);
+        PlaceMeters();
         FitSideRail();
         LayoutPanadapters();
         RefreshMiniVfos();
@@ -611,6 +623,8 @@ public partial class DesktopMainView : UserControl
             LayoutPanadapters();
         else if (e.PropertyName == nameof(MainViewModel.SidePanel) && _wired is { } v)
             Arrange(v.SidePanel);
+        else if (e.PropertyName == nameof(MainViewModel.MetersExpanded))
+            PlaceMeters();
         // Zooming: redraw now with the new span instead of waiting for the next
         // frame. At each whole zoom level the engine sends no frames for about
         // 130 ms while it rebuilds its analyser, and the picture froze then leapt.

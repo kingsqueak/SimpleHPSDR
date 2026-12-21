@@ -96,6 +96,7 @@
   <Grid Name="MainGrid" RowDefinitions="Auto,Auto,*,Auto,Auto" ColumnDefinitions="*,Auto" Margin="12">
 
     <!-- Top: band, mode, memories, frequency, meter -->
+    <StackPanel Name="TopStack">
     <Grid Name="TopHost" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,10">
       <StackPanel Name="TuneButtons" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
         <Button Name="BandButton" Classes="seg tune more"
@@ -250,17 +251,29 @@
             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SMeterTrimPanel}" />
           </Flyout>
         </Border.ContextFlyout>
-        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+        <Grid ColumnDefinitions="Auto,*">
+        <!-- Opens the extra meters: a row under this one, or under these meters in the side panel -->
+        <Button Classes="seg" Command="{Binding ToggleMetersCommand}"
+                Padding="4,0" MinWidth="0" Margin="0,0,8,0" VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                ToolTip.Tip="More meters: AGC gain and input level on receive; leveler, CFC, compressor, output level, reflected power and AM modulation on transmit. Click to show or hide them. Each one's tooltip says what it reads.">
+          <TextBlock Text="{Binding MetersGlyph}" FontSize="11" />
+        </Button>
+        <Grid Grid.Column="1" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
           <TextBlock Name="SignalLabel" Text="SIGNAL" Classes="label" />
           <!-- Fixed-width slots so the readings don't shift as they change -->
           <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-            <TextBlock Text="{Binding SUnits}" Width="62" Margin="12,0,0,0" FontFamily="{StaticResource MonoFont}" FontSize="13"
+            <TextBlock Text="{Binding SUnits}" Width="48" Margin="8,0,0,0" FontFamily="{StaticResource MonoFont}" FontSize="13"
                        FontWeight="SemiBold" TextAlignment="Left" />
             <TextBlock Text="pk" Classes="label" FontSize="11" Margin="0,1,4,0" />
-            <TextBlock Text="{Binding PeakSUnits}" Width="56" FontFamily="{StaticResource MonoFont}"
+            <TextBlock Text="{Binding PeakSUnits}" Width="44" FontFamily="{StaticResource MonoFont}"
                        FontSize="13" TextAlignment="Left" ToolTip.Tip="Peak RMS, held 3 s" />
-            <TextBlock Text="{Binding SignalDbm, StringFormat={}{0:0} dBm}" Width="80" FontFamily="{StaticResource MonoFont}"
+            <TextBlock Text="{Binding SignalDbm, StringFormat={}{0:0} dBm}" Width="66" FontFamily="{StaticResource MonoFont}"
                        FontSize="13" TextAlignment="Right" Foreground="{DynamicResource TextMuted}" />
+            <StackPanel Orientation="Horizontal" Background="Transparent"
+                        ToolTip.Tip="SNR: how far the signal in the receive filter stands above the noise, in dB. Use it to compare antennas, or to see whether a noise tool really helped. Measured on slice A1 only; a dash on the other slices.">
+              <TextBlock Text="snr" Classes="label" FontSize="11" Margin="8,1,4,0" />
+              <TextBlock Text="{Binding SnrText}" Width="17" FontFamily="{StaticResource MonoFont}" FontSize="13" TextAlignment="Right" />
+            </StackPanel>
           </StackPanel>
           <c:SMeterBar Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding SignalDbm}" Peak="{Binding PeakDbm}" Squelch="{Binding SquelchMark}"
                        Height="8" Margin="0,6,0,0"
@@ -270,7 +283,7 @@
           <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0" IsVisible="{Binding CanTransmit}">
             <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding TxLevelTip}">
               <TextBlock Text="{Binding TxLevelLabel}" Classes="label" FontSize="11" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding AlcText}" Width="40" VerticalAlignment="Center" FontSize="12" />
+              <TextBlock Text="{Binding AlcText}" Width="44" VerticalAlignment="Center" FontSize="12" />
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
               <TextBlock Text="PWR" Classes="label" FontSize="11" VerticalAlignment="Center" />
@@ -280,15 +293,38 @@
             </StackPanel>
           </Grid>
           <Grid Grid.Row="3" Grid.ColumnSpan="2" ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,6,0,0" IsVisible="{Binding CanTransmit}">
+            <c:AlcBar Level="{Binding AlcLevel}" Reduction="{Binding TxLevel}" ReductionPeak="{Binding TxLevelPeak}"
+                      Height="8" IsVisible="{Binding !TxLevelIsDev}" ToolTip.Tip="{Binding TxLevelTip}" />
             <c:TxLevelBar Value="{Binding TxLevel}" Peak="{Binding TxLevelPeak}" WarnAt="{Binding TxLevelWarnAt}"
-                          OverAt="{Binding TxLevelOverAt}" Height="8" ToolTip.Tip="{Binding TxLevelTip}" />
+                          OverAt="{Binding TxLevelOverAt}" Height="8" IsVisible="{Binding TxLevelIsDev}" ToolTip.Tip="{Binding TxLevelTip}" />
             <ProgressBar Grid.Column="1" Minimum="0" Maximum="{Binding PowerScaleWatts}" Value="{Binding FwdWatts}"
                          MinWidth="0" Height="8" Foreground="#E5484D" Background="{DynamicResource ControlBg}"
                          ToolTip.Tip="Forward power, full scale at the radio's rated power." />
           </Grid>
+          <!-- The extra meters in the side panel: two columns under the main meters -->
+          <ItemsControl Name="SideMeters" Grid.Row="4" Grid.ColumnSpan="2" Margin="0,2,0,0" IsVisible="False"
+                        ItemsSource="{Binding ExpandedMeters}" ItemTemplate="{StaticResource MeterCellView}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.Styles>
+              <Style Selector="ItemsControl#SideMeters > ContentPresenter"><Setter Property="Margin" Value="0,6,0,0" /></Style>
+              <Style Selector="ItemsControl#SideMeters > ContentPresenter:nth-child(odd)"><Setter Property="Margin" Value="0,6,6,0" /></Style>
+              <Style Selector="ItemsControl#SideMeters > ContentPresenter:nth-child(even)"><Setter Property="Margin" Value="6,6,0,0" /></Style>
+            </ItemsControl.Styles>
+          </ItemsControl>
+        </Grid>
         </Grid>
       </Border>
     </Grid>
+    <!-- The extra meters, controls above and below: one row, receive first, then the transmit chain in signal order -->
+    <Border Name="MeterStrip" Classes="panel" Margin="0,0,0,10" Padding="10,6,10,8" IsVisible="False">
+      <ItemsControl Name="StripMeters" ItemsSource="{Binding ExpandedMeters}" ItemTemplate="{StaticResource MeterCellView}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.Styles>
+          <Style Selector="ItemsControl#StripMeters > ContentPresenter"><Setter Property="Margin" Value="7,0" /></Style>
+        </ItemsControl.Styles>
+      </ItemsControl>
+    </Border>
+    </StackPanel>
 
     <!-- Receive: filters, then the receive chain in signal order, and the close-up -->
     <Border Name="ReceivePanel" Grid.Row="1" Classes="panel" Margin="0,0,0,10">

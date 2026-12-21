@@ -348,7 +348,7 @@ public sealed partial class MainViewModel
         var (hz, mode) = TxSlice();
         if (XitOn) hz += XitHz;
         int high = Math.Abs(_cutsSent?.High ?? ProfileCuts()?.High ?? rxHigh);
-        return new(true, hz, mode, high, SliceLabel(TxRx), TunOn || TwoToneOn, MicLevelDbfs, _latestTx.AlcGr);
+        return new(true, hz, mode, high, SliceLabel(TxRx), TunOn || TwoToneOn, MicLevelDbfs, AlcReductionDb(_latestTx));
     }
 
     public AnalyzerViewModel NewAnalyzer() =>

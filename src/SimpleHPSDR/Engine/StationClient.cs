@@ -200,6 +200,12 @@ public sealed class StationClient : IDisposable
     public event Action<DisplayFrame>? Display;
     /// <summary>Receiver index and its signal (dBm).</summary>
     public event Action<int, float>? SignalDbm;
+    /// <summary>Every receiver's whole meter frame (AGC gain, input level), for the extra meters.</summary>
+    public event Action<RxMetersV2Frame>? RxMeters;
+    /// <summary>Passband SNR; the engine measures it on its first receiver only.</summary>
+    public event Action<RxSignalQualityFrame>? RxQuality;
+    /// <summary>Hermes Lite 2 PA temperature (°C), twice a second once the radio has reported one.</summary>
+    public event Action<float>? PaTempC;
     public event Action<VfoStateFrame>? Vfo;
     public event Action<MoxStateFrame>? MoxState;
     public event Action<TxMetersV2Frame>? TxMeters;
@@ -1145,6 +1151,13 @@ public sealed class StationClient : IDisposable
                 case MsgType.RxMetersV2Secondary: // receivers 1 and up (B1, A2, B2)
                     var m = RxMetersV2Frame.Deserialize(msg);
                     SignalDbm?.Invoke(m.RxId, m.SignalAv);
+                    RxMeters?.Invoke(m);
+                    break;
+                case MsgType.RxSignalQuality:
+                    RxQuality?.Invoke(RxSignalQualityFrame.Deserialize(msg));
+                    break;
+                case MsgType.PaTemp:
+                    PaTempC?.Invoke(PaTempFrame.Deserialize(msg).TempC);
                     break;
                 case MsgType.VfoState:
                     Vfo?.Invoke(VfoStateFrame.Deserialize(msg));

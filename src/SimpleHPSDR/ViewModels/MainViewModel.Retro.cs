@@ -48,7 +48,7 @@ public sealed partial class MainViewModel
     private void NoteTxMeterNumbers(TxMetersV2Frame f)
     {
         TxSwr = f.Swr is > 0.9f and < 100 ? f.Swr : 0;
-        TxAlcDb = Math.Max(0, f.AlcGr);
+        TxAlcDb = AlcReductionDb(f);
         float input = f.CfcPk > BypassedDbfs ? f.CfcPk : f.LvlrPk;
         TxCompDb = CompressorOn && f.CompPk > BypassedDbfs && input > BypassedDbfs
             ? Math.Max(0, input + CompressorGainDb - f.CompPk) : 0;

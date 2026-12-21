@@ -820,6 +820,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 });
         };
         WireTransmit(_client);
+        WireMeters(_client);
         WirePureSignal(_client);
         WireMonitor(_client);
         WireAlerts(_client);
@@ -1134,6 +1135,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             CanTransmit = s.TransmitAvailable;
+            NoteLevelingState(s);
             ApplyRigLinkState(s);
             Diversity.Show(s.Diversity);
             SetVfoLocal(s.VfoHz);
@@ -1737,6 +1739,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 return;
             }
             CanTransmit = s.TransmitAvailable;
+            NoteLevelingState(s);
             ApplyRigLinkState(s);
             await PollUsbReceiverAsync();
             // The levels too: the engine recalls its own on a band or mode

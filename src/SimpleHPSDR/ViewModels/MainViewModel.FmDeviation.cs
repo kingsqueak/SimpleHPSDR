@@ -15,19 +15,29 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _txLevelLabel = "ALC";
     [ObservableProperty] private string _txLevelTip = AlcTip;
 
-    // The ALC/DEV bar: value and held peak as fractions of the scale, and where it
-    // turns orange and red. ALC reads 0-20 dB of gain reduction, orange from 10 dB,
-    // red from 15. DEV reads to 125% of full deviation, orange from 90%, red over 100%.
+    // The ALC/DEV bars: value and held peak as fractions of the scale. ALC has its
+    // own bar (AlcBar), one dB scale either side of its threshold: the peaks over
+    // the 30 dB below it (AlcLevel), and 0-20 dB of gain reduction past it
+    // (TxLevel, TxLevelPeak), red from 10 dB. DEV reads to 125% of full deviation, orange from 90%, red over 100%.
     private const double AlcScaleDb = 20;
+    private const double AlcLevelSpanDb = 30;
     private const double DevScale = 1.25;
-    private const string AlcTip = "How much the ALC is turning the transmit audio down: 0 to 20 dB. "
-        + "Green is fine, orange from 10 dB, red from 15 dB means the mic gain is too high. White mark: peak, held 2 s.";
+    private const string AlcTip = "How hard you are driving the ALC, the limiter that holds the transmit signal at full scale. "
+        + "The mark is 0 dB, its threshold. Green, from the left: voice peaks still under the threshold, with the number saying how "
+        + "many dB short (-6 dB). Reaching the mark is full output. Past the mark the bar carries on in amber and the number turns "
+        + "positive (+4 dB): that is how far over you are, and how much the ALC is turning the signal down. "
+        + "Aim to reach the mark and go a few dB over on peaks; red, from +10 dB, means the mic gain or the processing is too high. "
+        + "White mark: the highest overshoot, held 2 s.";
+    /// <summary>The peaks below the ALC's threshold, as a fraction of the bar's zone left of the 0 dB mark (1 once over it).</summary>
+    [ObservableProperty] private double _alcLevel;
+    /// <summary>The meter slot shows FM deviation, not ALC.</summary>
+    [ObservableProperty] private bool _txLevelIsDev;
     private const string DevTip = "Peak FM deviation over the last second. Full deviation is 5 kHz (2.5 kHz narrow). "
         + "Orange near full deviation, red over it.";
     [ObservableProperty] private double _txLevel;
     [ObservableProperty] private double _txLevelPeak;
-    [ObservableProperty] private double _txLevelWarnAt = 10 / AlcScaleDb;
-    [ObservableProperty] private double _txLevelOverAt = 15 / AlcScaleDb;
+    [ObservableProperty] private double _txLevelWarnAt = 0.9 / DevScale;
+    [ObservableProperty] private double _txLevelOverAt = 1 / DevScale;
     private long _txLevelPeakAt;
     private const long TxLevelPeakHoldMs = 2000;
 
@@ -42,7 +52,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    private void ClearTxLevel() => (TxLevel, TxLevelPeak) = (0, 0);
+    private void ClearTxLevel() => (TxLevel, TxLevelPeak, AlcLevel) = (0, 0, 0);
 
     private DispatcherTimer? _fmDevTimer;
     private readonly double[] _fmDevRecent = new double[5];
@@ -61,6 +71,7 @@ public sealed partial class MainViewModel
             _fmDevTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background,
                 async (_, _) => await ReadFmDeviationAsync());
             _fmDevTimer.Start();
+            TxLevelIsDev = true;
             TxLevelLabel = "DEV";
             TxLevelTip = DevTip;
             (TxLevelWarnAt, TxLevelOverAt) = (0.9 / DevScale, 1 / DevScale);
@@ -70,9 +81,9 @@ public sealed partial class MainViewModel
         else
         {
             _fmDevTimer?.Stop();
+            TxLevelIsDev = false;
             TxLevelLabel = "ALC";
             TxLevelTip = AlcTip;
-            (TxLevelWarnAt, TxLevelOverAt) = (10 / AlcScaleDb, 15 / AlcScaleDb);
             ClearTxLevel();
         }
     }

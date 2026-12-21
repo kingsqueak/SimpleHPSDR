@@ -10,6 +10,15 @@
     <Setter Property="ToggleType" Value="Radio" />
     <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}" />
   </ControlTheme>
+  <!-- One of the extra meters: label and reading over a small bar -->
+  <DataTemplate x:Key="MeterCellView" x:DataType="vm:MeterCell">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" Background="Transparent" ToolTip.Tip="{Binding Tip}">
+      <TextBlock Text="{Binding Label}" Classes="label" FontSize="11" />
+      <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="12" TextAlignment="Right" Margin="6,0,0,0" />
+      <c:StripMeterBar Grid.Row="1" Grid.ColumnSpan="2" Height="6" Margin="0,3,0,0" Kind="{Binding Kind}"
+                       Value="{Binding Value}" WarnAt="{Binding WarnAt}" OverAt="{Binding OverAt}" />
+    </Grid>
+  </DataTemplate>
   <DataTemplate x:Key="SegButton" x:DataType="vm:Choice">
     <!-- A plain button lit by the model: a ToggleButton would flip itself
          on click and could show the wrong state. -->

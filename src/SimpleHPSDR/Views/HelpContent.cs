@@ -583,7 +583,27 @@ Set MIC by speaking normally and watching the meters. Aim for steady ALC movemen
 ## Meters while transmitting
 - PWR is output power, from the radio's own meter. That meter can read low, so check it against an external one. Config > PA can correct it.
 - SWR is how well the antenna matches. Stop and check if it's high.
-- ALC shows the transmit audio being held back to stop overdriving. Its bar runs to 20 dB: green is fine, orange from 10 dB, red from 15 dB means turn the mic gain down. On FM it shows deviation (DEV) instead, red when over full deviation.
+- ALC shows how hard you are driving the limiter that holds the signal at full scale. The mark on the bar is 0 dB, its threshold. Green, from the left, is your voice peaks still under it, and the number says how many dB short (−6 dB). Past the mark the bar carries on in amber and the number turns positive (+4 dB): how far over you are, which is how much the ALC is turning you down. Reach the mark and go a few dB over on peaks; red, from +10 dB, means turn the mic gain down. On FM it shows deviation (DEV) instead, red when over full deviation.
+- With no audio the ALC bar is empty. If it never reaches the mark you are not driving the radio to full output: raise the mic gain or the processing.
+
+## More meters
+The small button at the left edge of the meter box opens the extra meters: a row under the top row, or two columns under the main meters when the controls are at the side. Click it again to close them. Hover over any meter for what it reads.
+
+On receive:
+- snr, the number at the right of the signal row, is how far the signal in the filter stands above the noise, in dB. It is always shown, and is measured on slice A1 only. Use it to compare antennas, or to see whether a noise tool really helped.
+- AGC is the gain the AGC is applying right now. It falls as signals get stronger.
+- INPUT is the peak level of everything reaching the receiver from the radio, in dBFS, where 0 is overload. Orange from −12, red from −3: add attenuation.
+
+On transmit, in the order the audio passes through them:
+- LVLR is the gain the leveler is adding to your speech, up to the Leveler setting in Config > TX Audio. It dips on loud syllables: that is the levelling. A bar that never dips means the leveler is acting as a plain gain. It is empty while you are silent.
+- CFC is how far the CFC is turning the audio down. Its bar grows leftwards from the right end.
+- COMP is the peak level leaving the speech compressor.
+- OUT is the peak level of the finished signal sent to the radio. Peaks belong just under 0; red above 0 is clipping.
+- REF is reflected power in watts. Full scale is a quarter of the radio's rated power.
+- MOD is AM modulation depth, positive and negative peaks, in percent. It reads only in AM and SAM. Aim for peaks near 100%; red is over 100%.
+- TEMP is the PA temperature on a Hermes Lite 2, and appears only on that radio. Orange from 50 °C, red from 55 °C.
+
+LVLR, CFC and COMP read "off" while that stage is off.
 
 ## Hearing yourself
 Click Mon to step through Mon, TX Mon, Mon+TX and off.

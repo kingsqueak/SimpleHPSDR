@@ -104,6 +104,23 @@ Most controls have more behind a right-click. See **Help** in the menu.
 
 ## What's New
 
+### 0.24.0
+
+- **A new ALC meter.** One bar with a mark at the ALC's threshold: green is
+  your voice peaks coming up to it, amber past the mark is how far over you
+  are, red from 10 dB over. The old meter showed the ALC's resting gain as
+  if it were reduction, so it read highest with no audio.
+- **More meters**, behind the small button at the left of the meter box: AGC
+  gain and input level on receive; leveler, CFC, compressor, output level,
+  reflected power and AM modulation on transmit; PA temperature on a Hermes
+  Lite 2. Each has a tooltip saying what it reads.
+- **SNR** is a number at the right of the signal row (slice A1).
+- **Safety and correctness fixes** from a code review: the antenna analyser
+  can no longer key the radio without asking, noise settings stay with their
+  slice, the radio address tool reads leading zeros correctly, and more.
+- The engine and TCI refuse connections from web pages.
+- Every package carries the full licence texts.
+
 ### 0.23.0
 
 - **HDR mode on the RSPdx and RSPdx-R2.** Below 2 MHz the antenna goes past

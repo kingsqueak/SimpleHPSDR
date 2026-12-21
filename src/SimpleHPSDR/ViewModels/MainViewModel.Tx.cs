@@ -72,6 +72,7 @@ public sealed partial class MainViewModel
 
     partial void OnCanTransmitChanged(bool value)
     {
+        RebuildMeters();
         if (value) return;
         // Whatever was on stays off: nothing here can key this radio.
         _applyingTx = true;
@@ -476,9 +477,17 @@ public sealed partial class MainViewModel
         SwrText = f.Swr is > 0.9f and < 100 ? $"{f.Swr:0.0}:1" : "—";
         if (!FmDeviationShown)
         {
-            AlcText = $"{f.AlcGr:0} dB";
-            ShowTxLevel(Math.Clamp(f.AlcGr / AlcScaleDb, 0, 1));
+            // One bar of drive against the ALC's threshold: below it, how far the
+            // peaks are short of 0 dB; over it, how much the ALC is taking off.
+            double gr = AlcReductionDb(f);
+            bool live = float.IsFinite(f.AlcPk) && f.AlcPk > -200;
+            double short_ = live ? Math.Min(0, f.AlcPk) : -AlcLevelSpanDb;
+            bool over = gr >= 0.5;
+            AlcText = over ? $"+{gr:0} dB" : !live ? "—" : short_ > -0.5 ? "0 dB" : $"−{-short_:0} dB";
+            AlcLevel = over ? 1 : Math.Clamp((short_ + AlcLevelSpanDb) / AlcLevelSpanDb, 0, 1);
+            ShowTxLevel(Math.Clamp(gr / AlcScaleDb, 0, 1));
         }
+        UpdateTxStrip(f);
         NoteTxMeterNumbers(f);
         CheckSwr(f.Swr, Environment.TickCount64);
     }
@@ -490,6 +499,7 @@ public sealed partial class MainViewModel
         AlcText = "—";
         ClearTxMeterNumbers();
         ClearTxLevel();
+        ClearTxStrip();
     }
 
     /// <summary>Unkey before letting go of the radio. Always sends both,
