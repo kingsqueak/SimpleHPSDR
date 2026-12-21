@@ -48,7 +48,8 @@ if [ -d /c/Windows/System32 ]; then
   done
 fi
 
-cp LICENSE "$app/" 2>/dev/null || true
+cp LICENSE "$app/"
+scripts/copy-licenses.sh "$app/licenses"   # the engine's and its libraries' too
 
 du -sh "$app"
 echo "folder -> $app"

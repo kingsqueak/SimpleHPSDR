@@ -678,5 +678,10 @@ License), run with Microsoft's ONNX Runtime (MIT License).
 
 ## License
 
-GPL-3.0-or-later. Station Engine, which the app runs and links, is
-GPL-2.0-or-later.
+GPL-3.0-or-later. Station Engine, which the app runs and links, is conveyed
+as a whole under GPL-3.0-or-later (most of its files are GPL-2.0-or-later);
+the Windows package's engine includes the ASIO bridge and is GPL-3.0-only.
+Every package carries the licence texts, the engine's and its libraries'
+included, in a `licenses` folder: `/usr/share/doc/simplehpsdr/licenses` on
+Linux, `Contents/Resources/licenses` inside the Mac app, and in the program
+folder on Windows.

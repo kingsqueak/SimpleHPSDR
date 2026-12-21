@@ -62,6 +62,7 @@ xcrun swiftc -O -target "$swift_arch-apple-macos14.0" tools/dial-helper/dial-hel
 
 cp src/SimpleHPSDR/Assets/AppIcon.icns "$app/Contents/Resources/"
 cp LICENSE "$app/Contents/Resources/"
+scripts/copy-licenses.sh "$app/Contents/Resources/licenses"   # the engine's and its libraries' too
 
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>

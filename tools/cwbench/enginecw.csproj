@@ -8,6 +8,6 @@
     <RootNamespace>EngineCw</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="/Users/cesser/src/SimpleHPSDR/external/station-engine/Station.Engine.Hosting/Station.Engine.Hosting.csproj" />
+    <ProjectReference Include="../../external/station-engine/Station.Engine.Hosting/Station.Engine.Hosting.csproj" />
   </ItemGroup>
 </Project>

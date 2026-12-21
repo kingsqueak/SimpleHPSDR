@@ -89,22 +89,31 @@ Source: https://github.com/kingsqueak/SimpleHPSDR
 Files: *
 Copyright: 2026 KC2RGW Chris
 License: GPL-3+
- On Debian systems, the full text of the GNU General Public License
- version 3 can be found in /usr/share/common-licenses/GPL-3.
+ The full text of the GNU General Public License version 3 is in
+ /usr/share/doc/simplehpsdr/licenses/SimpleHPSDR-LICENSE (on Debian systems
+ also in /usr/share/common-licenses/GPL-3).
 
 Files: usr/lib/simplehpsdr/engine/*
 Copyright: 2025-2026 Douglas J. Cerrato (KB2UKA), Christian Suarez (N9WAR) and contributors
-License: GPL-2+
- On Debian systems, the full text of the GNU General Public License
- version 2 can be found in /usr/share/common-licenses/GPL-2.
+License: GPL-3+
+ Station Engine as a whole is conveyed under the GNU General Public License
+ version 3 or later; most of its files are individually under version 2 or
+ later. What covers which part, and both licence texts, are in
+ /usr/share/doc/simplehpsdr/licenses/engine/ (LICENSE and LICENSE.GPL-2.0),
+ with the notices and licence texts of the libraries that come with it
+ (THIRD-PARTY-NOTICES.md, THIRD-PARTY-LICENSES/).
 
 Files: usr/lib/simplehpsdr/engine/libsimplersp.so
 Copyright: simplersp (https://github.com/kingsqueak/simplersp) and libmirisdr: their authors, named in simplersp-NOTICE
 License: GPL-2+
- On Debian systems, the full text of the GNU General Public License
- version 2 can be found in /usr/share/common-licenses/GPL-2.
+ The full text of the GNU General Public License version 2 is in
+ /usr/share/doc/simplehpsdr/licenses/engine/LICENSE.GPL-2.0 (on Debian
+ systems also in /usr/share/common-licenses/GPL-2).
 EOF
 install -m 0644 external/station-engine/THIRD-PARTY-LICENSES/simplersp-NOTICE "$STAGE/usr/share/doc/simplehpsdr/"
+# The licence texts themselves, in every package: rpm and Arch systems have
+# no /usr/share/common-licenses.
+scripts/copy-licenses.sh "$STAGE/usr/share/doc/simplehpsdr/licenses"
 
 # Anything a bundled native library can't find on this system.
 find "$APP/engine/runtimes" -name '*.so*' -exec ldd {} \; 2>/dev/null | grep 'not found' | sort -u || true
