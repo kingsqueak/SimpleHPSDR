@@ -99,7 +99,16 @@
                       ToolTip.Tip="The receiver's notch filters for the AM and FM broadcast bands, for a strong local station (blue = on)" />
         <ToggleButton Classes="seg" Content="Zero IF" IsChecked="{Binding UsbZeroIf}" IsVisible="{Binding UsbHasZeroIf}"
                       ToolTip.Tip="Zero IF instead of low IF. Low IF has no spike at the centre of the display; zero IF may suit a direct antenna feed. The receiver restarts: a second or two of silence." />
+        <ToggleButton Classes="seg" Content="HDR" IsChecked="{Binding UsbHdr}" IsVisible="{Binding UsbHasHdr}"
+                      ToolTip.Tip="HDR mode below 2 MHz: the antenna goes past the tuner straight to a converter, which copes better with strong medium wave and longwave signals (blue = on). Above 2 MHz it changes nothing." />
       </WrapPanel>
+      <Grid ColumnDefinitions="64,Auto,*" ColumnSpacing="8" IsVisible="{Binding UsbHasHdr}">
+        <TextBlock Text="HDR width" Classes="label" FontSize="12" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" ItemsSource="{Binding UsbHdrWidthChoices}" SelectedItem="{Binding UsbHdrWidth}" Width="150"
+                  IsEnabled="{Binding UsbHdr}"
+                  ToolTip.Tip="How much HDR mode passes around the centre of the display. Follows the span: the narrowest that covers it. A narrow one centred low (centre plus half the width not over 500 kHz) also keeps medium wave off the converter." />
+        <TextBlock Grid.Column="2" Text="{Binding UsbHdrText}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </Grid>
       <Grid ColumnDefinitions="64,Auto,*" ColumnSpacing="8">
         <TextBlock Text="Ppm" Classes="label" FontSize="12" VerticalAlignment="Center" />
         <NumericUpDown Grid.Column="1" Value="{Binding UsbPpm}" Minimum="-200" Maximum="200" Increment="0.1" FormatString="0.0"

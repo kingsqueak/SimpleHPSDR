@@ -153,6 +153,11 @@ if (args.Contains("--usb"))
     SetProp(vm, "UsbBiasTText", "Bias T (Antenna B)");
     SetProp(vm, "UsbBiasTTip", "Puts DC on Antenna B to power a preamp at the antenna. Only with one there: never on a socket wired to a transmitter's receive output or an antenna split, and never into a coax switch or a tuner that passes DC.");
     SetProp(vm, "UsbHasZeroIf", true);
+    SetProp(vm, "UsbHasHdr", true);
+    SetProp(vm, "UsbHdr", true);
+    SetProp(vm, "UsbHdrWidthChoices", new[] { "Follows the span", "200 kHz", "500 kHz", "1.2 MHz", "1.7 MHz" });
+    SetProp(vm, "UsbHdrWidth", "Follows the span");
+    SetProp(vm, "UsbHdrText", "In use, 500 kHz wide");
     SetProp(vm, "UsbOverload", true);
     SetProp(vm, "UsbGainText", "42 dB");
     SetProp(vm, "UsbStatusText", "RSPdx 2001068442 · total gain 42 dB");
@@ -179,6 +184,7 @@ if (args.Contains("--usb"))
         SetProp(vm, "UsbHasIfGain", false);
         SetProp(vm, "UsbHasFmNotch", false);
         SetProp(vm, "UsbHasZeroIf", false);
+        SetProp(vm, "UsbHasHdr", false);
         SetProp(vm, "UsbGainName", "Gain");
         SetProp(vm, "UsbAutoGainName", "Auto gain");
         SetProp(vm, "UsbLnaMax", 1.0);

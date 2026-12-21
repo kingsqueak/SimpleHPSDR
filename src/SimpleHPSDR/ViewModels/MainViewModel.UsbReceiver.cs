@@ -54,6 +54,15 @@ public sealed partial class MainViewModel
     [ObservableProperty] private decimal _usbPpm;
     [ObservableProperty] private bool _usbHasZeroIf;
     [ObservableProperty] private bool _usbZeroIf;
+    // HDR mode: an RSPdx or RSPdx-R2 through simplersp, below 2 MHz.
+    [ObservableProperty] private bool _usbHasHdr;
+    [ObservableProperty] private bool _usbHdr;
+    [ObservableProperty] private string[] _usbHdrWidthChoices = [];
+    [ObservableProperty] private string? _usbHdrWidth;
+    [ObservableProperty] private string _usbHdrText = "";
+    private const string HdrWidthAuto = "Follows the span";
+    private static string HdrWidthName(int khz) => khz == 0 ? HdrWidthAuto : khz < 1000 ? $"{khz} kHz" : $"{khz / 1000.0:0.#} MHz";
+    private int[] _usbHdrWidthsKhz = [];
 
     /// <summary>A rig link is running beside this receiver (Config > Rig): bias T is refused, since the
     /// receiver's antenna shares a feed with the rig's transmitter.</summary>
@@ -162,7 +171,19 @@ public sealed partial class MainViewModel
                 UsbPpm = (decimal)Math.Round(r.Ppm, 1);
                 UsbHasZeroIf = r.HasZeroIf;
                 UsbZeroIf = r.ZeroIf;
+                UsbHasHdr = r.HasHdr;
+                UsbHdr = r.Hdr;
+                int[] widths = [0, .. r.HdrBandwidthsKhz ?? []];
+                if (!widths.SequenceEqual(_usbHdrWidthsKhz))
+                {
+                    _usbHdrWidthsKhz = widths;
+                    UsbHdrWidthChoices = [.. widths.Select(HdrWidthName)];
+                }
+                UsbHdrWidth = HdrWidthName(r.HdrBandwidthKhz);
             }
+            UsbHdrText = !r.HasHdr ? ""
+                : r.HdrActive ? $"In use, {HdrWidthName(r.ActiveHdrBandwidthKhz)} wide"
+                : r.Hdr ? "Starts below 2 MHz" : "Off";
             // What the automatic loops move: always shown as it is now.
             if (settingsToo || UsbIfAuto) UsbIfGain = r.MaxIfGainReductionDb - r.IfGainReductionDb;
             UsbGainName = r.GainName ?? "LNA";
@@ -235,6 +256,14 @@ public sealed partial class MainViewModel
     }
 
     partial void OnUsbPpmChanged(decimal value) => SendUsb(new UsbReceiverChange { Ppm = (double)value });
+
+    partial void OnUsbHdrChanged(bool value) => SendUsb(new UsbReceiverChange { Hdr = value });
+
+    partial void OnUsbHdrWidthChanged(string? value)
+    {
+        int at = value is null ? -1 : Array.IndexOf(UsbHdrWidthChoices, value);
+        if (at >= 0 && at < _usbHdrWidthsKhz.Length) SendUsb(new UsbReceiverChange { HdrBandwidthKhz = _usbHdrWidthsKhz[at] });
+    }
 
     partial void OnUsbZeroIfChanged(bool value)
     {

@@ -41,7 +41,10 @@ public sealed record UsbReceiverDto(
     // An older engine sends none of these: an RSP's "LNA", no table of gains, no note.
     string? GainName = null, double[]? GainStepsDb = null, string? Note = null,
     // 0 from an older engine: the HPSDR radios' 60 MHz.
-    long MaxFrequencyHz = 0);
+    long MaxFrequencyHz = 0,
+    // An older engine sends none of these: no HDR mode.
+    bool HasHdr = false, bool Hdr = false, bool HdrActive = false, int HdrBandwidthKhz = 0, int ActiveHdrBandwidthKhz = 0,
+    int[]? HdrBandwidthsKhz = null);
 
 /// <summary>A change to the USB receiver: only the values given are sent.</summary>
 public sealed record UsbReceiverChange
@@ -55,6 +58,9 @@ public sealed record UsbReceiverChange
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? BiasT { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Ppm { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? ZeroIf { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? Hdr { get; init; }
+    /// <summary>HDR mode's width in kHz; 0: it follows the span.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? HdrBandwidthKhz { get; init; }
 
     /// <summary>This change with every value <paramref name="later"/> gives put over it.</summary>
     public UsbReceiverChange Then(UsbReceiverChange later) => new()
@@ -62,6 +68,7 @@ public sealed record UsbReceiverChange
         Antenna = later.Antenna ?? Antenna, AutoGain = later.AutoGain ?? AutoGain, GainStep = later.GainStep ?? GainStep,
         IfAuto = later.IfAuto ?? IfAuto, IfGainReductionDb = later.IfGainReductionDb ?? IfGainReductionDb,
         FmNotch = later.FmNotch ?? FmNotch, BiasT = later.BiasT ?? BiasT, Ppm = later.Ppm ?? Ppm, ZeroIf = later.ZeroIf ?? ZeroIf,
+        Hdr = later.Hdr ?? Hdr, HdrBandwidthKhz = later.HdrBandwidthKhz ?? HdrBandwidthKhz,
     };
 }
 

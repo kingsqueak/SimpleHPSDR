@@ -129,7 +129,8 @@ Most controls have more behind a right-click. See **Help** in the menu.
   on a Mac or Windows (Zadig's WinUSB driver on Windows), and the librtlsdr
   package on Linux. An RTL-SDR on another computer connects through rtl_tcp.
   The RF button holds the receiver's gain, antenna socket, notch, ppm and
-  bias T. Developed on an RSPdx, an RSP1 and a Nooelec NESDR SMArt v5, on a
+  bias T. An RSPdx or RSPdx-R2 with the simplersp driver uses its HDR mode
+  below 2 MHz (a switch and its width are there too). Developed on an RSPdx, an RSP1 and a Nooelec NESDR SMArt v5, on a
   Mac. **Testers wanted** for other RSP models, the RTL-SDR Blog V3 and V4,
   and Windows and Linux.
 - **A panadapter for a conventional transceiver.** Config > Rig links a USB
