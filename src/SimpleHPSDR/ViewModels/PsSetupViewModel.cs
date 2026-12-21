@@ -62,12 +62,15 @@ public sealed partial class PsSetupViewModel : ObservableObject
         Running = true;
         Finished = false;
         ResultText = "";
+        using var stop = new CancellationTokenSource();
+        _stop = stop;
         try
         {
-            Succeeded = await Main.RunGuidedPsCalAsync(External);
+            Succeeded = await Main.RunGuidedPsCalAsync(External, stop.Token);
         }
         finally
         {
+            _stop = null;
             Running = false;
             Finished = true;
         }
@@ -81,10 +84,15 @@ public sealed partial class PsSetupViewModel : ObservableObject
         if (Succeeded) Main.MarkPsSetupDone();
     }
 
-    /// <summary>Stop a calibration that's running.</summary>
+    private CancellationTokenSource? _stop;
+
+    /// <summary>Stop a calibration that's running, or one still being set up:
+    /// stopped before it keys, it must not key afterwards. The window closing
+    /// comes through here too.</summary>
     [RelayCommand]
     private void Stop()
     {
+        _stop?.Cancel();
         if (Main.PsCalibrating) Main.CalibratePsCommand.Execute(null);
     }
 

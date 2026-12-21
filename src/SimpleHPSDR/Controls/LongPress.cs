@@ -44,6 +44,10 @@ public static class LongPress
         InputElement.PointerPressedEvent.AddClassHandler<TopLevel>((top, e) =>
         {
             Cancel();
+            // The same pointer pressing again means the release that ended its
+            // long press never arrived (let go outside the window): forget it,
+            // or this press's release would be swallowed and a click lost.
+            if (ReferenceEquals(e.Pointer, _held)) _held = null;
             if (e.Pointer.Type == PointerType.Mouse && !MouseCanHold(top, e)) return;
             _pressed = e.Pointer;
             _source = e.Source as Interactive;

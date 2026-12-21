@@ -67,7 +67,11 @@ public sealed partial class PaCalViewModel(StationClient client) : ObservableObj
     {
         Stopping = true;
         try { await client.CancelPaCalibrationAsync(); }
-        catch (Exception ex) { MessageText = $"Could not ask it to stop: {ex.Message}"; }
+        catch (Exception ex)
+        {
+            Stopping = false;   // Stop has to work again: the run is still transmitting
+            MessageText = $"Could not ask it to stop: {ex.Message}";
+        }
     }
 
     [RelayCommand]
@@ -108,8 +112,23 @@ public sealed partial class PaCalViewModel(StationClient client) : ObservableObj
                 try { await client.CancelPaCalibrationAsync(); }
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or StationException) { }
                 Running = false;
+                Stopping = false;
                 Finished = true;
                 ResultText = "Lost contact with the engine during calibration.";
+                return;
+            }
+            catch (Exception ex)
+            {
+                // An answer that can't be read. Running left set would lock this
+                // window and the main one for good, so ask it to stop and let go.
+                bool asked = true;
+                try { await client.CancelPaCalibrationAsync(); }
+                catch (Exception) { asked = false; }
+                Running = false;
+                Stopping = false;
+                Finished = true;
+                ResultText = (asked ? "Calibration was asked to stop" : "Calibration could NOT be told to stop (unkey with MOX or the radio's power)")
+                    + $": its progress couldn't be read ({ex.Message}).";
                 return;
             }
         }

@@ -44,7 +44,7 @@ public sealed partial class MainViewModel
 
     /// <summary>Set the feedback source, start from the radio's default HW peak,
     /// and run PS CAL. True when it locked.</summary>
-    public async Task<bool> RunGuidedPsCalAsync(bool external)
+    public async Task<bool> RunGuidedPsCalAsync(bool external, CancellationToken stop = default)
     {
         if (_client is not { } client || IsTransmitting) return false;
         try
@@ -70,6 +70,9 @@ public sealed partial class MainViewModel
             Status = $"PureSignal setup: {ex.Message}";
             return false;
         }
+        // PS CAL keys the transmitter. Stopped or closed during the setup above,
+        // or keyed or disconnected meanwhile: don't start it.
+        if (stop.IsCancellationRequested || !IsConnected || IsTransmitting) return false;
         _psCalSucceeded = false;
         await CalibratePsCommand.ExecuteAsync(null);
         return _psCalSucceeded;

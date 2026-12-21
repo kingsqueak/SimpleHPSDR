@@ -90,10 +90,13 @@ public sealed partial class MainViewModel
     /// mode changed: everything up, and no hang.</summary>
     public void ReleaseCwKeys()
     {
-        bool wasKeyed = AnyKeyDown || _keyboardHold;
+        bool wasKeyed = AnyKeyDown || _keyboardHold || _beginKeying is not null;
         _straightDown = _ditDown = _dahDown = false;
         _cwHangTimer?.Stop();
         if (!wasKeyed) return;
+        // Keying that is still starting (TCI status, the mic mute) must not put
+        // MOX on after this: MOX isn't on yet, so there is nothing to take off.
+        Interlocked.Increment(ref _txGeneration);
         _ = SendKeyUpAsync();
         if (_keyboardHold) MoxOn = false;   // OnMoxOnChanged ends the hold
     }
@@ -104,15 +107,21 @@ public sealed partial class MainViewModel
     {
         _keyboardHold = false;
         if (_client is not { } client) return;
-        await SendMoxOffAsync(client);
-        await RestoreMicAfterHoldAsync();
+        // MOX may still be on if the engine didn't take the unkey: a live mic
+        // then would go out on air, so it stays muted. Connect puts it right.
+        if (await SendMoxOffAsync(client)) await RestoreMicAfterHoldAsync();
+        else Status = "MOX off didn't reach the engine: the mic stays muted until you reconnect.";
     }
 
-    private async Task SendMoxOffAsync(StationClient client)
+    private async Task<bool> SendMoxOffAsync(StationClient client)
     {
         bool held = await _txGate.WaitAsync(UnkeyGateWait);
-        try { await client.SetMoxAsync(false); }
-        catch (Exception) { }   // the mic stays muted; connect puts it right
+        try
+        {
+            await client.SetMoxAsync(false);
+            return true;
+        }
+        catch (Exception) { return false; }
         finally { if (held) _txGate.Release(); }
     }
 
@@ -157,9 +166,23 @@ public sealed partial class MainViewModel
     }
 
     // The keyer needs the TCI server, and the hold in place before the first element.
+    // One start at a time: a second key pressed while the first is still
+    // starting waits for that start and shares its answer. Two running side by
+    // side could undo each other's hold and leave MOX on with a live mic.
+    private Task<bool>? _beginKeying;
+
     private async Task<bool> BeginKeyingAsync()
     {
         _cwHangTimer?.Stop();
+        if (_beginKeying is { } starting) return await starting;
+        var start = StartKeyingAsync();
+        _beginKeying = start;
+        try { return await start; }
+        finally { if (ReferenceEquals(_beginKeying, start)) _beginKeying = null; }
+    }
+
+    private async Task<bool> StartKeyingAsync()
+    {
         if (_keyboardHold) return true;
         if (MoxOn || TunOn)
         {
@@ -171,6 +194,9 @@ public sealed partial class MainViewModel
             CwKeyboardNote = "Keyboard keying needs Break-in on.";
             return false;
         }
+        // Read before the first wait: letting go of the keys (focus lost, mode
+        // changed) while this is still starting moves it on, and MOX stays off.
+        int generation = Volatile.Read(ref _txGeneration);
         try
         {
             var tci = await _client!.GetTciStatusAsync();
@@ -184,8 +210,14 @@ public sealed partial class MainViewModel
                 _keyer?.Dispose();
                 _keyer = new TciKeyer(tci.CurrentPort);
             }
-            int generation = Volatile.Read(ref _txGeneration);
             await MuteMicForHoldAsync();
+            if (generation != Volatile.Read(ref _txGeneration))
+            {
+                // Let go during the mute. MOX never went on, so end the hold here.
+                _keyboardHold = false;
+                _ = RestoreMicAfterHoldAsync();
+                return false;
+            }
             _applyingTx = true;
             MoxOn = true;
             _applyingTx = false;

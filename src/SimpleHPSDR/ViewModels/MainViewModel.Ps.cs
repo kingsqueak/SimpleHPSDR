@@ -250,6 +250,13 @@ public sealed partial class MainViewModel
         if (PsOn)
         {
             await Try(() => _client!.ResetPsAsync());
+            // Turned off during the reset: its unkey has already gone out, so
+            // a key-on now would transmit with the button off.
+            if (!TwoToneOn || !IsConnected)
+            {
+                ImdText = "";
+                return;
+            }
             _imdRunStart = DateTime.UtcNow;
         }
         await KeyAsync(() => _client!.SetTwoToneAsync(true), true);

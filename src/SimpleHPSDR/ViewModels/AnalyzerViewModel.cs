@@ -20,6 +20,11 @@ public sealed partial class AnalyzerViewModel : ObservableObject
     private readonly string _antenna;
     private DispatcherTimer? _poll;
     private CancellationTokenSource? _sweepCts;
+    // What the engine sweeps with, as it last said. The choice on screen can
+    // be ahead of it: a NanoVNA picked but not connected leaves it on the radio.
+    private string? _engineSource;
+    private int _settingSource;    // source changes still on their way to the engine
+    private bool _checkingSource;  // Sweep is asking: the answer mustn't move the choice
 
     public AnalyzerViewModel(Func<StationClient?> client, long vfoHz, string antenna)
     {
@@ -74,7 +79,7 @@ public sealed partial class AnalyzerViewModel : ObservableObject
         OnPropertyChanged(nameof(UsesRadio));
         OnPropertyChanged(nameof(UsesNanoVna));
         Confirming = false;
-        if (value == 0) _ = Do(async c => ShowSource(await c.SetVnaSourceAsync("radio", null)));
+        if (value == 0) _ = SetSource(c => c.SetVnaSourceAsync("radio", null));
         else _ = LoadAsync();
     }
 
@@ -102,6 +107,13 @@ public sealed partial class AnalyzerViewModel : ObservableObject
         }
     }
 
+    private async Task SetSource(Func<StationClient, Task<StationClient.VnaSource>> set)
+    {
+        _settingSource++;
+        try { await Do(async c => ShowSource(await set(c))); }
+        finally { _settingSource--; }
+    }
+
     public Task LoadAsync() => Do(async c =>
     {
         ShowSource(await c.GetVnaSourceAsync());
@@ -119,7 +131,8 @@ public sealed partial class AnalyzerViewModel : ObservableObject
         Ports.Clear();
         foreach (var d in s.Devices) Ports.Add(d);
         SelectedPort = keep is not null && Ports.Contains(keep) ? keep : s.DeviceId ?? Ports.FirstOrDefault();
-        if (s.Source == "nanovna" && SourceIndex != 1) SourceIndex = 1;
+        _engineSource = s.Source;
+        if (s.Source == "nanovna" && SourceIndex != 1 && !_checkingSource) SourceIndex = 1;
         SourceText = s.Source == "nanovna"
             ? s.Connected ? $"NanoVNA connected: {s.DeviceName ?? s.DeviceId}" : $"NanoVNA not connected{(s.Error is { } e ? $": {e}" : ".")}"
             : s.Connected ? $"Using {s.DeviceName}." : "Connect to the radio to sweep with it.";
@@ -136,23 +149,50 @@ public sealed partial class AnalyzerViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private Task ConnectNanoVna() => Do(async c =>
+    private async Task ConnectNanoVna()
     {
-        if (SelectedPort is null) { Status = "Plug in the NanoVNA and pick its port."; return; }
-        ShowSource(await c.SetVnaSourceAsync("nanovna", SelectedPort));
-        ShowCapability(await c.GetVnaCapabilityAsync());
-    });
+        if (SelectedPort is not { } port) { Status = "Plug in the NanoVNA and pick its port."; return; }
+        await SetSource(c => c.SetVnaSourceAsync("nanovna", port));
+        await Do(async c => ShowCapability(await c.GetVnaCapabilityAsync()));
+    }
 
     [RelayCommand]
     private Task RefreshPorts() => Do(async c => ShowSource(await c.GetVnaSourceAsync()));
 
-    /// <summary>The radio source asks first (it transmits); a NanoVNA sweeps at once.</summary>
+    /// <summary>The radio source asks first (it transmits); a NanoVNA sweeps at once.
+    /// The engine sweeps with its own source, whatever is picked here, so it is
+    /// asked which that is: only a NanoVNA it confirms goes without the question.</summary>
     [RelayCommand]
     private async Task SweepAsync()
     {
         if (Running) return;
         if (EndMHz <= StartMHz) { Status = "The end has to be above the start."; return; }
-        if (UsesRadio && !Confirming) { Confirming = true; return; }
+        bool wantNanoVna = UsesNanoVna;
+        _engineSource = null;
+        _checkingSource = true;
+        try { await Do(async c => ShowSource(await c.GetVnaSourceAsync())); }
+        finally { _checkingSource = false; }
+        if (Running) return;
+        if (_engineSource is null) { Confirming = false; return; }   // no answer: Do said why
+        if (_settingSource > 0 || wantNanoVna != UsesNanoVna)
+        {
+            // The source is changing under this press: what the engine said may
+            // already be out of date.
+            Confirming = false;
+            Status = "The source is still changing: press Sweep again in a moment. Nothing was swept.";
+            return;
+        }
+        bool nanoVna = _engineSource == "nanovna";
+        if (UsesNanoVna != nanoVna)
+        {
+            // Sweeping now would use the other source: the radio would transmit unasked.
+            Confirming = false;
+            Status = UsesNanoVna
+                ? "The NanoVNA isn't connected: pick its port and press Connect. Nothing was swept."
+                : "The engine is still set to the NanoVNA: pick This radio again. Nothing was swept.";
+            return;
+        }
+        if (!nanoVna && !Confirming) { Confirming = true; return; }
         Confirming = false;
         await RunSweepAsync();
     }

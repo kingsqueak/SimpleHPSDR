@@ -109,7 +109,9 @@ public sealed class G2PanelLink : IDisposable
         if (IPAddress.IsLoopback(from)) return true;
         IPAddress? radio;
         lock (_sync) radio = _radio;
-        if (radio is not null && (IPAddress.IsLoopback(radio) || from.Equals(radio))) return true;
+        // A radio at a loopback address (the app on the G2's own Pi) vouches for
+        // nobody else: p2app there connects from loopback and passed above.
+        if (radio is not null && from.Equals(radio)) return true;
         // SimpleHPSDR on the G2's own Pi, connected by its LAN address.
         try
         {

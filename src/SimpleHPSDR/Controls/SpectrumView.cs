@@ -277,13 +277,18 @@ public sealed class SpectrumView : Control
         AddHandler(PinchEvent, (_, e) =>
         {
             CancelPress();
+            _pinching = true;
             double ratio = e.Scale / _pinchBase;
             if (ratio is > 1 / PinchStep and < PinchStep) return;
             ZoomRequested?.Invoke(ratio > 1 ? 1 : -1);
             _pinchBase = e.Scale;
             e.Handled = true;
         });
-        AddHandler(PinchEndedEvent, (_, _) => _pinchBase = 1);
+        AddHandler(PinchEndedEvent, (_, _) =>
+        {
+            _pinchBase = 1;
+            _pinching = false;
+        });
         // A long press (LongPress turns it into a context request) opens the
         // slice menu where it started, as a right-click does. A right-click
         // opens it on press already, and leaves no press pending here.
@@ -294,6 +299,7 @@ public sealed class SpectrumView : Control
             _panning = false;
             EndNotchDrag();
             _hover = null;
+            _touches.Clear();   // this press's release goes to LongPress, not here
             MenuRequested?.Invoke(XToHz(at.X, Bounds.Width));
             e.Handled = true;
         };
@@ -608,7 +614,14 @@ public sealed class SpectrumView : Control
     private const double MagnifyStep = 0.25, PinchStep = 1.4;
     private double _magnify, _pinchBase = 1;
     private bool _pressIsTouch;
-    private int _touches;
+    // Fingers down on the view, by pointer id. Not a count: a release doesn't
+    // always arrive here (LongPress swallows the one that ends a long press, a
+    // gesture can take the pointer), and a count left at 1 made every later
+    // tap look like a second finger.
+    private readonly HashSet<int> _touches = [];
+    // The pinch takes its two fingers away from the view, so they leave the
+    // set while still down: another finger during a pinch is not a tap.
+    private bool _pinching;
     private Point? _pressAt;
 
     // Flick to glide: the last moves of a pan give its speed at release.
@@ -759,7 +772,7 @@ public sealed class SpectrumView : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        if (e.Pointer.Type == PointerType.Touch) _touches = Math.Max(0, _touches - 1);
+        if (e.Pointer.Type == PointerType.Touch) _touches.Remove(e.Pointer.Id);
         if (_pressAt is { } at)
         {
             if (_notchDrag >= 0) EndNotchDrag();
@@ -777,6 +790,17 @@ public sealed class SpectrumView : Control
         _dragging = false;
         e.Pointer.Capture(null);
         e.Handled = true;
+    }
+
+    /// <summary>The pointer was taken away with no release (a menu, a gesture,
+    /// the window losing it): end whatever it was doing, so a drag can't carry
+    /// on under a hovering mouse and the finger isn't counted as still down.</summary>
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        _touches.Remove(e.Pointer.Id);
+        CancelPress();
+        _dragging = false;
     }
 
     private double HzToX(long hz, double width)
@@ -1069,7 +1093,7 @@ public sealed class SpectrumView : Control
                 e.Handled = true;
                 return;
             }
-        if (e.Pointer.Type == PointerType.Touch && ++_touches > 1)
+        if (e.Pointer.Type == PointerType.Touch && ((_touches.Add(e.Pointer.Id) && _touches.Count > 1) || _pinching))
         {
             CancelPress();
             e.Handled = true;
