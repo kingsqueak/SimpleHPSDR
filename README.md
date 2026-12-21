@@ -104,6 +104,15 @@ Most controls have more behind a right-click. See **Help** in the menu.
 
 ## What's New
 
+### 0.23.0
+
+- **HDR mode on the RSPdx and RSPdx-R2.** Below 2 MHz the antenna goes past
+  the tuner straight to a converter, which copes better with strong medium
+  wave and longwave signals. It is on unless you switch it off: the RF
+  button has an HDR switch and its width (200 kHz to 1.7 MHz, or following
+  the span). With the simplersp driver only. The S-meter reads about 13 dB
+  higher in HDR mode than through the tuner.
+
 ### 0.22.0
 
 - **VHF and UHF on USB receivers.** The dial goes as high as the receiver
