@@ -82,7 +82,8 @@ public sealed class RadioEntry(RadioInfo info)
     public string Mac => Info.MacAddress;
     public bool Busy => Info.Busy;
     public byte? RawBoardId =>
-        Detail("rawBoardId") is { } s && s.StartsWith("0x") ? Convert.ToByte(s[2..], 16) : null;
+        Detail("rawBoardId") is { } s && s.StartsWith("0x")
+        && byte.TryParse(s[2..], System.Globalization.NumberStyles.AllowHexSpecifier, null, out byte id) ? id : null;
 
     private string? Detail(string key) => Info.Details?.GetValueOrDefault(key);
 
@@ -184,7 +185,10 @@ public sealed partial class RadioPickerViewModel : ObservableObject
         _ => "Another program is controlling this radio. Take over stops it there, including any transmission in progress.",
     };
     /// <summary>A typed address of an HPSDR radio (not an rtl_tcp server).</summary>
-    private bool Manual => !ManualRtlTcp && System.Net.IPAddress.TryParse(ManualIp.Trim(), out _);
+    private bool Manual => !ManualRtlTcp && ManualAddress is not null;
+    // Four decimal numbers only: IPAddress.TryParse reads "010" as octal and
+    // takes short forms, so the radio contacted wouldn't be the one typed.
+    private string? ManualAddress => RadioAddressProgrammer.ParseDotted(ManualIp)?.ToString();
     private string? ManualRtlTcpAddress => ManualRtlTcp ? RtlTcpAddress.Normalize(ManualIp) : null;
     /// <summary>A server listed from before can be forgotten (not the one connected now).</summary>
     public bool ShowForget => Selected is { RtlTcp: true } s && !s.Busy;
@@ -352,7 +356,7 @@ public sealed partial class RadioPickerViewModel : ObservableObject
             else if (Manual)
             {
                 bool orion = await SaveModelAsync();
-                Done?.Invoke(new RadioChoice(ManualIp.Trim(), ManualP2 ? RadioKind.P2 : RadioKind.P1, orion ? RadioModels.OrionBoardId : null, null, ManualIp.Trim()));
+                Done?.Invoke(new RadioChoice(ManualAddress!, ManualP2 ? RadioKind.P2 : RadioKind.P1, orion ? RadioModels.OrionBoardId : null, null, ManualAddress!));
             }
             else if (Selected is { Busy: false } s)
             {

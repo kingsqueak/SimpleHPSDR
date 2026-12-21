@@ -320,6 +320,8 @@ public sealed partial class MainViewModel
         }
     }
 
+    private bool _recorderPolling;
+
     private void StartRecorderTimer()
     {
         if (_recorderTimer is null)
@@ -328,7 +330,11 @@ public sealed partial class MainViewModel
             _recorderTimer.Tick += async (_, _) =>
             {
                 if (!IsConnected || _client is null) { _recorderTimer.Stop(); return; }
+                // A slow read must not overlap the next tick's.
+                if (_recorderPolling) return;
+                _recorderPolling = true;
                 try { ApplyRecorder(await _client.GetRecorderAsync()); } catch { }
+                finally { _recorderPolling = false; }
             };
         }
         _recorderTimer.Start();

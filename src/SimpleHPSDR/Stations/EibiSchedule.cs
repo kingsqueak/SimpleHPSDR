@@ -214,7 +214,14 @@ public static class EibiSchedule
         if (lower[0] is >= '1' and <= '5' && DayRun(lower[1..].TrimStart('.')) is { Count: <= 2 } nth)
         {
             var n = lower[0] - '0';
-            return new DayRule(MaskOf(nth), field, d => (d.Day - 1) / 7 + 1 == n || nth.Count == 2);
+            // A two-day run (1SaSu) is the weekend holding the nth Saturday: the second
+            // day counts back to the first one before the week of the month is checked.
+            var back = nth.Count == 2 ? (nth[1] - nth[0] + 7) % 7 : 0;
+            return new DayRule(MaskOf(nth), field, d =>
+            {
+                if (back != 0 && ((int)d.DayOfWeek + 6) % 7 == nth[1]) d = d.AddDays(-back);
+                return (d.Day - 1) / 7 + 1 == n;
+            });
         }
         if (lower.StartsWith("last", StringComparison.Ordinal))
         {

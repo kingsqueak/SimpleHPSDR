@@ -69,7 +69,8 @@ public sealed partial class SettingsViewModel
 
     partial void OnBandPlanActionIndexChanged(int value)
     {
-        if (_populating) return;
+        // BandPlanIndex is -1 when the engine's region isn't in the list.
+        if (_populating || BandPlanIndex < 0 || BandPlanIndex > _bandRegions.Count) return;
         _ = SetBandPlanAsync(BandPlanIndex < _bandRegions.Count ? _bandRegions[BandPlanIndex] : null);
     }
 

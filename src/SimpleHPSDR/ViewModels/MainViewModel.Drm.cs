@@ -124,10 +124,18 @@ public sealed partial class MainViewModel
         _drmHuntFrom = DateTime.UtcNow;
         DrmActive = true;
         OnPropertyChanged(nameof(ActiveGuide));
+        var handle = _drm;
         await Try(() => _client!.SetMuteAsync(true));   // the decoder's audio replaces the engine's
+        // DRM off (a disconnect turns it off too) or started again during that
+        // await: whatever is left belongs to someone else, so start nothing here.
+        if (!DrmActive || _drm != handle) return;
+        if (!IsConnected)
+        {
+            TurnDrmOff();
+            return;
+        }
 
         var iq = new TciIq(host, port, ActiveRx);
-        var handle = _drm;
         iq.IqReceived += (samples, rate) =>
         {
             lock (_drmLock)
@@ -201,21 +209,28 @@ public sealed partial class MainViewModel
             json = DrmNative.Status(_drm);
         }
         if (json.Length == 0) return;
-        using var doc = JsonDocument.Parse(json);
-        var r = doc.RootElement;
-        if (DrmStr(r, "state") is not "Acquisition") _drmHuntFrom = DateTime.UtcNow;
-        else if (Math.Abs(_drmShiftHz) > 100 && DateTime.UtcNow - _drmHuntFrom > MirrorHunt)
+        // This runs on a UI timer: a status the decoder got wrong must skip a
+        // tick, not end the app.
+        try
         {
-            _drmMirror = !_drmMirror;   // no lock off-centre: try it the other way up
-            _drmHuntFrom = DateTime.UtcNow;
+            using var doc = JsonDocument.Parse(json);
+            var r = doc.RootElement;
+            if (DrmStr(r, "state") is not "Acquisition") _drmHuntFrom = DateTime.UtcNow;
+            else if (Math.Abs(_drmShiftHz) > 100 && DateTime.UtcNow - _drmHuntFrom > MirrorHunt)
+            {
+                _drmMirror = !_drmMirror;   // no lock off-centre: try it the other way up
+                _drmHuntFrom = DateTime.UtcNow;
+            }
+            UpdateDrmServices(r);
+            ShowDrmStation(r);
         }
-        UpdateDrmServices(r);
-        ShowDrmStation(r);
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException) { }
     }
 
     private void UpdateDrmServices(JsonElement r)
     {
-        var audio = r.GetProperty("services").EnumerateArray()
+        if (!r.TryGetProperty("services", out var services) || services.ValueKind != JsonValueKind.Array) return;
+        var audio = services.EnumerateArray()
             .Where(s => s.GetProperty("audio").GetBoolean()).ToList();
         int selected = r.TryGetProperty("selected", out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : -1;
         var labels = audio.Select(s => DrmStr(s, "label") ?? "").ToList();

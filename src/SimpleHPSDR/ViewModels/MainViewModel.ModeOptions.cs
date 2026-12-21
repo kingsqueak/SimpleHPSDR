@@ -61,6 +61,8 @@ public sealed partial class MainViewModel
         _cwLoaded = false;
         _notchesLoaded = false;
         _rxLevLoaded = false;
+        _attWasRx2 = false;   // so the next connect reads the Rx2 jack's ATT baseline
+        ForgetNoiseEdits();
     }
     private Latest<int>? _amSender, _fmSender;
     private int _modeOptionSeq;

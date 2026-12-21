@@ -34,7 +34,6 @@ public sealed partial class MainViewModel
     };
 
     private Latest<int>? _noiseSender;
-    private int _noiseSeq;
     private NoisePanel[] _noisePanels = [];
 
     /// <summary>NB and NR are one dropdown each: what's on, lit when something is.</summary>
@@ -419,11 +418,19 @@ public sealed partial class MainViewModel
         {
             row.Changed = () =>
             {
-                _noiseSender ??= new Latest<int>(_ => SendNoiseParamsAsync());
-                _noiseSender.Send(++_noiseSeq);
+                // The receiver the change was made for, not whichever is active when it goes.
+                _noiseSender ??= new Latest<int>(rx => SendNoiseParamsAsync(rx));
+                _noiseSender.Send(ActiveRx);
             };
         }
         return panel;
+    }
+
+    /// <summary>Another receiver is active, or the connection ended: the
+    /// settings touched so far belong to the last one.</summary>
+    private void ForgetNoiseEdits()
+    {
+        foreach (var row in _noisePanels.SelectMany(p => p.Rows)) row.Forget();
     }
 
     /// <summary>A popup is opening: show what the engine has for the active receiver.</summary>
@@ -438,13 +445,16 @@ public sealed partial class MainViewModel
         });
     }
 
-    private async Task SendNoiseParamsAsync()
+    private async Task SendNoiseParamsAsync(int rx)
     {
+        if (!IsConnected) return;
         var s = await _client!.GetStateAsync();
-        var nr = RxSettingsOf(s, ActiveRx).Nr ?? new NrConfig();
+        // Switched receivers meanwhile: the touched marks are the new one's now.
+        if (rx != ActiveRx) return;
+        var nr = RxSettingsOf(s, rx).Nr ?? new NrConfig();
         foreach (var row in _noisePanels.SelectMany(p => p.Rows).Where(r => r.Touched))
             nr = row.Write(nr, row.Value);
-        await SendNrAsync(nr);
+        await SendNrAsync(nr, rx);
     }
 
     /// <summary>Light the NB/NR buttons and ANF from a receiver's noise block
@@ -468,11 +478,12 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>The active receiver's whole noise block: the flat endpoint
-    /// for RX1, receiver ActiveRx's own for slices 1..3.</summary>
-    private async Task SendNrAsync(NrConfig nr)
+    /// for RX1, receiver ActiveRx's own for slices 1..3 (or rx's, when given).</summary>
+    private async Task SendNrAsync(NrConfig nr, int? forRx = null)
     {
-        if (ActiveRx == 0) await _client!.SetNrAsync(nr);
-        else await _client!.SetReceiverAsync(ActiveRx, new ReceiverSetRequest(NrMode: nr.NrMode, Nr: nr));
-        NoteNrSent(ActiveRx, nr);
+        int rx = forRx ?? ActiveRx;
+        if (rx == 0) await _client!.SetNrAsync(nr);
+        else await _client!.SetReceiverAsync(rx, new ReceiverSetRequest(NrMode: nr.NrMode, Nr: nr));
+        NoteNrSent(rx, nr);
     }
 }

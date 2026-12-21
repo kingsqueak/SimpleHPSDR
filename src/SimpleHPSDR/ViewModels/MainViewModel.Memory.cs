@@ -3,7 +3,9 @@ using SimpleHPSDR.Contracts;
 namespace SimpleHPSDR.ViewModels;
 
 /// <summary>Band and mode memory. Each pair, such as 40 m DIGU, keeps its own
-/// frequency, filter, AGC, drive, tune, NR and NB. Mic gain is not part of it. The settings are
+/// frequency, filter, AGC, NR and NB. Mic gain is not part of it, nor are drive
+/// and tune: the engine keeps those per band, once with the amp on and once with
+/// it off, and recalls them itself (the state poll shows them). The settings are
 /// saved on leaving a pair and come back on returning; a pair not used yet
 /// keeps what's set now. Choosing a band goes to the mode last used there, at
 /// its frequency. Choosing a mode leaves the dial alone, as on a radio.
@@ -74,8 +76,8 @@ public sealed partial class MainViewModel
         if (m is null || IsTransmitting) return;
         var (low, high) = CwFilterFromSaved(Mode, m.FilterLowHz, m.FilterHighHz);
         await ApplyFilterAsync(low, high);
-        DrivePct = m.DrivePct;
-        TunePct = m.TunePct;
+        // Drive and tune are the engine's (per band and amp state); the stored
+        // values stay in the record for old files but aren't sent.
         // Mic gain is one setting for the station, not part of a band and mode
         // (users, 0.10.6). The stored value stays in the record for old files.
         if ((NrMode)m.NrMode != NoiseReductions.FirstOrDefault(c => c.IsSelected)?.Value as NrMode?)

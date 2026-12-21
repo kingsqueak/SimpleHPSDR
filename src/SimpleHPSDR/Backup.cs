@@ -63,7 +63,15 @@ public static class Backup
         catch (InvalidDataException) { throw new InvalidDataException("That file isn't a SimpleHPSDR backup, or it's damaged."); }
         using var _ = zip;
         Manifest? manifest;
-        try { manifest = zip.GetEntry(ManifestEntry) is { } m ? JsonSerializer.Deserialize<Manifest>(m.Open()) : null; }
+        try
+        {
+            if (zip.GetEntry(ManifestEntry) is { } m)
+            {
+                using var ms = m.Open();
+                manifest = JsonSerializer.Deserialize<Manifest>(ms);
+            }
+            else manifest = null;
+        }
         catch (JsonException) { manifest = null; }
         if (manifest?.Format != Format)
             throw new InvalidDataException("That isn't a SimpleHPSDR backup.");
@@ -131,7 +139,13 @@ public static class Backup
     {
         int i = Array.IndexOf(args, "--after");
         if (i < 0 || i + 1 >= args.Length || !int.TryParse(args[i + 1], out int pid)) return;
-        try { Process.GetProcessById(pid).WaitForExit(TimeSpan.FromSeconds(30)); }
-        catch (ArgumentException) { }   // already gone
+        try
+        {
+            using var previous = Process.GetProcessById(pid);
+            previous.WaitForExit(TimeSpan.FromSeconds(30));
+        }
+        // Already gone, or not ours to wait on: carry on either way.
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException
+                                       or System.ComponentModel.Win32Exception) { }
     }
 }

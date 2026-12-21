@@ -401,4 +401,16 @@ public sealed class FilterScope : Control
         }
         InvalidateVisual();
     }
+
+    /// <summary>The OS took the capture without a release (alt-tab mid-drag): end
+    /// the drag so a hovering mouse doesn't keep moving the edge. OnPointerReleased
+    /// clears _drag first, so its own Capture(null) lands here as a no-op.</summary>
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        if (_drag == Edge.None) return;
+        _drag = Edge.None;
+        _hover = null;
+        InvalidateVisual();
+    }
 }

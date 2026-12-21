@@ -77,8 +77,36 @@ public partial class App : Application
                 PosixSignalRegistration.Create(PosixSignal.SIGTERM, ctx => ShutdownOnSignal(ctx, desktop, vm)),
                 PosixSignalRegistration.Create(PosixSignal.SIGINT, ctx => ShutdownOnSignal(ctx, desktop, vm)),
             ];
+            // Registered only once the main window exists, so a failed start still
+            // ends the app as before. After that, one throwing async void handler
+            // is logged instead of ending the session.
+            Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (_, e) => OnUiUnhandledException(vm, e);
         }
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static string? _lastUiError;
+    private static long _lastUiErrorAt;
+
+    private static void OnUiUnhandledException(MainViewModel vm, Avalonia.Threading.DispatcherUnhandledExceptionEventArgs e)
+    {
+        e.Handled = true;
+        // A crash used to drop the radio and with it the key. Now that the app
+        // carries on, a handler that threw part-way through may have left it keyed.
+        try { vm.UnkeyAfterUiError(); } catch (Exception) { }
+        System.Diagnostics.Trace.WriteLine($"Unhandled UI exception: {e.Exception}");
+        try
+        {
+            // One that repeats on every timer tick would otherwise fill the disk.
+            string text = e.Exception.ToString();
+            long now = Environment.TickCount64;
+            if (text == _lastUiError && now - _lastUiErrorAt < 10_000) return;
+            (_lastUiError, _lastUiErrorAt) = (text, now);
+            string path = Path.Combine(Engine.EngineHost.DataDir, "ui-errors.log");
+            if (new FileInfo(path) is { Exists: true, Length: > 1_000_000 }) return;
+            File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {text}{Environment.NewLine}");
+        }
+        catch (Exception) { }
     }
 
     private static int _signalled;

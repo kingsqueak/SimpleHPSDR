@@ -142,16 +142,26 @@ public partial class SettingsWindow : Window
     private async void OnBackup(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not SettingsViewModel vm) return;
-        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        IStorageFile? file;
+        try
         {
-            Title = "Back up SimpleHPSDR settings",
-            SuggestedFileName = Backup.SuggestedName(),
-            DefaultExtension = Backup.Extension,
-            FileTypeChoices = [BackupFileType],
-        });
+            file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Back up SimpleHPSDR settings",
+                SuggestedFileName = Backup.SuggestedName(),
+                DefaultExtension = Backup.Extension,
+                FileTypeChoices = [BackupFileType],
+            });
+        }
+        catch (Exception ex) { vm.Status = $"Backup failed: {ex.Message}"; return; }
         if (file is null) return;
-        await using var stream = await file.OpenWriteAsync();
-        await vm.SaveBackupAsync(stream, file.Name);
+        // A read-only or failing target must show up in the status text, not end the app.
+        try
+        {
+            await using var stream = await file.OpenWriteAsync();
+            await vm.SaveBackupAsync(stream, file.Name);
+        }
+        catch (Exception ex) { vm.Status = $"Backup failed: {ex.Message}"; }
     }
 
     private async void OnRestore(object? sender, RoutedEventArgs e)

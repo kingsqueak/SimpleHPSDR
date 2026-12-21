@@ -23,6 +23,9 @@ public sealed partial class RadioAddressViewModel : ObservableObject
     private readonly IReadOnlyList<LocalNetwork> _networks = RadioAddressProgrammer.LocalNetworks();
     private readonly CancellationTokenSource _watch = new();
     private IPAddress? _checked;
+    // Where the search just before the confirm found the radio: the write and
+    // the watch go there, since a DHCP radio may have moved since the window opened.
+    private string? _foundAt;
 
     public RadioAddressViewModel(RadioEntry radio, Func<Task<RadioInfo[]>> discover)
     {
@@ -95,6 +98,9 @@ public sealed partial class RadioAddressViewModel : ObservableObject
     private void Recheck()
     {
         OffNetworkAccepted = false;
+        // Invalid until checked, so a stale Valid can't let a fixed entry
+        // through as null, which would read as DHCP.
+        Valid = false;
         if (UseDhcp)
         {
             _checked = null;
@@ -119,6 +125,12 @@ public sealed partial class RadioAddressViewModel : ObservableObject
         Busy = true;
         try
         {
+            // A fixed address must have passed the check; null means DHCP.
+            if (!UseDhcp && _checked is null)
+            {
+                Status = "Check the address first.";
+                return;
+            }
             Status = "Checking the radio…";
             var now = (await _discover()).FirstOrDefault(r => SameMac(r.MacAddress, _radio.Mac));
             if (now is null)
@@ -140,6 +152,7 @@ public sealed partial class RadioAddressViewModel : ObservableObject
                     return;
                 }
             }
+            _foundAt = now.IpAddress;
             ConfirmText = (_checked is { } a ? $"Give the radio the fixed address {a}?" : "Put the radio back on DHCP?") +
                           $"  Radio {_radio.Mac}, now at {now.IpAddress}.";
             Confirming = true;
@@ -167,8 +180,14 @@ public sealed partial class RadioAddressViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanAnswer))]
     private async Task ConfirmAsync()
     {
+        if (!UseDhcp && _checked is null)
+        {
+            Confirming = false;
+            Status = "Nothing was written: check the address first.";
+            return;
+        }
         Busy = true;
-        var before = _radio.Info.IpAddress;
+        var before = _foundAt ?? _radio.Info.IpAddress;
         try
         {
             var current = IPAddress.Parse(before);
@@ -199,7 +218,7 @@ public sealed partial class RadioAddressViewModel : ObservableObject
         {
             Confirming = false;
             Status = _kind == RadioAddressKind.HermesLite2
-                ? $"{ex.Message} The setting may be half written: the radio keeps working, so check it and write again."
+                ? $"{ex.Message} The setting may be half written: the radio keeps working for now, but it may be set to DHCP from its next restart, so check it and write again."
                 : $"Couldn't send: {ex.Message}";
         }
         finally

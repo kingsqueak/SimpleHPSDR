@@ -108,8 +108,10 @@ public sealed partial class MainViewModel
     private bool _voxKeyed;
     private long _voxLastHeardMs, _micFrameMs;
 
+    // The mode of the slice that transmits, not the one in front: in split with
+    // the transmit slice in CW, speech must not key it.
     private bool VoxAllowed => VoxOn && IsConnected
-        && Mode is RxMode.LSB or RxMode.USB or RxMode.AM or RxMode.SAM or RxMode.DSB or RxMode.FM
+        && TxSlice().Mode is RxMode.LSB or RxMode.USB or RxMode.AM or RxMode.SAM or RxMode.DSB or RxMode.FM
         && !PsCalibrating && !_keyboardHold && !_momentaryTx && !CwSending;
 
     partial void OnVoxOnChanged(bool value)

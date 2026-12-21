@@ -89,14 +89,12 @@ public static class RadioAddressProgrammer
     {
         address = null;
         text = text.Trim();
-        var parts = text.Split('.');
-        if (parts.Length != 4 || parts.Any(p => p.Length is 0 or > 3 || !p.All(char.IsAsciiDigit) || int.Parse(p) > 255))
+        if (ParseDotted(text) is not { } ip)
         {
             reason = text.Length == 0 ? "Type the address, four numbers with dots, such as 192.168.1.50." :
                 "That isn't an address: four numbers from 0 to 255 with dots, such as 192.168.1.50.";
             return AddressVerdict.Invalid;
         }
-        var ip = IPAddress.Parse(text);
         var b = ip.GetAddressBytes();
         if (b[0] == 0 || b[0] == 127 || b[0] >= 224)
         {
@@ -133,6 +131,18 @@ public static class RadioAddressProgrammer
               string.Join(", ", networks.Select(n => $"{n.Address}/{MaskBits(n.Mask)}")) +
               ". After the change this computer won't be able to reach the radio.";
         return AddressVerdict.OffNetwork;
+    }
+
+    /// <summary>Four decimal numbers from 0 to 255 with dots, as an address;
+    /// null for anything else. Built from the numbers because IPAddress.Parse
+    /// (and Uri) read "010" as octal, 8, and accept short forms like
+    /// "192.168.16", while a person typing 010 means 10.</summary>
+    public static IPAddress? ParseDotted(string? text)
+    {
+        var parts = (text ?? "").Trim().Split('.');
+        if (parts.Length != 4 || parts.Any(p => p.Length is 0 or > 3 || !p.All(char.IsAsciiDigit) || int.Parse(p) > 255))
+            return null;
+        return new IPAddress(parts.Select(p => (byte)int.Parse(p)).ToArray());
     }
 
     private static int MaskBits(IPAddress mask) => System.Numerics.BitOperations.PopCount(LocalNetwork.ToUInt(mask));
@@ -287,7 +297,8 @@ public static class Hl2Eeprom
     public static byte? ReadValue(byte[] reply) => reply[0x17] == reply[0x19] ? reply[0x19] : null;
 
     /// <summary>Write the address (null = DHCP), checking every byte, then
-    /// restart the radio.</summary>
+    /// restart the radio. The fixed-address flag is cleared before the
+    /// address bytes change and set after them.</summary>
     public static async Task WriteAsync(IPAddress radio, string mac, IPAddress? address, IProgress<string> progress)
     {
         var macBytes = RadioAddressProgrammer.ParseMac(mac);
@@ -299,6 +310,14 @@ public static class Hl2Eeprom
         byte flags = await ReadAsync(udp, target, macBytes, RegFlags);
         if (address is not null)
         {
+            // A radio that already has a fixed address goes to DHCP first and
+            // to the new address last: if the write stops partway, it comes up
+            // on DHCP at its next start, not at a mix of old and new bytes.
+            if ((flags & FlagFixed) != 0)
+            {
+                progress.Report("Writing the setting…");
+                await WriteCheckedAsync(udp, target, macBytes, RegFlags, FlagsFor(flags, false));
+            }
             var bytes = address.GetAddressBytes();
             for (int i = 0; i < 4; i++)
             {

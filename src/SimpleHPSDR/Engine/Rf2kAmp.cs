@@ -27,8 +27,12 @@ public static class Rf2kAmp
         // Numbers and dots must be a whole four-part address. "192.168.16" is
         // a valid short form of another address, and a half-typed one must
         // never be contacted.
-        if (parts[0].All(c => char.IsAsciiDigit(c) || c == '.')
-            && (parts[0].Split('.') is not { Length: 4 } quad || !quad.All(q => byte.TryParse(q, out _)))) return null;
+        // Rebuilt from its numbers, since a Uri reads "010" as octal (8).
+        if (parts[0].All(c => char.IsAsciiDigit(c) || c == '.'))
+        {
+            if (RadioAddressProgrammer.ParseDotted(parts[0]) is not { } ip) return null;
+            parts[0] = ip.ToString();
+        }
         int port = 8080;
         if (parts.Length == 2 && (!int.TryParse(parts[1], out port) || port is < 1 or > 65535)) return null;
         return new Uri($"http://{parts[0]}:{port}/{path}");

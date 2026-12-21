@@ -55,6 +55,17 @@ public sealed partial class MainViewModel
         _ = UnkeyAsync();   // also ends PS CAL, queued CW and a keyboard hold
     }
 
+    /// <summary>Something in the window failed while transmitting: the code
+    /// that would have unkeyed may not have run, so unkey here.</summary>
+    public void UnkeyAfterUiError()
+    {
+        if (!IsConnected || !(IsTransmitting || TwoToneOn)) return;
+        Status = "Something went wrong in the window, so transmit was stopped.";
+        TwoToneOn = false;   // its own handler tells the engine
+        VoxOn = false;
+        _ = UnkeyAsync();
+    }
+
     private void TrackKeyForAlert()
     {
         if (!IsTransmitting)

@@ -159,6 +159,14 @@ public sealed class ParametricEqView : Control
         e.Pointer.Capture(null);
     }
 
+    /// <summary>The OS took the capture without a release (alt-tab mid-drag): end the
+    /// drag. OnPointerReleased clears _drag first, so its own Capture(null) is a no-op here.</summary>
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        _drag = null;
+    }
+
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);

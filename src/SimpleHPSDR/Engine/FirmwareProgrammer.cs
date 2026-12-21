@@ -80,14 +80,18 @@ public static class FirmwareProgrammer
     }
 
     /// <summary>Erase, then program. Throws if the radio stops answering; the
-    /// message says whether the erase had already happened.</summary>
-    public static async Task WriteAsync(IPEndPoint radio, byte[] rbf, IProgress<(string Text, double Fraction)> progress)
+    /// message says whether the erase had already happened. <paramref name="eraseSent"/>
+    /// is called as soon as the erase command has gone out, before any reply:
+    /// from then on the radio may be erasing, so it must be treated as erased.</summary>
+    public static async Task WriteAsync(IPEndPoint radio, byte[] rbf, IProgress<(string Text, double Fraction)> progress,
+        Action? eraseSent = null)
     {
         using var udp = new UdpClient(AddressFamily.InterNetwork);
         progress.Report(("Erasing the radio's flash…", 0));
         var erase = new byte[EraseLength];
         erase[4] = Erase;
         await udp.SendAsync(erase, radio);
+        eraseSent?.Invoke();
         for (int reply = 0; reply < 2; reply++)
             if (await ReceiveAsync(udp, radio, EraseTimeout, b => IsReply(b, ReplyErase, 0)) is null)
                 throw new TimeoutException("The radio didn't confirm the erase.");

@@ -91,6 +91,11 @@ public static class TxProfileStore
     public static TxAudioProfile? Get(string name) =>
         IsDefault(name) ? TxAudioProfile.Default : Load(FileFor(name));
 
+    /// <summary>True when a different saved profile already owns the file this name
+    /// maps to ("a/b" and "a:b" both become "a_b.json").</summary>
+    public static bool NameClashes(string name) =>
+        Get(name) is { } other && !string.Equals(other.Name, name, StringComparison.Ordinal);
+
     public static void Save(TxAudioProfile profile)
     {
         if (IsDefault(profile.Name)) throw new InvalidOperationException("The Default profile can't be overwritten.");

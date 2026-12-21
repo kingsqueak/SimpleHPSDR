@@ -9,6 +9,9 @@ namespace SimpleHPSDR.Engine;
 /// keeps the low cut apart, as the modulator's high-pass (TxLowCutHz); FM keeps
 /// both in its own config. Reading AM's edges as cuts gave a low cut equal to
 /// the high cut (5000/5000), which then went into saved TX profiles.
+/// DSB is sent as -high..+high too and has no low cut of its own in the engine,
+/// so the voice low cut stands in for it: a profile saved in DSB then keeps a
+/// low cut that works in USB, not one equal to its high cut.
 /// </summary>
 public static class TxCuts
 {
@@ -29,7 +32,7 @@ public static class TxCuts
         int hi = Math.Max(Math.Abs(s.TxFilterLowHz), Math.Abs(s.TxFilterHighHz));
         return TxMode(s) switch
         {
-            RxMode.AM or RxMode.SAM => (Math.Clamp(s.TxLowCutHz, 0, hi), hi),
+            RxMode.AM or RxMode.SAM or RxMode.DSB => (Math.Clamp(s.TxLowCutHz, 0, hi), hi),
             RxMode.FM when s.Fm is { } fm => (fm.TxLowCutHz, fm.TxHighCutHz),
             _ => (Math.Min(Math.Abs(s.TxFilterLowHz), Math.Abs(s.TxFilterHighHz)), hi),
         };

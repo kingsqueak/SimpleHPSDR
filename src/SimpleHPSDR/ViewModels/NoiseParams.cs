@@ -58,6 +58,10 @@ public sealed partial class NoiseParam : ObservableObject
         _loaded = true;
     }
 
+    /// <summary>Another receiver or connection: a change made for the last one
+    /// must not be written into this one.</summary>
+    public void Forget() => Touched = false;
+
     /// <summary>Reset to default: an explicit choice, so it's sent even before a load.</summary>
     public void ResetToDefault()
     {

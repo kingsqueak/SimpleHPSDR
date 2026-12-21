@@ -28,6 +28,9 @@ public sealed partial class MainViewModel
     private Latest<long>? _ritSender, _xitSender;
     private Latest<int>? _squelchSender;
     private SquelchConfig _squelch = new();
+    // What the squelch sender sends: the poll overwrites _squelch with the
+    // engine's older value, which would lose the end of a slider drag.
+    private SquelchConfig _squelchToSend = new();
     private bool _applyingOperating;
     private List<NotchDto> _notches = [];
 
@@ -122,8 +125,20 @@ public sealed partial class MainViewModel
         (_xitSender ??= new Latest<long>(hz => _client!.SetXitAsync(hz: hz))).Send(XitHz);
     }
 
-    public void ClearRit() { if (IsConnected) { RitHz = 0; _ = Try(() => _client!.SetRitAsync(hz: 0)); } }
-    public void ClearXit() { if (IsConnected) { XitHz = 0; _ = Try(() => _client!.SetXitAsync(hz: 0)); } }
+    // Through the wheel's senders, so a wheel value still on its way can't land after the 0.
+    public void ClearRit()
+    {
+        if (!IsConnected) return;
+        RitHz = 0;
+        (_ritSender ??= new Latest<long>(hz => _client!.SetRitAsync(hz: hz))).Send(0);
+    }
+
+    public void ClearXit()
+    {
+        if (!IsConnected) return;
+        XitHz = 0;
+        (_xitSender ??= new Latest<long>(hz => _client!.SetXitAsync(hz: hz))).Send(0);
+    }
 
     [RelayCommand]
     private Task ToggleVfoLockAsync() => Try(async () =>
@@ -171,8 +186,9 @@ public sealed partial class MainViewModel
     private void SendSquelch()
     {
         if (_applyingOperating || !IsConnected) return;
-        _squelchSender ??= new Latest<int>(_ => _client!.SetSquelchAsync(_squelch));
+        _squelchSender ??= new Latest<int>(_ => _client!.SetSquelchAsync(_squelchToSend));
         _squelch = _squelch with { Enabled = SquelchOn, Level = (int)Math.Round(SquelchLevel), Adaptive = SquelchAdaptive };
+        _squelchToSend = _squelch;
         _squelchSender.Send(_squelch.GetHashCode());
     }
 

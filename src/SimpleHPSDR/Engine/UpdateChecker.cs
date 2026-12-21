@@ -26,7 +26,8 @@ public static class UpdateChecker
             using var doc = JsonDocument.Parse(await http.GetStringAsync(LatestApi));
             var root = doc.RootElement;
             if (!root.TryGetProperty("tag_name", out var tag) || tag.GetString() is not { Length: > 0 } t) return null;
-            string page = root.TryGetProperty("html_url", out var url) && url.GetString() is { Length: > 0 } u ? u : ReleasesPage;
+            string page = root.TryGetProperty("html_url", out var url) && url.ValueKind == JsonValueKind.String
+                          && SafeReleasePage(url.GetString()) is { } u ? u : ReleasesPage;
             return new Release(t.TrimStart('v', 'V'), page);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
@@ -34,6 +35,14 @@ public static class UpdateChecker
             return null;
         }
     }
+
+    /// <summary>The OS opens this link, so take it only if it's an https page of
+    /// this project on github.com; anything else gets the releases page.</summary>
+    private static string? SafeReleasePage(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+        && string.Equals(uri.Host, "github.com", StringComparison.OrdinalIgnoreCase)
+        && uri.AbsolutePath.StartsWith("/kingsqueak/SimpleHPSDR/", StringComparison.Ordinal)
+            ? uri.AbsoluteUri : null;
 
     /// <summary>"0.5.10" against "0.5.9", number by number.</summary>
     public static bool IsNewer(string candidate, string current)

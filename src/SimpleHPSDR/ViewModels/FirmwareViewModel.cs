@@ -110,8 +110,9 @@ public sealed partial class FirmwareViewModel(RadioEntry radio) : ObservableObje
             // After a failed attempt the radio is already erased, so what it
             // says about itself no longer matters: writing again is the way out.
             if (!_eraseStarted && !await CheckRadioAsync()) return;
-            _eraseStarted = true;
-            await FirmwareProgrammer.WriteAsync(_target, _image!, progress);
+            // Only once the erase command has left this computer: a send that
+            // fails before that (no route, network down) has erased nothing.
+            await FirmwareProgrammer.WriteAsync(_target, _image!, progress, () => _eraseStarted = true);
             Progress = 100;
             Finished = true;
             Result = $"Write complete: all {FirmwareProgrammer.BlocksFor(_image!.Length):N0} blocks acknowledged.";
@@ -121,8 +122,11 @@ public sealed partial class FirmwareViewModel(RadioEntry radio) : ObservableObje
         }
         catch (Exception ex) when (ex is TimeoutException or System.Net.Sockets.SocketException)
         {
-            Status = $"{ex.Message} The radio's firmware is erased or incomplete: don't power it off. " +
-                     "Check the network, then press Flash to write it again.";
+            Status = _eraseStarted
+                ? $"{ex.Message} The radio's firmware is erased or incomplete: don't power it off. " +
+                  "Check the network, then press Flash to write it again."
+                : $"{ex.Message} The erase command couldn't be sent, so nothing was erased. " +
+                  "Check the network, then press Flash to try again.";
         }
         finally
         {

@@ -43,6 +43,7 @@ public sealed partial class MainViewModel
     partial void OnIsConnectedChanged(bool value) => UpdateDeepCw();
     partial void OnActiveRxChanged(int value)
     {
+        ForgetNoiseEdits();   // NB/NR changes made on the last slice stay there
         UpdateDeepCw();
         ShowZoomControlsForActive();
     }

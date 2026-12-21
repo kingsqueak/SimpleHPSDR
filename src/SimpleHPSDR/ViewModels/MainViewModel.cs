@@ -840,8 +840,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Keep the engine's speaker output in step with the app's choice,
-    /// and say so if this radio can't honour it, as nothing would be heard.</summary>
-    private async Task ApplyRadioSpeakerAsync(StationClient client)
+    /// and say so if this radio can't honour it, as nothing would be heard.
+    /// True if that started an engine restart, which reconnects by itself.</summary>
+    private async Task<bool> ApplyRadioSpeakerAsync(StationClient client)
     {
         try
         {
@@ -853,14 +854,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 await client.SetRadioSpeakerAsync(false);
                 Dispatcher.UIThread.Post(() => _ = RestartEngineAsync());
                 Status = "This radio has no speaker jack, so audio is back on the computer.";
-                return;
+                return true;
             }
             await client.SetRadioSpeakerAsync(_settings.AudioToRadio);
         }
         catch (Exception ex) { Status = $"Radio speaker: {ex.Message}"; }
+        return false;
     }
 
     private bool _lostRadio;
+    // Counts connections, so a late handler can tell a reconnect from the one it was for.
+    private int _connection;
 
     // The stream carries the meters and the display. Without it nobody can see
     // what the radio is doing, and the engine only drops MOX for us, not TUNE
@@ -870,11 +874,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (!IsConnected || _disposed != 0) return;
         _lostRadio = true;
+        int connection = _connection;
         await UnkeyAsync();
         ClearKeyButtons();
+        TrackFmDeviation();   // stops the DEV reads, now nothing is keyed
         Status = $"Lost the engine stream, so transmit was turned off: {reason}";
         await Task.Delay(2000);
-        if (!IsConnected || _engine.HasExited) return;
+        // A reconnect inside those 2 s is a new connection: leave it alone.
+        if (!IsConnected || _engine.HasExited || connection != _connection) return;
         await DisconnectAsync();
         Status = "Lost the engine stream, so transmit was turned off. Choose a radio to reconnect.";
     }
@@ -1071,10 +1078,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             await client.OpenStreamAsync();
             await LoadCwAsync();
             if (CwDecoderOn) await client.SetCwDecoderAsync(true);
-            await ApplyRadioSpeakerAsync(client);
+            // The restart disconnects this client and connects again on a new
+            // one, so stop here. True: it's handled, no radio picker.
+            if (await ApplyRadioSpeakerAsync(client)) return true;
             await LoadFreeDvAsync();
             await LoadUsbReceiverAsync(radio);
             IsConnected = true;
+            _connection++;
+            CheckAttSource();   // the Rx2 jack's ATT baseline needs IsConnected
             LoadPsCorrectionForBand(force: true);   // needs IsConnected
             await LoadModeOptionsAsync();   // before the Mode popup's sliders can write defaults
             _lostRadio = false;
@@ -1367,10 +1378,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>The flat filter endpoint serves slices 0 and 1 (it 400s above
     /// that); slices 2+ exist only on the receiver endpoint.</summary>
-    private Task SendFilterAsync(int low, int high, string? preset) => ActiveRx >= 2
-        ? _client!.SetReceiverAsync(ActiveRx, new ReceiverSetRequest(
-            FilterLowHz: low, FilterHighHz: high, FilterPresetName: preset))
-        : _client!.SetFilterAsync(low, high, preset, ActiveRx);
+    private Task SendFilterAsync(int low, int high, string? preset, int? forRx = null)
+    {
+        int rx = forRx ?? ActiveRx;
+        return rx >= 2
+            ? _client!.SetReceiverAsync(rx, new ReceiverSetRequest(
+                FilterLowHz: low, FilterHighHz: high, FilterPresetName: preset))
+            : _client!.SetFilterAsync(low, high, preset, rx);
+    }
 
     private async Task SetModeLocalAsync(RxMode mode, string? presetName)
     {
@@ -1419,7 +1434,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         });
     }
 
-    private Latest<(int Low, int High)>? _filterDragSender;
+    private Latest<(int Rx, int Low, int High)>? _filterDragSender;
 
     /// <summary>A passband edge dragged on the filter scope: a custom filter
     /// for the active receiver (no slot lit).</summary>
@@ -1429,13 +1444,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         FilterLowHz = low;
         FilterHighHz = high;
         foreach (var f in Filters) f.IsSelected = false;
-        _filterDragSender ??= new Latest<(int Low, int High)>(async e =>
+        // The receiver dragged on goes with the edges, in case another is active when they go.
+        _filterDragSender ??= new Latest<(int Rx, int Low, int High)>(async e =>
         {
-            await SendFilterAsync(e.Low, e.High, null);
-            NoteFilterSent(ActiveRx, e.Low, e.High, null);
+            await SendFilterAsync(e.Low, e.High, null, e.Rx);
+            NoteFilterSent(e.Rx, e.Low, e.High, null);
             await FollowRxFilterAsync();
         });
-        _filterDragSender.Send((low, high));
+        _filterDragSender.Send((ActiveRx, low, high));
     }
 
     /// <summary>Store an edited slot in the engine (per mode); if it's the
@@ -1604,29 +1620,42 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private async Task UpdateNrAsync(Func<NrConfig, NrConfig> change)
     {
         if (!IsConnected) return;
+        int rx = ActiveRx;   // the receiver clicked on, even if another is active by the time it goes
         await Try(async () =>
         {
             var s = await _client!.GetStateAsync();
-            var nr = RxSettingsOf(s, ActiveRx).Nr ?? new NrConfig();
-            await SendNrAsync(change(nr));
+            var nr = RxSettingsOf(s, rx).Nr ?? new NrConfig();
+            await SendNrAsync(change(nr), rx);
         });
         await Try(async () =>
         {
             var s = await _client!.GetStateAsync();
-            var applied = RxSettingsOf(s, ActiveRx).Nr ?? new NrConfig();
-            Mark(NoiseBlankers, BlankerOf(applied));
-            Mark(NoiseReductions, applied.NrMode);
-            AnfOn = applied.AnfEnabled;
-            ApfOn = applied.ApfEnabled ?? false;
-            NoteNrSent(ActiveRx, applied);
+            var applied = RxSettingsOf(s, rx).Nr ?? new NrConfig();
+            if (rx == ActiveRx)
+            {
+                Mark(NoiseBlankers, BlankerOf(applied));
+                Mark(NoiseReductions, applied.NrMode);
+                AnfOn = applied.AnfEnabled;
+                ApfOn = applied.ApfEnabled ?? false;
+            }
+            NoteNrSent(rx, applied);
         });
     }
 
+    // The new state is taken at the click, not after the read, when another slice may be active.
     [RelayCommand]
-    private Task ToggleApfAsync() => UpdateNrAsync(nr => nr with { ApfEnabled = !ApfOn });
+    private Task ToggleApfAsync()
+    {
+        bool on = !ApfOn;
+        return UpdateNrAsync(nr => nr with { ApfEnabled = on });
+    }
 
     [RelayCommand]
-    private Task ToggleAnfAsync() => UpdateNrAsync(nr => nr with { AnfEnabled = !AnfOn });
+    private Task ToggleAnfAsync()
+    {
+        bool on = !AnfOn;
+        return UpdateNrAsync(nr => nr with { AnfEnabled = on });
+    }
 
     partial void OnAutoAttChanged(bool value)
     {
@@ -1673,11 +1702,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         CheckOutOfSpan();
     }
 
+    private bool _polling;
+
     // Auto-ATT, the overload flag and engine-side mode changes have no
     // frame of their own, so poll.
     private async Task PollStateAsync()
     {
         if (!IsConnected || _client is null) return;
+        // A poll slower than the timer must not overlap the next one.
+        if (_polling) return;
+        _polling = true;
         try
         {
             var s = await _client.GetStateAsync();
@@ -1733,6 +1767,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
         }
         catch (Exception) { }
+        finally { _polling = false; }
     }
 
     private void UpdateMeter(float dbm)
@@ -1776,13 +1811,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
-        RememberBandMode();
-        _settings.SaveNow();
+        // Each step on its own: a throw in one must not skip the radio
+        // disconnect or stopping the engine.
+        try { RememberBandMode(); } catch (Exception) { }
+        try { _settings.SaveNow(); } catch (Exception) { }
         try { _statePoll.Stop(); } catch (InvalidOperationException) { }  // signal thread
         try { _clockTimer.Stop(); _cpuTimer.Stop(); } catch (InvalidOperationException) { }
-        UnkeyForShutdown();
-        StopG2PanelForShutdown();
-        _dial.Stop();   // gives the dial its own keys and volume back
+        try { UnkeyForShutdown(); } catch (Exception) { }
+        try { StopG2PanelForShutdown(); } catch (Exception) { }
+        try { _dial.Stop(); } catch (Exception) { }   // gives the dial its own keys and volume back
         if (_client is not null && _radio is not null)
         {
             var (client, kind) = (_client, _radio.Kind);
@@ -1790,11 +1827,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             try { Task.Run(() => client.DisconnectAsync(kind)).Wait(TimeSpan.FromSeconds(kind == RadioKind.Usb ? 3 : 2)); }
             catch (Exception) { }
         }
-        _keyer?.Dispose();
+        try { _keyer?.Dispose(); } catch (Exception) { }
         if (DrmActive && _ctunBeforeDrm && _client is { } engine)   // the engine remembers it
             try { Task.Run(() => engine.SetCtunAsync(true)).Wait(TimeSpan.FromSeconds(1)); } catch (Exception) { }
-        StopDrmDecoder();
-        _client?.Dispose();
+        try { StopDrmDecoder(); } catch (Exception) { }
+        try { _client?.Dispose(); } catch (Exception) { }
         _engine.Dispose();
     }
 }

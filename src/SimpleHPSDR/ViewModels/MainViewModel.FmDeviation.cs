@@ -53,7 +53,7 @@ public sealed partial class MainViewModel
     /// <summary>On every key change.</summary>
     private void TrackFmDeviation()
     {
-        bool want = IsTransmitting && Mode == RxMode.FM && IsConnected;
+        bool want = IsTransmitting && TxSlice().Mode == RxMode.FM && IsConnected;
         if (want == FmDeviationShown) return;
         if (want)
         {
@@ -79,7 +79,7 @@ public sealed partial class MainViewModel
 
     private async Task ReadFmDeviationAsync()
     {
-        if (_fmDevReading || _client is not { } client) return;
+        if (_fmDevReading || !IsConnected || _client is not { } client) return;
         _fmDevReading = true;
         try
         {

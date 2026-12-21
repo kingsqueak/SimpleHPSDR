@@ -21,7 +21,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(AgcFixedText))]
     private double _agcFixedGainDb = 20;
     private bool _applyingAgc;
-    private Latest<double>? _agcFixedSender;
+    private Latest<(int Rx, double Db)>? _agcFixedSender;
     [ObservableProperty] private string _agcSpeedLabel = "Med";
     private AgcMode _agcMode = AgcMode.Med;
 
@@ -31,7 +31,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(AgcTopText))]
     private double _agcTopDb = 90;
     private double _agcOffsetDb;      // auto AGC's adjustment on top
-    private Latest<double>? _agcTopSender;
+    private Latest<(int Rx, double Db)>? _agcTopSender;
     public string AgcTopText => $"{AgcTopDb:0} dB";
 
     // Auto AGC's one setting (right-click AGC): the threshold sits this far above
@@ -148,12 +148,13 @@ public sealed partial class MainViewModel
         OnPropertyChanged(RxReadouts);
     }
 
-    /// <summary>Send an AGC mode/speed (or fixed gain) to the active receiver.</summary>
-    private async Task SendAgcAsync(AgcConfig agc)
+    /// <summary>Send an AGC mode/speed (or fixed gain) to the active receiver, or to rx when given.</summary>
+    private async Task SendAgcAsync(AgcConfig agc, int? forRx = null)
     {
-        if (ActiveRx == 0) await _client!.SetAgcAsync(agc);
-        else await _client!.SetReceiverAsync(ActiveRx, new ReceiverSetRequest(Agc: agc));
-        NoteAgcSent(ActiveRx, agc: agc);
+        int rx = forRx ?? ActiveRx;
+        if (rx == 0) await _client!.SetAgcAsync(agc);
+        else await _client!.SetReceiverAsync(rx, new ReceiverSetRequest(Agc: agc));
+        NoteAgcSent(rx, agc: agc);
     }
 
     [RelayCommand]
@@ -161,11 +162,13 @@ public sealed partial class MainViewModel
     {
         if (!IsConnected) return;
         bool on = !AgcAuto;
+        int rx = ActiveRx;   // the receiver clicked on, even if another is active when the reply comes
         await Try(async () =>
         {
-            if (ActiveRx == 0) await _client!.SetAutoAgcAsync(on);
-            else await _client!.SetReceiverAsync(ActiveRx, new ReceiverSetRequest(AutoAgcEnabled: on));
-            NoteAgcSent(ActiveRx, auto: on);
+            if (rx == 0) await _client!.SetAutoAgcAsync(on);
+            else await _client!.SetReceiverAsync(rx, new ReceiverSetRequest(AutoAgcEnabled: on));
+            NoteAgcSent(rx, auto: on);
+            if (rx != ActiveRx) return;
             AgcAuto = on;
             Status = on ? "AGC auto: the engine sets the AGC gain." : $"AGC manual, speed {SpeedName(_agcMode)}.";
         });
@@ -188,13 +191,14 @@ public sealed partial class MainViewModel
     partial void OnAgcTopDbChanged(double value)
     {
         if (_applyingAgc || !IsConnected) return;
-        _agcTopSender ??= new Latest<double>(async db =>
+        // The receiver goes with the value, in case another is active when it is sent.
+        _agcTopSender ??= new Latest<(int Rx, double Db)>(async e =>
         {
-            if (ActiveRx == 0) await _client!.SetAgcGainAsync(db);
-            else await _client!.SetReceiverAsync(ActiveRx, new ReceiverSetRequest(AgcTopDb: db));
-            NoteAgcSent(ActiveRx, topDb: db);
+            if (e.Rx == 0) await _client!.SetAgcGainAsync(e.Db);
+            else await _client!.SetReceiverAsync(e.Rx, new ReceiverSetRequest(AgcTopDb: e.Db));
+            NoteAgcSent(e.Rx, topDb: e.Db);
         });
-        _agcTopSender.Send(Math.Round(value));
+        _agcTopSender.Send((ActiveRx, Math.Round(value)));
     }
 
     /// <summary>Where the AGC starts to act, on the panadapter's dB scale; NaN
@@ -211,8 +215,8 @@ public sealed partial class MainViewModel
     partial void OnAgcFixedGainDbChanged(double value)
     {
         if (_applyingAgc || !IsConnected) return;
-        _agcFixedSender ??= new Latest<double>(async db =>
-            await SendAgcAsync(new AgcConfig(AgcMode.Fixed, FixedGainDb: db)));
-        _agcFixedSender.Send(Math.Round(value));
+        _agcFixedSender ??= new Latest<(int Rx, double Db)>(async e =>
+            await SendAgcAsync(new AgcConfig(AgcMode.Fixed, FixedGainDb: e.Db), e.Rx));
+        _agcFixedSender.Send((ActiveRx, Math.Round(value)));
     }
 }

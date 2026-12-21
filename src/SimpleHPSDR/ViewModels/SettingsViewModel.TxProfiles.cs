@@ -153,6 +153,11 @@ public sealed partial class SettingsViewModel
             Status = "\"Default\" is built in; choose another name.";
             return;
         }
+        if (TxProfileStore.NameClashes(name))
+        {
+            Status = $"Another profile already uses the file name \"{name}\" maps to; choose a different name.";
+            return;
+        }
         SaveProfile(name);
         NewTxProfileName = "";
     }
@@ -212,7 +217,12 @@ public sealed partial class SettingsViewModel
     private void DeleteTxProfile()
     {
         if (SelectedTxProfile is not { } name || TxProfileStore.IsDefault(name)) return;
-        TxProfileStore.Delete(name);
+        try { TxProfileStore.Delete(name); }
+        catch (Exception ex)
+        {
+            Status = $"Profile not deleted: {ex.Message}";
+            return;
+        }
         RefreshProfileList(null);
         Status = $"Deleted TX profile \"{name}\". Current settings are unchanged.";
     }

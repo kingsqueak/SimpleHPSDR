@@ -160,6 +160,8 @@ public sealed partial class MainViewModel
 
     private void CheckAttSource()
     {
+        // Nothing can be read before IsConnected: connecting checks again after it.
+        if (!IsConnected) return;
         bool rx2 = AttOnRx2Jack;
         if (rx2 == _attWasRx2) return;
         _attWasRx2 = rx2;
