@@ -322,6 +322,8 @@ public sealed partial class MainViewModel
             // The feedback level only means something while transmitting: a
             // correction loaded at start has none yet, and that isn't a fault.
             (PsStatus, PsLevel) = ("Correcting", !IsTransmitting || fb is >= 128 and <= 181 ? "ok" : "warn");
+        else if (PsHeldForTest)
+            (PsStatus, PsLevel) = ("Off for this reading", "off");
         else if (IsTransmitting)
             (PsStatus, PsLevel) = ("Calibrating", "warn");
         else
@@ -329,6 +331,11 @@ public sealed partial class MainViewModel
         PsLocked = PsStatus == "Correcting";
         UpdatePsAdvice(f, fb);
     }
+
+    /// <summary>The start of a 2-TONE test, while the engine holds the
+    /// correction off to measure the signal without it.</summary>
+    private bool PsHeldForTest => IsTransmitting && TwoToneOn && _imdRunStart is { } start
+        && (DateTime.UtcNow - start).TotalMilliseconds < PsImdTest.HoldMs;
 
     private void UpdatePsAdvice(PsMetersFrame f, int fb)
     {
@@ -348,6 +355,8 @@ public sealed partial class MainViewModel
             : f.Correcting && IsTransmitting && fb > 181 ? $"The {source} is too strong (FB {fb}). It's best between 128 and 181. Add an attenuator in the sample line."
             : f.Correcting && IsTransmitting && fb is > 0 and < 128 ? $"The {source} is too weak (FB {fb}). It's best between 128 and 181. Check the sample cable and coupler."
             : f.Correcting ? "Working. It keeps adjusting from your voice as you talk. Run PS CAL again only after changing amplifier or how the sample is taken."
+            : PsHeldForTest ? "PureSignal is held off for a moment to measure your signal without it. It starts by itself."
+            : IsTransmitting && TwoToneOn ? "Learning your signal from 2-TONE. This takes a second or two."
             : IsTransmitting ? "Learning your signal. Keep talking for a few seconds, or press PS CAL (dummy load) to get there at once."
             : "Ready. It starts correcting a few seconds into your first over. PS CAL with a dummy load connected does it at once.";
     }
