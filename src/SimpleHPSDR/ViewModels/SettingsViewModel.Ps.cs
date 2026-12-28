@@ -92,9 +92,11 @@ public sealed partial class SettingsViewModel
 
     /// <summary>Peak TX envelope from the last transmission, from the main window.</summary>
     public double MeasuredTxPeak { get; init; }
+    /// <summary>The HW peak that works out to.</summary>
+    public double MeasuredHwPeak { get; init; }
     public bool HasMeasuredTxPeak => MeasuredTxPeak > 0;
     public string MeasuredTxPeakText => HasMeasuredTxPeak
-        ? $"Your last transmission peaked at {MeasuredTxPeak:0.0000}. HW peak should be a little above that: {PsPeak.Target(MeasuredTxPeak):0.0000}."
+        ? $"Your last transmission peaked at {MeasuredTxPeak:0.0000}. That makes HW peak {MeasuredHwPeak:0.0000}. 2-TONE measures it best."
         : "Run PS CAL once and your signal's peak will show here.";
 
     private void PopulatePureSignal(StateDto s)
@@ -132,9 +134,8 @@ public sealed partial class SettingsViewModel
     [RelayCommand]
     private void UseDefaultHwPeak() => PsHwPeak = PsHwPeakDefault;
 
-    // A little above the measured peak, so it lands in calcc's top step.
     [RelayCommand]
-    private void UseMeasuredHwPeak() => PsHwPeak = PsPeak.Target(MeasuredTxPeak);
+    private void UseMeasuredHwPeak() => PsHwPeak = MeasuredHwPeak;
 
     [RelayCommand]
     private async Task ResetPsAsync()

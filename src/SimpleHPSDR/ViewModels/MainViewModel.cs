@@ -596,6 +596,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var settings = new SettingsViewModel(() => _client!)
         {
             MeasuredTxPeak = MeasuredTxPeak,
+            MeasuredHwPeak = MeasuredHwPeak,
             AppSettings = _settings,
             HasRx2Jack = HasRx2Jack,
             RxJackBandsChanged = ShowAntennasForBand,

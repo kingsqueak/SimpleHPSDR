@@ -440,7 +440,7 @@
     <TextBlock Text="{Binding PsAdvice}" TextWrapping="Wrap" MaxWidth="360" HorizontalAlignment="Left" FontSize="12" />
     <TextBlock Text="{Binding PsPeakText}" Classes="label" FontSize="11"
                IsVisible="{Binding PsPeakText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-               ToolTip.Tip="Your signal's peak should be just under HW peak, between 94% and 100% of it. PS CAL sets this for you." />
+               ToolTip.Tip="HW peak is the level your radio reads at full output. With 2-TONE the signal peak should be 98% of it. PS CAL and 2-TONE set it for you." />
     <Border Classes="panel" Padding="8,6" IsVisible="{Binding ImdShown}" HorizontalAlignment="Left" MaxWidth="360"
             ToolTip.Tip="Intermodulation: how far the 3rd- and 5th-order products sit below the tones, measured on the spectrum while 2-TONE transmits. Lower (more negative) is cleaner. 2-TONE zooms in to measure and puts your zoom back after.">
       <StackPanel Spacing="2">

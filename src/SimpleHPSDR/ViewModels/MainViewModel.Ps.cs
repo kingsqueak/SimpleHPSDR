@@ -14,9 +14,16 @@ public sealed partial class MainViewModel
     private bool _psStalled;
 
     /// <summary>Highest TX envelope seen in the latest transmission (0 if
-    /// none yet). It must land in calcc's top amplitude step, 93.75-100% of
-    /// HW peak, or calibration never finishes (see HwPeakTarget).</summary>
+    /// none yet).</summary>
     public double MeasuredTxPeak { get; private set; }
+
+    /// <summary>The HW peak that measurement works out to (0 if none yet).</summary>
+    public double MeasuredHwPeak => MeasuredTxPeak > 0 ? PsPeak.FromSignal(MeasuredTxPeak, TxShareOfFull) : 0;
+
+    // The latest transmission was a test signal (2-TONE or PS CAL).
+    private volatile bool _txIsTest;
+    private double _twoToneMag;
+    private double TxShareOfFull => PsPeak.Level(_txIsTest, _twoToneMag);
 
     // The engine's MaxTxEnvelope is a peak held for 2 s, and key-on carries a
     // transient (0.310 against a steady 0.284 on a G2), so only readings from
@@ -34,6 +41,7 @@ public sealed partial class MainViewModel
 
     private DateTime? _keyedSince;
     private bool _rekeyToApply;
+    private bool _hwPeakCorrected;             // it's correcting, and the next test signal will do better
     private bool _hwPeakAdjustedThisTx;
     private const byte CalStateCollect = 4;   // calcc LCOLLECT
 
@@ -65,6 +73,7 @@ public sealed partial class MainViewModel
             if (keyDown != 0)
             {
                 if (!f.Correcting) _psSawNotCorrecting = true;
+                if (TwoToneOn || PsCalibrating) _txIsTest = true;
                 if (f.MaxTxEnvelope > 0 && DateTime.UtcNow.Ticks - keyDown >= PeakSettle.Ticks)
                     MeasuredTxPeak = f.MaxTxEnvelope;
             }
@@ -87,6 +96,7 @@ public sealed partial class MainViewModel
         _applyingTx = true;
         PsOn = s.PsEnabled;
         TwoToneOn = s.TwoToneEnabled;
+        _twoToneMag = s.TwoToneMag;
         _applyingTx = false;
         _psStalled = s.PsCalibrationStalled;
         _psHwPeak = s.PsHwPeak;
@@ -125,6 +135,7 @@ public sealed partial class MainViewModel
         FollowTwoToneTones(s);
         _applyingTx = true;
         TwoToneOn = s.TwoToneEnabled;
+        _twoToneMag = s.TwoToneMag;
         PsOn = s.PsEnabled;
         _applyingTx = false;
         _psStalled = s.PsCalibrationStalled;
@@ -136,14 +147,9 @@ public sealed partial class MainViewModel
         _ = MaybeAdjustHwPeakAsync(s);
     }
 
-    // Auto HW peak: calcc sorts samples into 16 amplitude steps up to HW peak
-    // and calculates only once every step holds 256 samples, the top one
-    // (93.75-100% of HW peak) included, within 5 s of keying. So the signal's
-    // real peak has to land inside that top step, a little under HW peak:
-    //  - HW peak too high: the top step never fills and calibration sits in
-    //    LCOLLECT (stalled), so lower it, but only once it's actually stuck;
-    //  - HW peak below the signal: the loudest samples are over range and the
-    //    fit doesn't lock reliably, so raise it.
+    // Auto HW peak: it should be what the feedback reads with the transmitter
+    // at full scale (see PsPeak). 2-TONE runs at a known level, so it measures
+    // that; voice changes it only when it's over it or calibration is stuck.
     // At most once per transmission. The engine holds PureSignal changes until
     // unkey (changing calcc mid-transmission can splatter), so the new value
     // applies from the next key-down; the badge says so.
@@ -156,6 +162,9 @@ public sealed partial class MainViewModel
         bool stuck = s.PsCalibrationStalled
                      || (_latestPs.CalState == CalStateCollect && !_latestPs.Correcting
                          && keyedFor > TimeSpan.FromSeconds(3));
+        // 2-TONE starts with the correction held off, and its start-up peak takes
+        // about 4.5 s to clear from the reading.
+        if (_txIsTest && keyedFor < TimeSpan.FromSeconds(5)) return;
         if (keyedFor < PeakSettle + TimeSpan.FromSeconds(0.3)
             || HwPeakTarget(s.PsHwPeak, stuck) is not { } target) return;
 
@@ -163,25 +172,18 @@ public sealed partial class MainViewModel
         await Try(async () =>
         {
             await _client!.SetPsAdvancedAsync(new PsAdvancedSetRequest(HwPeak: target));
-            _rekeyToApply = true;
+            // Corrected for a better result, not because it was stuck: this
+            // run still counts, so leave it showing Correcting.
+            _hwPeakCorrected = !stuck && _latestPs.Correcting && _txIsTest;
+            _rekeyToApply = !_hwPeakCorrected;
             UpdatePsStatus();
-            Status = $"PureSignal: HW peak {s.PsHwPeak:0.0000} → {target:0.0000} to match your signal. Unkey and key again to calibrate.";
+            Status = $"PureSignal: HW peak {s.PsHwPeak:0.0000} → {target:0.0000} to match your radio. "
+                     + (_hwPeakCorrected ? "Run 2-TONE again for a better result." : "Unkey and key again to calibrate.");
         });
     }
 
-    /// <summary>The HW peak to switch to, or null to keep the current one.
-    /// The signal's peak should be 94-100% of HW peak; the target puts it at
-    /// 97%. Raises whenever the signal is over HW peak; lowers only when
-    /// calibration is stuck.</summary>
-    private double? HwPeakTarget(double current, bool stuck)
-    {
-        if (MeasuredTxPeak <= 0 || current <= 0) return null;
-        double target = PsPeak.Target(MeasuredTxPeak);
-        double share = MeasuredTxPeak / current;
-        if (share > PsPeak.HighShare) return target;
-        if (stuck && share < PsPeak.LowShare) return target;
-        return null;
-    }
+    private double? HwPeakTarget(double current, bool stuck) =>
+        PsPeak.Change(current, MeasuredTxPeak, TxShareOfFull, stuck);
 
     // Automatic attenuation keeps feedback in 128-181 only while the needed
     // attenuation fits 0..31 dB. At either end it can't do more; say so,
@@ -281,7 +283,8 @@ public sealed partial class MainViewModel
             // A fresh key-down after an adjustment runs with the new value.
             if (_keyedSince is null)
             {
-                _rekeyToApply = false;
+                _rekeyToApply = _hwPeakCorrected = false;
+                _txIsTest = TwoToneOn || PsCalibrating;
                 ResetFreshFit();
                 Interlocked.Exchange(ref _keyDownTicks, DateTime.UtcNow.Ticks);
             }
@@ -341,7 +344,7 @@ public sealed partial class MainViewModel
     {
         double peak = MeasuredTxPeak, hw = _psHwPeak;
         PsPeakText = peak > 0 && hw > 0
-            ? $"Signal peak {peak:0.000} · HW peak {hw:0.000} {(PsPeak.Suits(peak, hw) ? "✓" : "✗")}"
+            ? $"Signal peak {peak:0.000} · HW peak {hw:0.000} {(PsPeak.Suits(peak, hw, TxShareOfFull) ? "✓" : "✗")}"
             : "";
         string source = _psExternal ? "amplifier sample" : "feedback";
         PsAdvice =
@@ -354,6 +357,7 @@ public sealed partial class MainViewModel
             : _psStalled ? $"Calibration can't finish. Check the {source} cable and that the right feedback source is chosen in Config > PureSignal, then press PS CAL."
             : f.Correcting && IsTransmitting && fb > 181 ? $"The {source} is too strong (FB {fb}). It's best between 128 and 181. Add an attenuator in the sample line."
             : f.Correcting && IsTransmitting && fb is > 0 and < 128 ? $"The {source} is too weak (FB {fb}). It's best between 128 and 181. Check the sample cable and coupler."
+            : f.Correcting && _hwPeakCorrected ? "Working. HW peak was a little off for your radio, so it's been corrected. Run 2-TONE again for a better result."
             : f.Correcting ? "Working. It keeps adjusting from your voice as you talk. Run PS CAL again only after changing amplifier or how the sample is taken."
             : PsHeldForTest ? "PureSignal is held off for a moment to measure your signal without it. It starts by itself."
             : IsTransmitting && TwoToneOn ? "Learning your signal from 2-TONE. This takes a second or two."

@@ -724,7 +724,7 @@ PureSignal isn't used in CW. A CW signal is sent straight to the radio and doesn
 - "Remember the correction for each band": see above.
 - The status box shows the feedback level (FB), which is best around 128 to 181.
 - A line in plain words says what PureSignal is doing and what to do if it's stuck.
-- "Signal peak" and "HW peak" should be close: your signal's peak just under HW peak, at 94 to 100% of it. PS CAL sets this for you.
+- "Signal peak" and "HW peak" should be close. HW peak is the level your radio reads at full output, and it stays the same from day to day. With 2-TONE the signal peak is 98% of it. PS CAL and 2-TONE measure it and set it for you. If it's a few percent off, PureSignal still works but cleans up less.
 """),
 
         ("Recording and the voice keyer", """

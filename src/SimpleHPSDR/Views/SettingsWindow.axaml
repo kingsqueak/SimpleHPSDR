@@ -1253,7 +1253,7 @@
             <Expander Header="Advanced: only if calibration won't finish" HorizontalAlignment="Stretch">
               <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
                 <TextBlock Text="HW peak" Classes="label" FontSize="12"
-                           ToolTip.Tip="The feedback level PureSignal expects. Too high and calibration never finishes." />
+                           ToolTip.Tip="The level your radio reads at full output. A few percent off and PureSignal cleans up less; much too high and calibration never finishes." />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                   <NumericUpDown Value="{Binding PsHwPeak}" Minimum="0.0001" Maximum="2" Increment="0.001"
                                  FormatString="0.0000" Width="150" />
@@ -1264,9 +1264,9 @@
                   </Button>
                 </StackPanel>
                 <StackPanel Grid.Row="4" Grid.Column="1" Spacing="6">
-                  <CheckBox Content="Adjust HW peak automatically to match your signal"
+                  <CheckBox Content="Adjust HW peak automatically"
                             IsChecked="{Binding AutoHwPeak}"
-                            ToolTip.Tip="Lets the app correct HW peak when calibration gets stuck. Takes effect the next time you transmit." />
+                            ToolTip.Tip="Lets the app correct HW peak when calibration gets stuck, when your signal goes above it, or when 2-TONE measures a different value for your radio. Takes effect the next time you transmit." />
                   <TextBlock Text="{Binding MeasuredTxPeakText}" Classes="label" FontSize="11" TextWrapping="Wrap" />
                 </StackPanel>
                 <TextBlock Grid.Row="1" Text="MOX delay" Classes="label" FontSize="12"
