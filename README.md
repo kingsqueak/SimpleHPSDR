@@ -104,6 +104,19 @@ Most controls have more behind a right-click. See **Help** in the menu.
 
 ## What's New
 
+### 0.24.1
+
+- **PureSignal corrects better.** HW peak now follows what your radio reads
+  at full output, not the peak of your signal, which could leave the whole
+  correction a few percent off in level. PS CAL and 2-TONE measure it and set
+  it for you. On a 7000DLE with an amplifier, IMD3 went from -45 to -55 dBc.
+- **2-TONE compares fairly.** With PureSignal on, it holds the correction off
+  for the first 2.5 seconds to measure your signal without it, then with it.
+  A radio that corrects quickly was being compared with itself, and the PS
+  panel could say PureSignal made things worse. Keep 2-TONE on about 20
+  seconds.
+- The PS panel says plainly whether PureSignal is correcting.
+
 ### 0.24.0
 
 - **A new ALC meter.** One bar with a mark at the ALC's threshold: green is
