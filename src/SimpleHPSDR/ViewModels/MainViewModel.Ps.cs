@@ -243,9 +243,11 @@ public sealed partial class MainViewModel
         ImdText = "IMD: measuring…";
         // With PureSignal armed, each 2-TONE is a PureSignal test: start it
         // from no correction so the meter can show what PureSignal does.
-        _imdRun.Clear();
-        _imdSettled = false;
+        _psImdTest.Clear();
         _imdRunStart = null;
+        // The last run's average is corrected signal: it must not be blended
+        // into this run's first readings.
+        _imdSampleAvg = null;
         ImdCompareText = "";
         if (PsOn)
         {
@@ -257,6 +259,7 @@ public sealed partial class MainViewModel
                 ImdText = "";
                 return;
             }
+            _latestPs = default;         // "Correcting" from before the reset
             _imdRunStart = DateTime.UtcNow;
         }
         await KeyAsync(() => _client!.SetTwoToneAsync(true), true);

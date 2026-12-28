@@ -10,8 +10,8 @@ namespace SimpleHPSDR.ViewModels;
 /// to the engine's IMD calculator twice a second. Starting 2-TONE (or PS CAL)
 /// zooms in so the tones and products are far enough apart, with the dial
 /// centred — which takes CTUN off for the run, since a frozen NCO can't
-/// centre; stopping puts the zoom, dial position and CTUN back. The last
-/// IMD3 with PureSignal off and with it correcting are kept for comparison.</summary>
+/// centre; stopping puts the zoom, dial position and CTUN back. With PureSignal
+/// on, PsImdTest says whether it is correcting and what it does.</summary>
 public sealed partial class MainViewModel
 {
     [ObservableProperty] private string _imdText = "";
@@ -26,15 +26,9 @@ public sealed partial class MainViewModel
     private DateTime _imdLastSent;
     private bool _imdBusy;
     // A PureSignal test: 2-TONE started from the button with PS armed resets PS
-    // first. Uncorrected = readings 0.6-3 s in; corrected = once settled (last
-    // 3 s within 1.5 dB, at least 8 s in). On the 7000DLE with an amplifier it
-    // settled after about 13 s: IMD3 -38 to -55 dBc (2026-11-09).
+    // first.
     private DateTime? _imdRunStart;
-    private readonly List<(double T, double Imd3)> _imdRun = [];
-    private bool _imdSettled;   // once settled, it stays settled for the run
-    private static readonly TimeSpan BaselineFrom = TimeSpan.FromSeconds(0.6), BaselineTo = TimeSpan.FromSeconds(3);
-    private const double SettleMinSeconds = 8, SettleSpanDb = 1.5;
-    private const int SettleReadings = 6;     // 3 s at two a second
+    private readonly PsImdTest _psImdTest = new();
     private double _twoToneF1 = 700, _twoToneF2 = 1900;
     private const double MinToneSpacingPixels = 16;
     private double? _zoomBeforeImd;
@@ -82,7 +76,7 @@ public sealed partial class MainViewModel
         var rxView = _imdAvg.Select(d => (double?)d).ToArray();
         double hzPerPixel = _imdHzPerPixel, spacing = Math.Abs(_twoToneF2 - _twoToneF1);
         long rxCenter = _imdCenterHz, dial = TxSlice().Hz;   // the TX slice's, not the active one's
-        bool psArmed = PsOn, psCorrecting = PsLocked;
+        bool psArmed = PsOn, psCorrecting = _latestPs.Correcting;
         var client = _client;
         _ = Task.Run(async () =>
         {
@@ -110,7 +104,8 @@ public sealed partial class MainViewModel
             Dispatcher.UIThread.Post(() =>
             {
                 _imdBusy = false;
-                if (r is not null && TwoToneOn) ShowImd(r, fromSample, psCorrecting);
+                // Correction that came on while measuring counts as on.
+                if (r is not null && TwoToneOn) ShowImd(r, fromSample, psCorrecting || _latestPs.Correcting);
             });
         });
     }
@@ -143,28 +138,7 @@ public sealed partial class MainViewModel
         }
         if (_imdRunStart is not { } start) return;   // PS CAL bursts: live reading only
         double t = (DateTime.UtcNow - start).TotalSeconds;
-        _imdRun.Add((t, i3.Dbc));
-        ImdCompareText = ImdRunSummary(t);
-    }
-
-    private static double Median(IEnumerable<double> v)
-    {
-        var a = v.OrderBy(x => x).ToArray();
-        return a.Length == 0 ? double.NaN : a[a.Length / 2];
-    }
-
-    private string ImdRunSummary(double t)
-    {
-        var baseline = _imdRun.Where(x => x.T >= BaselineFrom.TotalSeconds && x.T <= BaselineTo.TotalSeconds).Select(x => x.Imd3).ToList();
-        if (baseline.Count == 0) return "PureSignal reset: measuring uncorrected…";
-        double off = Median(baseline);
-        var last = _imdRun.TakeLast(SettleReadings).Select(x => x.Imd3).ToList();
-        _imdSettled |= t >= SettleMinSeconds && last.Count == SettleReadings && last.Max() - last.Min() <= SettleSpanDb;
-        if (!_imdSettled)
-            return $"Uncorrected IMD3 −{off:0} dBc. PureSignal is settling: keep 2-TONE on (about 15 s).";
-        double on = Median(last);
-        return $"IMD3 uncorrected −{off:0}, corrected −{on:0} dBc: PureSignal " +
-               (on >= off ? $"improves it by {on - off:0} dB." : $"makes it {off - on:0} dB worse.");
+        ImdCompareText = _psImdTest.Add(t, i3.Dbc, psCorrecting);
     }
 
     /// <summary>Operator starts 2-TONE or PS CAL: zoom in so the tones are well
