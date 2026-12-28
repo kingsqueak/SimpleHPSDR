@@ -2,15 +2,17 @@ namespace SimpleHPSDR.Engine;
 
 /// <summary>One PureSignal test (2-TONE with PS armed, from a reset): collects
 /// the IMD3 readings and says in words whether PureSignal is correcting and
-/// what it does. A fast radio starts correcting within a second (issue 14), so
-/// a reading only counts as "without PureSignal" when the engine said no
-/// correction was on; otherwise it is only the start of the test.</summary>
+/// what it does. Radios start correcting within half a second (issue 14), so the
+/// engine holds the correction off for the first HoldMs, and a reading only
+/// counts as "without PureSignal" when the engine said no correction was on.</summary>
 public sealed class PsImdTest
 {
-    // On the 7000DLE with an amplifier it settled after about 13 s: IMD3 -38
-    // to -55 dBc (2026-11-09). Settled = the last 3 s within 1.5 dB.
+    /// <summary>Correction held off this long after key-down.</summary>
+    public const int HoldMs = 2500;
+    // On the 7000DLE with an amplifier it settled about 13 s after it started:
+    // IMD3 -38 to -55 dBc (2026-11-09). Settled = the last 3 s within 1.5 dB.
     private const double StartFrom = 0.6, StartTo = 3;
-    private const double SettleMinSeconds = 8, SettleSpanDb = 1.5;
+    private const double SettleMinSeconds = 10, SettleSpanDb = 1.5;
     private const int SettleReadings = 6;     // 3 s at two a second
     // Smaller drops than this are the meter and the amplifier warming up.
     private const int RealDropDb = 3;
@@ -39,8 +41,10 @@ public sealed class PsImdTest
         _settled |= t >= SettleMinSeconds && last.Count == SettleReadings && last.Max() - last.Min() <= SettleSpanDb;
         if (!_settled)
             return correcting
-                ? "PureSignal is correcting and still settling: keep 2-TONE on (about 15 s)."
-                : "PureSignal was reset for this test and isn't correcting yet: keep 2-TONE on (about 15 s).";
+                ? "PureSignal is correcting and still settling: keep 2-TONE on (about 20 s)."
+                : t <= StartTo + 1
+                    ? "Measuring your signal without PureSignal first: keep 2-TONE on (about 20 s)."
+                    : "PureSignal isn't correcting yet: keep 2-TONE on (about 20 s).";
 
         // Whole dB throughout, so the difference matches the numbers shown.
         int now = Round(Median(last));

@@ -433,7 +433,8 @@ public sealed class StationClient : IDisposable
     public Task SetPsFeedbackAttenuationAsync(int db) =>
         PostAsync("api/tx/ps/feedback-attenuation", new PsFeedbackAttenuationSetRequest(db));
     public Task SetPsMonitorAsync(bool on) => PostAsync("api/tx/ps/monitor", new PsMonitorSetRequest(on));
-    public Task ResetPsAsync() => PostAsync("api/tx/ps/reset", new { });
+    /// <param name="holdMs">Keep the correction off this long after the next key-down (2-TONE's reading without it).</param>
+    public Task ResetPsAsync(int holdMs = 0) => PostAsync("api/tx/ps/reset", new PsResetRequest(holdMs));
 
     public async Task<BoardCapabilities> GetCapabilitiesAsync() =>
         (await _http.GetFromJsonAsync<BoardCapabilities>("api/radio/capabilities", Json))!;

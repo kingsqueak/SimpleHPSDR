@@ -251,7 +251,7 @@ public sealed partial class MainViewModel
         ImdCompareText = "";
         if (PsOn)
         {
-            await Try(() => _client!.ResetPsAsync());
+            await Try(() => _client!.ResetPsAsync(PsImdTest.HoldMs));
             // Turned off during the reset: its unkey has already gone out, so
             // a key-on now would transmit with the button off.
             if (!TwoToneOn || !IsConnected)
